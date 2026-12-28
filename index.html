@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Grand-Fond</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2c0609">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<section id="accueil">
+  <svg class="mer" viewBox="0 0 400 190" aria-hidden="true"><path d="M0 0H400V190H0Z" fill="#7a141d"/><path d="M0 60Q100 40 200 60T400 60V190H0Z" fill="#5f0f17"/><path d="M0 105Q100 85 200 105T400 105V190H0Z" fill="#4b0c12"/><path d="M60 128C64 104 96 100 140 100H188L196 78H232L238 100C290 100 330 108 336 124C330 142 290 150 230 150H130C92 150 64 146 60 128Z" fill="#26070a"/><path d="M52 108V148" stroke="#26070a" stroke-width="8"/><path d="M214 78V54H226" stroke="#26070a" stroke-width="5" fill="none"/><g fill="#ffd23f"><circle cx="150" cy="124" r="6"/><circle cx="184" cy="124" r="6"/><circle cx="218" cy="124" r="6"/><circle cx="252" cy="124" r="6"/></g></svg>
+  <h1>Grand-Fond</h1>
+  <p class="doux">Deux équipes, deux salles, et une oreille qui écoute l'autre sous-marin. À jouer avec la carte de votre boîte posée sur la table.</p>
+  <label>Votre nom<input id="nom" maxlength="16" autocomplete="nickname"></label>
+  <label id="lcode">Code de la partie<input id="code" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Si on vous en a donné un"></label>
+  <button id="rejoindre" class="fort">Rejoindre</button>
+  <button id="creer">Créer une partie</button>
+  <button id="reprendre" hidden></button>
+  <p id="erreur" role="alert"></p>
+</section>
+
+<section id="salon" hidden>
+  <header><div><p class="doux">Code de la partie</p><h1 id="lecode"></h1></div><button id="partage">Envoyer le lien</button></header>
+  <p class="doux" id="aidesalon">Touchez un poste pour le prendre. À moins de huit, prenez-en plusieurs dans la même équipe.</p>
+  <div id="sieges"></div>
+  <div id="prep">
+    <div id="pmicro" hidden><button id="micro">Autoriser le micro</button><p class="doux" id="amicro">Votre voix part en direct dans le casque de l'oreille d'or adverse.</p></div>
+    <p id="pcasque" hidden>Branchez un casque ou des écouteurs. Sur iPhone, coupez le mode silencieux.</p>
+    <label class="sw"><input type="checkbox" class="enceinte"> Ce téléphone joue les bruits de la salle</label>
+  </div>
+  <div id="phote" hidden>
+    <label class="sw"><input type="checkbox" id="six"> Jauge scénario à 6 cases</label>
+    <label>Vos planches, si vous avez le fichier<input type="file" id="fplanches" accept=".json,application/json"></label>
+    <p class="doux" id="aplanches"></p>
+    <button id="lancer" class="fort">Plonger</button><p id="manque" class="doux"></p>
+  </div>
+  <p id="attentehote" class="doux">La personne qui a créé la partie lance la plongée quand tous les postes sont pris.</p>
+</section>
+
+<section id="jeu" hidden>
+  <header><nav id="onglets" role="tablist"></nav><button id="menu" aria-label="Menu">Menu</button></header>
+  <div id="coques"></div>
+  <div id="msg" role="status" aria-live="polite"></div>
+  <div id="postes">
+    <section id="p-capitaine" class="poste">
+      <p class="ordre" id="ocap"></p>
+      <div class="carte" id="carte"></div>
+      <div class="cmd"><div class="rose" id="rose"><button data-d="N" aria-label="Cap au nord">N</button><button data-d="O" aria-label="Cap à l'ouest">O</button><span id="centre"></span><button data-d="E" aria-label="Cap à l'est">E</button><button data-d="S" aria-label="Cap au sud">S</button></div>
+      <div class="sys" id="sys"></div></div>
+      <button id="microjeu"></button>
+    </section>
+    <section id="p-second" class="poste"><p class="ordre" id="osec"></p><div class="jauges" id="jauges"></div><div class="photo" id="fsec" hidden></div><div id="secteurs" hidden></div><button class="vue" id="vuesec" hidden></button></section>
+    <section id="p-mecano" class="poste"><p class="ordre" id="omec"></p><button id="secu" class="fort" hidden></button><div id="pmec"></div><div class="photo" id="fmec" hidden></div><ul class="etat" id="etat"></ul><button class="vue" id="vuemec" hidden></button></section>
+    <section id="p-oreille" class="poste">
+      <p class="ordre" id="oore"></p>
+      <div class="carte" id="calque"></div>
+      <div class="traits" id="traits"><button data-t="N">Nord</button><button data-t="E">Est</button><button data-t="S">Sud</button><button data-t="O">Ouest</button></div>
+      <div class="ligne"><button id="annule">Effacer</button><button id="silent">Silence</button><button id="vide">Feuille vierge</button></div>
+      <div class="bal"><label for="bal">Voix</label><input type="range" id="bal" min="0" max="100" value="45" aria-label="Équilibre entre voix et machines"><span>Machines</span></div>
+      <label class="sw"><input type="checkbox" id="brute"> Voix sans effet, si vous n'entendez pas le capitaine</label>
+    </section>
+  </div>
+</section>
+
+<dialog id="dsonar"><h2>Sonar ennemi</h2><p>Donnez une info vraie et une info fausse. Elles partent dans un ordre tiré au sort.</p>
+  <fieldset><legend>Info vraie</legend><div id="svrai"></div></fieldset>
+  <fieldset><legend>Info fausse</legend><div class="deux"><select id="sk" aria-label="Type de l'info fausse"></select><select id="sv" aria-label="Valeur fausse"></select></div></fieldset>
+  <button id="senvoie" class="fort">Répondre</button></dialog>
+<dialog id="dmenu"><h2>Menu</h2><p>Partie <b id="mcode"></b></p>
+  <label class="sw"><input type="checkbox" class="enceinte"> Ce téléphone joue les bruits de la salle</label>
+  <div id="journal"></div>
+  <button id="mfinir" hidden>Revenir au salon</button><button id="mquitter">Quitter la partie</button><button id="mfermer" class="fort">Reprendre</button></dialog>
+<dialog id="dconf"><p id="cq"></p><button id="coui" class="fort">Oui</button><button id="cnon">Annuler</button></dialog>
+
+<script src="lib/peerjs.min.js"></script>
+<script src="voix.js"></script>
+<script src="moteur.js"></script>
+<script src="son.js"></script>
+<script src="reseau.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

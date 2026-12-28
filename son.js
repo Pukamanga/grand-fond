@@ -1,0 +1,61 @@
+/* Bruitages synthétisés, voix de secours et voix en direct. */
+const Son=(()=>{
+let ac=null,salle,oreV,oreM,ambS,ambO,bruit,bal=.45,brute=null,fluxActif=null;
+const voix={};
+const session=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}};
+/* À appeler depuis un toucher : les navigateurs bloquent le son avant. */
+function ouvre(){
+  if(ac){if(ac.state!=='running')ac.resume();return}
+  session('playback');
+  ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume();
+  const lim=ac.createDynamicsCompressor();lim.connect(ac.destination);
+  salle=ac.createGain();salle.connect(lim);
+  bruit=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate);{const d=bruit.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  const ph=ac.createBiquadFilter(),pb=ac.createBiquadFilter(),rv=ac.createConvolver(),sec=ac.createGain(),mou=ac.createGain();
+  ph.type='highpass';ph.frequency.value=150;pb.type='lowpass';pb.frequency.value=1700;pb.Q.value=1.5;
+  const ir=ac.createBuffer(2,Math.round(ac.sampleRate*1.8),ac.sampleRate);
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3)}rv.buffer=ir;
+  sec.gain.value=1;mou.gain.value=.35;ph.connect(pb);pb.connect(sec);pb.connect(rv);rv.connect(mou);sec.connect(lim);mou.connect(lim);
+  oreV=ac.createGain();oreM=ac.createGain();oreV.connect(ph);oreM.connect(ph);
+  const amb=(f,type)=>{const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();s.buffer=bruit;s.loop=true;b.type=type;b.frequency.value=f;g.gain.value=0;s.connect(b);b.connect(g);g.connect(lim);s.start();return g};
+  ambS=amb(110,'lowpass');ambO=amb(420,'bandpass');
+  const h=ac.createOscillator(),hg=ac.createGain();h.frequency.value=50;hg.gain.value=.12;h.connect(hg);hg.connect(ambS);h.start();
+  balance(bal);
+  for(const k in window.VOIX){const b=Uint8Array.from(atob(VOIX[k]),c=>c.charCodeAt(0));ac.decodeAudioData(b.buffer,x=>voix[k]=x,()=>{})}
+}
+const balance=v=>{bal=v;if(!ac)return;oreV.gain.value=.3+2.2*(1-v);oreM.gain.value=.15+1.5*v};
+const ambiance=(s,o)=>{if(!ac)return;const t=ac.currentTime;ambS.gain.setTargetAtTime(s?.4:0,t,.4);ambO.gain.setTargetAtTime(o?.07:0,t,.4)};
+const ton=(o,f,t,d,g,type='sine',f2)=>{const s=ac.createOscillator(),e=ac.createGain();s.type=type;s.frequency.setValueAtTime(f,t);if(f2)s.frequency.exponentialRampToValueAtTime(f2,t+d);e.gain.setValueAtTime(.0001,t);e.gain.exponentialRampToValueAtTime(g,t+.012);e.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(e);e.connect(o);s.start(t);s.stop(t+d+.05)};
+const souf=(o,t,d,g,type,f,q=1,f2,att=.02)=>{const s=ac.createBufferSource(),b=ac.createBiquadFilter(),e=ac.createGain();s.buffer=bruit;s.loop=true;b.type=type;b.Q.value=q;b.frequency.setValueAtTime(f,t);if(f2)b.frequency.exponentialRampToValueAtTime(f2,t+d);e.gain.setValueAtTime(.0001,t);e.gain.exponentialRampToValueAtTime(g,t+att);e.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(b);b.connect(e);e.connect(o);s.start(t,Math.random()*2);s.stop(t+d+.05)};
+const parle=(o,k,t)=>{if(!voix[k])return;const s=ac.createBufferSource();s.buffer=voix[k];s.connect(o);s.start(t)};
+const S={
+  bip:(o,t)=>{ton(o,1650,t,.09,.12);ton(o,2200,t+.08,.1,.1)},
+  oks:(o,t,v)=>{S.bip(o,t);parle(v,'oks',t+.2)},okm:(o,t,v)=>{S.bip(o,t);parle(v,'okm',t+.2)},
+  sonnerie:(o,t)=>{[0,.16].forEach(x=>{ton(o,1240,t+x,.9,.16);ton(o,2790,t+x,.5,.06);ton(o,3890,t+x,.25,.03)})},
+  helice:(o,t)=>{for(let i=0;i<8;i++){souf(o,t+i*.2,.17,.5,'lowpass',480,1.5,190);ton(o,190,t+i*.2,.15,.16,'triangle',120)}},
+  cran:(o,t)=>{souf(o,t,.05,.5,'bandpass',2600,3);ton(o,220,t,.08,.2,'square',150)},
+  pret:(o,t)=>{ton(o,660,t,.18,.15,'triangle');ton(o,990,t+.16,.4,.15,'triangle')},
+  fuite:(o,t)=>souf(o,t,1.6,.35,'bandpass',3600,1.2,1700,.15),
+  cle:(o,t)=>{[0,.42,.8,1.05].forEach((x,i)=>{[523,1187,1873].forEach((f,j)=>ton(o,f*(1+i*.02),t+x,.35/(j+1),.2/(j+1),'triangle'));souf(o,t+x,.04,.4,'highpass',900)})},
+  torpille:(o,t)=>{souf(o,t,.5,.9,'lowpass',900,1,200);souf(o,t+.2,2.6,.35,'bandpass',700,5,1500,.3);ton(o,340,t+.2,2.6,.1,'sawtooth',760)},
+  boum:(o,t)=>{ton(o,170,t,1.8,1,'sine',38);souf(o,t,2.2,1,'lowpass',1100,1,90);souf(o,t+.5,1.8,.2,'bandpass',500,2,250)},
+  chaine:(o,t)=>{for(let i=0;i<10;i++){ton(o,900+(i%3)*170,t+i*.07,.07,.1,'square');souf(o,t+i*.07,.05,.25,'bandpass',1400,4)}souf(o,t+.8,.7,.6,'lowpass',700,1,200)},
+  ping:(o,t)=>{ton(o,1180,t,1.9,.4);ton(o,1180,t+.75,1.4,.12);ton(o,1180,t+1.4,1.1,.05)},
+  bulles:(o,t)=>{for(let i=0;i<16;i++)ton(o,300+Math.random()*500,t+i*.07+Math.random()*.05,.09,.13,'sine',900+Math.random()*500)},
+  silence:(o,t)=>{ton(o,520,t,.9,.14,'sine',130);souf(o,t+.1,1.2,.2,'lowpass',500,1,80)},
+  ballast:(o,t)=>{souf(o,t,3.4,.7,'bandpass',500,.7,1500,.6);S.bulles(o,t+.4);S.bulles(o,t+1.4)},
+  craque:(o,t)=>{[0,.25,.6].forEach(x=>{ton(o,150+x*60,t+x,.5,.35,'sawtooth',70);souf(o,t+x,.2,.4,'bandpass',900,3,300)})},
+  alarme:(o,t)=>{[0,.55,1.1].forEach(x=>ton(o,370,t+x,.42,.16,'sawtooth',520))}
+};
+const enSalle=(n,ret=0)=>{if(ac&&S[n])S[n](salle,ac.currentTime+.03+ret,salle)};
+const enOreille=(n,ret=0)=>{if(ac&&S[n])S[n](oreM,ac.currentTime+.03+ret,oreM)};
+const secours=(k,ret=0)=>{if(ac)parle(oreV,k,ac.currentTime+.03+ret)};
+/* Voix en direct : Chrome exige aussi un élément audio (muet) pour faire couler le flux. */
+function flux(stream){
+  coupeFlux();ouvre();
+  const el=new Audio();el.srcObject=stream;el.autoplay=true;el.playsInline=true;el.muted=true;el.play().catch(()=>{});
+  const src=ac.createMediaStreamSource(stream);src.connect(oreV);fluxActif={el,src};if(brute)voixBrute(true)}
+function coupeFlux(){if(!fluxActif)return;try{fluxActif.src.disconnect()}catch(e){}fluxActif.el.pause();fluxActif.el.srcObject=null;fluxActif=null}
+function voixBrute(on){brute=on;if(!fluxActif)return;fluxActif.el.muted=!on;try{on?fluxActif.src.disconnect():fluxActif.src.connect(oreV)}catch(e){}if(on)fluxActif.el.play().catch(()=>{})}
+return{ouvre,session,balance,ambiance,enSalle,enOreille,secours,flux,coupeFlux,voixBrute,get contexte(){return ac},noms:Object.keys(S)}
+})();
