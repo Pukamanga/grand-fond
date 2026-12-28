@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <section id="accueil">
@@ -48,13 +48,13 @@
   <div id="postes">
     <section id="p-capitaine" class="poste">
       <p class="ordre" id="ocap"></p>
-      <div class="carte" id="carte"></div>
-      <div class="cmd"><div class="rose" id="rose"><button data-d="N" aria-label="Cap au nord">N</button><button data-d="O" aria-label="Cap à l'ouest">O</button><span id="centre"></span><button data-d="E" aria-label="Cap à l'est">E</button><button data-d="S" aria-label="Cap au sud">S</button></div>
-      <div class="sys" id="sys"></div></div>
+      <button id="pret" class="fort">Nous sommes prêts</button>
+      <div class="carte" id="carte" hidden></div><button id="laisse" hidden>Annuler</button>
       <button id="microjeu"></button>
+      <div class="sys" id="sys"></div>
     </section>
-    <section id="p-second" class="poste"><p class="ordre" id="osec"></p><div class="jauges" id="jauges"></div><div class="photo" id="fsec" hidden></div><div id="secteurs" hidden></div><button class="vue" id="vuesec" hidden></button></section>
-    <section id="p-mecano" class="poste"><p class="ordre" id="omec"></p><button id="secu" class="fort" hidden></button><div id="pmec"></div><div class="photo" id="fmec" hidden></div><ul class="etat" id="etat"></ul><button class="vue" id="vuemec" hidden></button></section>
+    <section id="p-second" class="poste"><p class="ordre" id="osec"></p><div class="jauges" id="jauges"></div><div class="photo" id="fsec" hidden></div><div class="outils"><button class="gomme">Gomme</button><button class="vue" id="vuesec" hidden></button></div></section>
+    <section id="p-mecano" class="poste"><p class="ordre" id="omec"></p><button id="secu" class="fort" hidden></button><div id="pmec"></div><div class="photo" id="fmec" hidden></div><div class="traits" id="panneaux" hidden></div><div class="outils"><button class="gomme">Gomme</button><button class="vue" id="vuemec" hidden></button></div><ul class="etat" id="etat"></ul></section>
     <section id="p-oreille" class="poste">
       <p class="ordre" id="oore"></p>
       <div class="carte" id="calque"></div>
@@ -66,10 +66,14 @@
   </div>
 </section>
 
-<dialog id="dsonar"><h2>Sonar ennemi</h2><p>Donnez une info vraie et une info fausse. Elles partent dans un ordre tiré au sort.</p>
-  <fieldset><legend>Info vraie</legend><div id="svrai"></div></fieldset>
-  <fieldset><legend>Info fausse</legend><div class="deux"><select id="sk" aria-label="Type de l'info fausse"></select><select id="sv" aria-label="Valeur fausse"></select></div></fieldset>
-  <button id="senvoie" class="fort">Répondre</button></dialog>
+<dialog id="drep"><h2 id="rt"></h2>
+  <div id="r-boum"><p>D'après votre carte, où êtes-vous par rapport à cette case ?</p><button data-n="2">Dessus<small>2 dégâts</small></button><button data-n="1">Juste à côté, même en diagonale<small>1 dégât</small></button><button data-n="0">Plus loin<small>Aucun dégât</small></button></div>
+  <div id="r-drone"><p>Êtes-vous dans ce secteur ?</p><button data-o="1">Oui</button><button data-o="0">Non</button></div>
+  <div id="r-sonar"><p>Donnez une info vraie et une info fausse. Elles partent dans un ordre tiré au sort.</p>
+    <fieldset><legend>Info vraie</legend><div class="deux"><select id="svk" aria-label="Type de l'info vraie"></select><select id="svv" aria-label="Valeur vraie"></select></div></fieldset>
+    <fieldset><legend>Info fausse</legend><div class="deux"><select id="sfk" aria-label="Type de l'info fausse"></select><select id="sfv" aria-label="Valeur fausse"></select></div></fieldset>
+    <p id="saide" role="status"></p><button id="senvoie" class="fort">Répondre</button></div></dialog>
+<dialog id="dsecteur"><p id="sq"></p><div id="lsecteurs"></div><button id="snon">Annuler</button></dialog>
 <dialog id="dmenu"><h2>Menu</h2><p>Partie <b id="mcode"></b></p>
   <label class="sw"><input type="checkbox" class="enceinte"> Ce téléphone joue les bruits de la salle</label>
   <div id="journal"></div>
@@ -77,10 +81,10 @@
 <dialog id="dconf"><p id="cq"></p><button id="coui" class="fort">Oui</button><button id="cnon">Annuler</button></dialog>
 
 <script src="lib/peerjs.min.js"></script>
-<script src="voix.js"></script>
-<script src="moteur.js"></script>
-<script src="son.js"></script>
-<script src="reseau.js"></script>
-<script src="app.js"></script>
+<script src="voix.js?v=2"></script>
+<script src="moteur.js?v=2"></script>
+<script src="son.js?v=2"></script>
+<script src="reseau.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
