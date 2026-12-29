@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <section id="accueil">
@@ -34,6 +34,8 @@
   </div>
   <div id="phote" hidden>
     <label class="sw"><input type="checkbox" id="six"> Jauge scénario à 6 cases</label>
+    <div class="deux"><label>Appel surprise en surface<select id="gfreq"><option value="0.2">1 fois sur 5</option><option value="1">À chaque fois</option><option value="0">Jamais</option></select></label>
+    <label>Oreille du Général<select id="gexige"><option value="indulgente">Indulgente</option><option value="normale">Normale</option><option value="severe">Sévère</option></select></label></div>
     <label>Disposition de votre boîte (fichier mes-planches)<input type="file" id="fplanches" accept=".json,application/json"></label>
     <p class="doux" id="aplanches"></p>
     <button id="lancer" class="fort">Plonger</button><p id="manque" class="doux"></p>
@@ -45,6 +47,7 @@
   <header><nav id="onglets" role="tablist"></nav><button id="menu" aria-label="Menu">Menu</button></header>
   <div id="coques"></div>
   <div id="msg" role="status" aria-live="polite"></div>
+  <div id="appel" hidden></div>
   <div id="postes">
     <section id="p-capitaine" class="poste">
       <p class="ordre" id="ocap"></p>
@@ -81,11 +84,13 @@
 <dialog id="dconf"><p id="cq"></p><button id="coui" class="fort">Oui</button><button id="cnon">Annuler</button></dialog>
 
 <script src="lib/peerjs.min.js"></script>
-<script src="voix.js?v=10"></script>
-<script src="moteur.js?v=10"></script>
-<script src="son.js?v=10"></script>
-<script src="reseau.js?v=10"></script>
-<script src="pupitres.js?v=10"></script>
-<script src="app.js?v=10"></script>
+<script src="voix.js?v=11"></script>
+<script src="moteur.js?v=11"></script>
+<script src="son.js?v=11"></script>
+<script src="reseau.js?v=11"></script>
+<script src="pupitres.js?v=11"></script>
+<script src="marseillaise.js?v=11"></script>
+<script src="appel.js?v=11"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 /* Liaison directe entre téléphones (WebRTC, via PeerJS).
    L'appareil qui crée la partie est l'hôte : il garde l'état complet et n'envoie à chacun que ce que son poste peut voir. */
 const Reseau=(()=>{
-const PREFIXE='grandfond-v6-',ROLES=['capitaine','second','mecano','oreille'];
+const PREFIXE='grandfond-v7-',ROLES=['capitaine','second','mecano','oreille'],APPELS=[0,.2,1],OREILLES=['indulgente','normale','severe'];
 const lis=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},ecris=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 const hasard=n=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return[...crypto.getRandomValues(new Uint8Array(n))].map(x=>a[x%a.length]).join('')};
 let cle=lis('gf-cle');if(!cle){cle=hasard(16);ecris('gf-cle',cle)}
@@ -26,12 +26,12 @@ const publie=()=>{ // salon : chacun reçoit la liste des postes, sans les clés
   const js=Object.values(hote.joueurs),occupe=(e,r)=>js.find(j=>j.eq===e&&j.roles.includes(r));
   for(const j of js){const a=1-j.eq,appelle=j.roles.includes('capitaine')?js.filter(x=>x.eq===a&&x.roles.includes('oreille')&&x.peer).map(x=>x.peer):[];
     const attend=j.roles.includes('oreille')?js.filter(x=>x.eq===a&&x.roles.includes('capitaine')&&x.peer).map(x=>x.peer):[];
-    envoieA(j,{t:'salon',code:hote.code,lance:!!hote.g,eq:j.eq,roles:j.roles,appelle,attend,microEnnemi:js.some(x=>x.eq===a&&x.roles.includes('capitaine')&&x.micro),hote:j.cle===cle,six:hote.six,planches:!!hote.planches,
+    envoieA(j,{t:'salon',code:hote.code,lance:!!hote.g,eq:j.eq,roles:j.roles,appelle,attend,microEnnemi:js.some(x=>x.eq===a&&x.roles.includes('capitaine')&&x.micro),hote:j.cle===cle,six:hote.six,appel:hote.appel,oreille:hote.oreille,planches:!!hote.planches,
       sieges:[0,1].map(e=>Object.fromEntries(ROLES.map(r=>{const o=occupe(e,r);return[r,o?{nom:o.nom,moi:o===j,la:!!o.la,micro:!!o.micro}:null]})))})}
   if(hote.g)for(const j of js)vueA(j);garde()};
 const vueA=j=>{if(hote.g&&j.roles.length)envoieA(j,{t:'vue',v:Moteur.vue(hote.g,j.eq,j.roles)})};
 const envoieA=(j,m)=>{if(j.cle===cle)setTimeout(()=>recoit(m),0);else if(j.conn&&j.conn.open)j.conn.send(m)};
-const garde=()=>ecris('gf-hote',{quand:Date.now(),code:hote.code,six:hote.six,g:hote.g,joueurs:Object.values(hote.joueurs).map(({cle,nom,eq,roles})=>({cle,nom,eq,roles}))});
+const garde=()=>ecris('gf-hote',{quand:Date.now(),code:hote.code,six:hote.six,appel:hote.appel,oreille:hote.oreille,g:hote.g,joueurs:Object.values(hote.joueurs).map(({cle,nom,eq,roles})=>({cle,nom,eq,roles}))});
 const diffuse=fx=>{for(const j of Object.values(hote.joueurs)){const micro=Object.values(hote.joueurs).some(x=>x.eq===1-j.eq&&x.roles.includes('capitaine')&&x.micro&&x.la);
   const l=fx.filter(f=>f.e===j.eq&&(!f.r||j.roles.includes(f.r))&&(f.a==='texte'?j.roles.length:f.a==='oreille'?j.roles.includes('oreille'):j.roles.some(r=>r!=='oreille'))).map(f=>{const c=Object.assign({},f);if(micro)delete c.voix;return c});if(l.length)envoieA(j,{t:'fx',fx:l})}};
 function applique(e,role,a){const r=Moteur.joue(hote.g,e,role,a);if(!r.erreur){diffuse(r.fx);Object.values(hote.joueurs).forEach(vueA);garde()}return r}
@@ -56,7 +56,7 @@ setInterval(()=>{if(!hote)return;for(const j of Object.values(hote.joueurs))if(j
 
 async function cree(n,reprise){nom=n;arret=false;const r=reprise&&lis('gf-hote');code=r?r.code:hasard(4);
   for(let essai=0;;essai++){try{peer=await ouvrePeer(PREFIXE+code);break}catch(e){if(e.type!=='unavailable-id'||essai>12)throw e;if(r)await new Promise(ok=>setTimeout(ok,5000));else code=hasard(4)}}
-  hote={code,six:r?!!r.six:false,g:r&&r.g&&r.g.v===5?r.g:null,joueurs:{},planches:allege(lis('gf-planches'))};
+  hote={code,six:r?!!r.six:false,appel:r&&APPELS.includes(r.appel)?r.appel:.2,oreille:r&&OREILLES.includes(r.oreille)?r.oreille:'normale',g:r&&r.g&&r.g.v===5?r.g:null,joueurs:{},planches:allege(lis('gf-planches'))};
   for(const j of r?r.joueurs:[])hote.joueurs[j.cle]=Object.assign({la:false},j);
   const moi=hote.joueurs[cle]||(hote.joueurs[cle]={cle,eq:0,roles:[]});Object.assign(moi,{nom,la:true,peer:peer.id});
   peer.on('connection',accueille);emet('etat','ok');publie()}
@@ -87,11 +87,14 @@ const voixOk=()=>Object.values(appels).some(a=>a.peerConnection&&a.peerConnectio
 
 return{ROLES,cree,rejoint,envoie,ouvreMicro,fermeMicro,muet,voixOk,lis,
   ecoute:(k,f)=>on[k]=f,
-  lance(){if(!hote)return;const o={six:hote.six};const p=hote.planches;if(p){o.cases=p.meca.z;o.plan={voies:p.meca.voies,noms:p.meca.noms};o.tailles={};for(const k in Moteur.SYS)o.tailles[k]=p.sec.z.filter(z=>z.s===k&&(!z.opt||hote.six)).length}else o.tailles={scenario:hote.six?6:4};hote.g=Moteur.nouvelle(o);publie()},
+  lance(){if(!hote)return;const o={six:hote.six,appel:hote.appel,oreille:hote.oreille};const p=hote.planches;if(p){o.cases=p.meca.z;o.plan={voies:p.meca.voies,noms:p.meca.noms};o.tailles={};for(const k in Moteur.SYS)o.tailles[k]=p.sec.z.filter(z=>z.s===k&&(!z.opt||hote.six)).length}else o.tailles={scenario:hote.six?6:4};hote.g=Moteur.nouvelle(o);publie()},
   finit(){if(!hote)return;hote.g=null;publie()},
   six(v){if(hote&&!hote.g){hote.six=v;publie()}},
+  general(appel,oreille){if(hote&&!hote.g&&APPELS.includes(appel)&&OREILLES.includes(oreille)){hote.appel=appel;hote.oreille=oreille;publie()}},
   planches(p){if(!hote||hote.g)return false;p=allege(p);hote.planches=p;ecris('gf-planches',p);publie();return true},
   quitte(){arret=true;if(micro)fermeMicro();if(peer)peer.destroy();peer=conn=hote=salonVu=null;code=''},
   oublie(){try{localStorage.removeItem('gf-hote')}catch(e){}},
-  get code(){return code},get hote(){return!!hote},get micro(){return!!micro}}
+  get code(){return code},get hote(){return!!hote},get micro(){return!!micro},
+  /* Copie du micro déjà ouvert : elle reste audible même quand le capitaine a coupé sa voix vers l'ennemi. */
+  copieMicro(){if(!micro)return null;const c=new MediaStream(micro.getAudioTracks().map(t=>t.clone()));c.getAudioTracks().forEach(t=>t.enabled=true);return c}}
 })();

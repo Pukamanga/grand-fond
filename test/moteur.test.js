@@ -1,5 +1,5 @@
 const M=require('../moteur.js'),A=require('assert');
-const deb=()=>{const g=M.nouvelle();ok(g,0,'capitaine',{t:'pret'});ok(g,1,'capitaine',{t:'pret'});return g};
+const deb=()=>{const g=M.nouvelle({appel:0});ok(g,0,'capitaine',{t:'pret'});ok(g,1,'capitaine',{t:'pret'});return g};
 const ok=(g,e,r,a)=>{const x=M.joue(g,e,r,a);A(!x.erreur,JSON.stringify(a)+' '+x.erreur);return x};const ko=(g,e,r,a)=>A(M.joue(g,e,r,a).erreur,JSON.stringify(a)+' aurait dû être refusé');
 const sons=(x,e,a)=>x.fx.filter(f=>f.e===e&&f.a===a).map(f=>f.son);
 let n=0;const T=(t,f)=>{f();n++;console.log('ok',t)};
@@ -32,12 +32,18 @@ T('sonar',()=>{const g=deb();g.eq[0].jauge.sonar=3;ok(g,0,'second',{t:'systeme',
 T('drone',()=>{const g=deb();g.eq[0].jauge.drone=4;ko(g,0,'second',{t:'systeme',k:'drone',s:10});ok(g,0,'second',{t:'systeme',k:'drone',s:5});ko(g,0,'capitaine',{t:'drone',oui:true});const x=ok(g,1,'capitaine',{t:'drone',oui:true});A(x.fx.some(f=>f.e===0&&/est bien/.test(f.texte)))});
 T('mine',()=>{const g=deb();ko(g,0,'capitaine',{t:'saute',p:[3,2]});g.eq[0].jauge.mine=3;ok(g,0,'capitaine',{t:'systeme',k:'mine'});A.equal(g.eq[0].mines,1);ok(g,0,'capitaine',{t:'saute',p:[3,2]});ok(g,1,'capitaine',{t:'degats',n:1});ok(g,0,'capitaine',{t:'degats',n:0});A.deepEqual([g.eq[0].coque,g.eq[1].coque,g.eq[0].mines],[4,3,0])});
 T('surface',()=>{const g=deb();g.eq[0].mines=1;g.eq[0].barre=[1];ko(g,0,'capitaine',{t:'surface'});ok(g,0,'capitaine',{t:'surface',s:4});ko(g,0,'capitaine',{t:'saute',p:[9,9]});ko(g,0,'mecano',{t:'barre',i:3});ko(g,0,'second',{t:'jauge',k:'mine'});ok(g,1,'second',{t:'jauge',k:'mine'});ok(g,0,'mecano',{t:'secu'});ok(g,0,'mecano',{t:'secu'});ok(g,0,'mecano',{t:'echec'});A.equal(g.eq[0].secu,4);for(let i=0;i<4;i++)ok(g,0,'mecano',{t:'secu'});A.equal(g.eq[0].barre.length,0);ok(g,0,'mecano',{t:'barre',i:3})});
+T('appel du Général',()=>{const g=deb(),t=g.eq[0];g.appel=1;t.barre=[1];const x=ok(g,0,'capitaine',{t:'surface',s:4});A(t.appel);A(x.fx.some(f=>f.e===0&&/téléphone sonne/.test(f.texte||'')));A(!x.fx.some(f=>f.e===1&&/Général|téléphone/.test(f.texte||'')));A.equal(M.vue(g,1,['capitaine']).appel,null);
+ ko(g,0,'mecano',{t:'secu'});ko(g,0,'capitaine',{t:'chant',etape:3,b:1,s:2});ko(g,0,'mecano',{t:'chant',etape:3,b:1,s:'x'});ok(g,0,'mecano',{t:'chant',etape:3,b:9,s:7});ok(g,0,'mecano',{t:'chant',etape:3,b:12,s:3});A.equal(t.appel.s,7);
+ g.eq[1].jauge.torpille=3;ok(g,1,'capitaine',{t:'systeme',k:'torpille',p:[1,1]});ok(g,0,'mecano',{t:'chant',etape:3,b:12,s:15});A(t.appel);ok(g,0,'capitaine',{t:'degats',n:0});ok(g,1,'capitaine',{t:'degats',n:0});
+ const y=ok(g,0,'mecano',{t:'chant',etape:3,b:40,s:15});A.deepEqual([t.appel,t.secu,t.barre],[null,0,[]]);A(y.fx.some(f=>f.e===1&&/replonge/.test(f.texte||'')));
+ ok(g,0,'capitaine',{t:'surface',s:4});ko(g,0,'capitaine',{t:'raccroche'});ok(g,0,'mecano',{t:'raccroche'});A.deepEqual([t.appel,t.secu],[null,4]);for(let i=0;i<4;i++)ok(g,0,'mecano',{t:'secu'});A.equal(t.secu,0)});
+T('un appel pour cinq surfaces environ',()=>{let k=0;for(let i=0;i<4000;i++){const g=deb();g.appel=M.nouvelle().appel;ok(g,0,'capitaine',{t:'surface',s:1});if(g.eq[0].appel)k++}A(k>680&&k<920,k)});
 T('secret',()=>{const g=deb();g.eq[0].jauge.mine=3;ok(g,0,'capitaine',{t:'systeme',k:'mine'});A.equal(M.vue(g,0,['second']).mines,undefined);const v=M.vue(g,1,['oreille']);A(!('jauge' in v)&&!('barre' in v)&&!('mines' in v));const x=ok(g,0,'second',{t:'jauge',k:'sonar'});A(x.fx.filter(f=>f.e===1).every(f=>f.a==='oreille'&&!/sonar/i.test(JSON.stringify(f))))});
 T('5000 parties au hasard',()=>{let s=7;const al=n=>{s=(s*48271)%2147483647;return s%n},un=l=>l[al(l.length)];let fins=0,coups=0;
- for(let p=0;p<5000;p++){const g=deb();
+ for(let p=0;p<5000;p++){const g=deb();g.appel=.2;
   for(let c=0;c<200&&g.phase==='jeu';c++){coups++;let e=al(2);const l=g.gel;
    if(l){if(l.t==='boum'){e=l.rep[0]===null?0:1;ok(g,e,'capitaine',{t:'degats',n:al(3)})}else if(l.t==='drone')ok(g,l.cible,'capitaine',{t:'drone',oui:!al(2)});else ok(g,l.cible,'capitaine',{t:'sonar',infos:[{k:'ligne',v:1+al(15)},{k:'secteur',v:1+al(9)}]});continue}
-   const t=g.eq[e];if(t.du){ok(g,e,'mecano',{t:'barre',i:un(g.cases.map((z,i)=>i).filter(i=>g.cases[i].t==='rad'&&!t.barre.includes(i)))});continue}if(t.secu){ok(g,e,'mecano',{t:'secu'});continue}
+   const t=g.eq[e];if(t.du){ok(g,e,'mecano',{t:'barre',i:un(g.cases.map((z,i)=>i).filter(i=>g.cases[i].t==='rad'&&!t.barre.includes(i)))});continue}if(t.appel){ok(g,e,'mecano',al(4)?{t:'chant',etape:3,b:al(100),s:t.appel.s+al(9)}:{t:'raccroche'});continue}if(t.secu){ok(g,e,'mecano',{t:'secu'});continue}
    const k=un(Object.keys(M.SYS));if(M.dispo(g,e,k)&&al(2)){ok(g,e,M.SYS[k].qui,{t:'systeme',k,p:[al(15),al(15)],s:1+al(9)});continue}
    if(!al(30)&&!t.bloque&&!M.dispo(g,e,k)){ok(g,e,'capitaine',{t:'systeme',k,p:[1,1]});A(t.du);continue}
    if(!g.gel&&t.mines&&!al(4)){ok(g,e,'capitaine',{t:'saute',p:[al(15),al(15)]});continue}

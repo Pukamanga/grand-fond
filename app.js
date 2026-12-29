@@ -45,6 +45,7 @@ const rouvre=()=>{coupure=0;Reseau.muet(false);majMicro();maj()};
 $('micro').onclick=basculeMicro;$('microjeu').onclick=()=>Reseau.micro?(coupure?rouvre():coupeMicro()):basculeMicro();setInterval(()=>{if(tient('capitaine'))majMicro()},2000);
 Reseau.ecoute('microferme',()=>{microMsg='';coupure=0;Son.session('playback');majMicro()});
 $('six').onchange=()=>Reseau.six($('six').checked);
+for(const i of['gfreq','gexige'])$(i).onchange=()=>Reseau.general(+$('gfreq').value,$('gexige').value);
 $('lancer').onclick=()=>Reseau.lance();
 const xy=(q,n)=>Array.isArray(q)&&q.length===n&&q.every(Number.isFinite);
 const valide=p=>{try{return p.v===3&&p.meca.z.every(z=>xy(z.p,2)&&z.p.every(k=>[0,1,2].includes(k)))&&['A','B','C'].every(c=>/^[MLHVCQ\d .,-]{1,400}$/.test(p.meca.voies[c].v)&&p.meca.voies[c].m.length<12&&p.meca.voies[c].m.every(q=>xy(q,3)))&&Object.keys(DIR).every(d=>xy(p.meca.noms[d],2))&&p.meca.z.length===24&&p.meca.z.every(z=>DIR[z.cap]&&TYPES[z.t]&&['','A','B','C'].includes(z.c))&&Object.keys(DIR).every(d=>p.meca.z.filter(z=>z.cap===d).length===6)&&['A','B','C'].every(c=>[0,4].includes(p.meca.z.filter(z=>z.c===c).length))
@@ -55,11 +56,11 @@ Reseau.ecoute('salon',m=>{const avant=salon;salon=m;
   for(const b of $('sieges').querySelectorAll('button')){const o=m.sieges[+b.dataset.e][b.dataset.r];b.setAttribute('aria-pressed',!!(o&&o.moi));b.disabled=!!(o&&!o.moi&&o.la);b.querySelector('small').textContent=o?(o.moi?'Vous':o.nom)+(o.la?'':', déconnecté')+(b.dataset.r==='capitaine'&&o.micro?', micro prêt':''):'Libre'}
   $('pmicro').hidden=!m.roles.includes('capitaine');$('pcasque').hidden=!m.roles.includes('oreille');$('phote').hidden=!m.hote;$('attentehote').hidden=m.hote;$('mfinir').hidden=!m.hote;
   if(!m.roles.includes('capitaine')&&Reseau.micro)Reseau.fermeMicro();
-  $('six').checked=m.six;$('aplanches').textContent=m.planches?'Disposition de votre boîte chargée. Les pupitres la suivent.':'Sans ce fichier, les symboles du mécano suivent une disposition d\'exemple.';
+  $('six').checked=m.six;$('gfreq').value=m.appel;$('gexige').value=m.oreille;$('aplanches').textContent=m.planches?'Disposition de votre boîte chargée. Les pupitres la suivent.':'Sans ce fichier, les symboles du mécano suivent une disposition d\'exemple.';
   const vides=[0,1].flatMap(e=>Reseau.ROLES.filter(r=>!m.sieges[e][r]).map(r=>`${NOMS[r].toLowerCase()} ${e+1}`));$('lancer').disabled=!!vides.length;const muets=[0,1].filter(e=>m.sieges[e].capitaine&&!m.sieges[e].capitaine.micro);
   $('manque').textContent=[vides.length?'Postes libres : '+vides.join(', ')+'.':'',muets.length?`Micro à autoriser par le capitaine ${muets.map(e=>e+1).join(' et le capitaine ')} : sinon, l'ennemi n'entend pas ses caps.`:''].filter(Boolean).join(' ');
   for(const d of document.querySelectorAll('.enceinte'))d.checked=enceinte();
-  if(!m.lance){V=null;vise=null;ecran('salon')}
+  if(!m.lance){V=null;Appel.montre(null);vise=null;ecran('salon')}
   else if(!avant||!avant.lance||avant.roles.join()!==m.roles.join()){if(!avant||!avant.lance){journal=[];tracer=[];gomme=false}if(!m.roles.length)ecran('salon');else{construit();ecran('jeu');montreMsg()}}
   regleSon();majMicro()});
 Reseau.ecoute('etat',e=>{coupe=e==='coupe';montreMsg()});
@@ -71,7 +72,8 @@ Reseau.ecoute('fx',m=>{for(const f of m.fx){
   else{Son.enOreille(f.son,f.ret);if(f.voix)Son.secours(f.voix)}}});
 Reseau.ecoute('voix',s=>{Son.flux(s);liaison='connected';maj()});
 Reseau.ecoute('liaison',e=>{liaison=e;if(e==='closed')Son.coupeFlux();maj()});
-const regleSon=()=>Son.ambiance(!!(salon&&salon.lance&&enceinte()),!!(salon&&salon.lance&&tient('oreille')));
+let telephone=false; // pendant l'appel, le ronflement de la salle se tait
+const regleSon=()=>Son.ambiance(!!(salon&&salon.lance&&enceinte()&&!telephone),!!(salon&&salon.lance&&tient('oreille')));
 
 /* ---------- dessin commun ---------- */
 const C=32,L=NB*C,px=p=>`${p[0]*C+16} ${p[1]*C+16}`,ligne=l=>l.length?'M'+l.map(px).join('L'):'';
@@ -98,6 +100,7 @@ function maj(){
   const agir={capitaine:(V.phase==='depart'&&!V.pret)||(V.gel&&V.gel.moi),second:false,mecano:!!V.secu,oreille:false};
   for(const b of $('onglets').children){b.setAttribute('aria-selected',b.dataset.r===onglet);b.classList.toggle('appel',agir[b.dataset.r]&&b.dataset.r!==onglet)}
   for(const r of Reseau.ROLES)$('p-'+r).hidden=r!==onglet;
+  const ligne=!fin&&V.appel||null;Appel.montre(ligne,tient('mecano'),!!V.gel,V.exige);$('appel').hidden=!ligne||onglet==='oreille';if(telephone!==!!ligne){telephone=!!ligne;regleSon()}
   const verdict=fin?(V.gagnant===-1?'Les deux sous-marins coulent ensemble. Le Service classe l\'affaire.':V.gagnant===salon.eq?'Victoire ! L\'ennemi est au fond. Officiellement, vous n\'y étiez pas.':'Défaite. Votre sous-marin est perdu. Le Service nie vous connaître.'):'';
   if(tient('capitaine'))majCap(arret,verdict);if(tient('second'))majSec(arret,verdict);if(tient('mecano'))majMec(arret,verdict);if(tient('oreille'))majOre(arret,verdict);
   if(V.gel&&V.gel.moi&&tient('capitaine')){if(!$('drep').open)prepareReponse()}else if($('drep').open)$('drep').close();
@@ -105,14 +108,14 @@ function maj(){
 const permis=k=>k==='saute'?V.calme&&V.mines>0:!!V.calme&&!V.bloque;
 function majCap(arret,verdict){
   const dep=V.phase==='depart';
-  pose('ocap',verdict||(dep?(V.pret?'On attend l\'autre équipe.':'Marquez votre départ sur la carte de la boîte, puis touchez le bouton.'):arret||(vise?{torpille:'Touchez la cible, à 4 cases au plus de vous.',saute:'Touchez la case de la mine à faire sauter.'}[vise]:V.secu?`En surface. Encore ${V.secu} section${V.secu>1?'s':''} à sécuriser.`:coupure&&Reseau.micro?'Micro coupé : rouvrez-le avant le prochain cap.':V.bloque?`Système lancé. ${V.bloque>1?'Le silence se joue, puis donnez un cap':'Attendez un cap et les deux OK'} avant le prochain.`:'Annoncez vos caps à voix haute.')),!verdict&&(dep?!V.pret:!!vise));
-  $('pret').hidden=!dep||V.pret;$('sys').hidden=dep;$('carte').hidden=$('laisse').hidden=!vise;
+  pose('ocap',verdict||(dep?(V.pret?'On attend l\'autre équipe.':'Marquez votre départ sur la carte de la boîte, puis touchez le bouton.'):arret||(vise?{torpille:'Touchez la cible, à 4 cases au plus de vous.',saute:'Touchez la case de la mine à faire sauter.'}[vise]:V.appel?'En surface. Le Général est en ligne : tout l\'équipage chante.':V.secu?`En surface. Encore ${V.secu} section${V.secu>1?'s':''} à sécuriser.`:coupure&&Reseau.micro?'Micro coupé : rouvrez-le avant le prochain cap.':V.bloque?`Système lancé. ${V.bloque>1?'Le silence se joue, puis donnez un cap':'Attendez un cap et les deux OK'} avant le prochain.`:'Annoncez vos caps à voix haute.')),!verdict&&(dep?!V.pret:!!vise));
+  $('pret').hidden=!dep||V.pret;$('sys').hidden=dep||!!V.appel;$('carte').hidden=$('laisse').hidden=!vise;
   for(const b of $('sys').querySelectorAll('[data-k]')){const k=b.dataset.k;b.disabled=!permis(k);b.setAttribute('aria-pressed',vise===k)}
   $('saute').disabled=!permis('saute');$('saute').setAttribute('aria-pressed',vise==='saute');$('saute').querySelector('small').textContent=V.mines?`${V.mines} à l'eau`:'Aucune à l\'eau';
   $('surf').disabled=dep||!!V.gel||!!V.secu||!!verdict}
 function majSec(arret,verdict){
-  const jeu=V.phase==='jeu'&&!V.secu&&!V.gel;pose('osec',verdict||arret||(V.secu?'En surface : les jauges attendent la plongée.':jeu?(gomme?'Touchez la jauge à corriger.':'Un cap annoncé, une jauge.'):'On attend le départ.'),jeu&&gomme);
-  const cle=JSON.stringify(V.tailles);if(!$('jauges').children.length||$('jauges').dataset.t!==cle){$('jauges').dataset.t=cle;
+  const jeu=V.phase==='jeu'&&!V.secu&&!V.gel;pose('osec',verdict||arret||(V.appel?'Le Général est en ligne : chantez aussi.':V.secu?'En surface : les jauges attendent la plongée.':jeu?(gomme?'Touchez la jauge à corriger.':'Un cap annoncé, une jauge.'):'On attend le départ.'),jeu&&gomme);
+  $('jauges').hidden=!!V.appel;const cle=JSON.stringify(V.tailles);if(!$('jauges').children.length||$('jauges').dataset.t!==cle){$('jauges').dataset.t=cle;
     $('jauges').innerHTML=['arme','detec','spec'].map(t=>`<div class="rang ${t}" data-y="${t}">${Object.keys(SYS).filter(k=>SYS[k].type===t).map(k=>`<button data-k="${k}">${Pupitres.cadran(k,V.tailles[k])}<b>${SYS[k].nom}</b><small></small></button>`).join('')}<span class="badge">${Pupitres.picto(t)}</span></div>`).join('')}
   for(const b of $('jauges').querySelectorAll('button')){const k=b.dataset.k,n=V.jauge[k],max=V.tailles[k],pl=n>=max,sec=SYS[k].qui==='second',lance=pl&&sec&&V.dispo[k];
     b.disabled=!(jeu&&(gomme?n>0:!pl||lance));b.className=(pl?'plein':'')+(lance?' lance':'');const txt=pl?(sec?(V.bloque?'Prêt, après un cap':'Appuyez pour lancer'):'Prêt, dites-le au capitaine'):`${n} sur ${max}`;b.querySelector('small').textContent=txt;b.setAttribute('aria-label',`${SYS[k].nom}. ${txt}`);
@@ -120,8 +123,8 @@ function majSec(arret,verdict){
 function majMec(arret,verdict){if(V.du)gomme=false;
   if(V.gel&&doigt){doigt=null;dessineTrace()}
   const jeu=V.phase==='jeu'&&!V.secu&&!V.gel,n=4-V.secu;
-  pose('omec',verdict||arret||(V.secu?`Section ${n+1} sur 4. Un tour complet au doigt, sans toucher les bords, puis passez le téléphone.`:!jeu?'On attend le départ.':V.du?'Cochez une radiation.':gomme?'Touchez le bouton à rétablir.':'Barrez un bouton du cap annoncé.'),V.secu||gomme||V.du);
-  $('pmec').hidden=!!V.secu;$('plongee').hidden=!V.secu;$('p-mecano').querySelector('.gomme').hidden=!!V.secu;
+  pose('omec',verdict||arret||(V.appel?'Le Général appelle. Tenez le téléphone au milieu de l\'équipage.':V.secu?`Section ${n+1} sur 4. Un tour complet au doigt, sans toucher les bords, puis passez le téléphone.`:!jeu?'On attend le départ.':V.du?'Cochez une radiation.':gomme?'Touchez le bouton à rétablir.':'Barrez un bouton du cap annoncé.'),V.secu||gomme||V.du);
+  $('pmec').hidden=!!V.secu;$('plongee').hidden=!V.secu||!!V.appel;$('p-mecano').querySelector('.gomme').hidden=!!V.secu;
   if(V.secu&&$('plongee').dataset.n!==String(n)){$('plongee').dataset.n=n;$('plongee').innerHTML=Pupitres.surface(n);$('plongee').classList.remove('faux')}
   const cle=JSON.stringify([V.cases,V.plan]);if(schema!==cle){schema=cle;$('pmec').innerHTML=Pupitres.mecano(V.cases,V.plan)}
   for(const b of $('pmec').querySelectorAll('.bouton')){const i=+b.dataset.i,z=V.cases[i],x=V.barre.includes(i);const ds=V.dose.includes(i);b.classList.toggle('x',x);b.classList.toggle('dose',ds);const duRad=!!V.du&&!V.secu&&z.t==='rad'&&!x;b.classList.toggle('choix',duRad);b.disabled=!jeu||x!==gomme||ds||(!!V.du&&!duRad);b.setAttribute('aria-label',`${DIR[z.cap][2]}, ${TYPES[z.t]}${ds?', dose reçue':x?', barré':''}`)}
@@ -130,7 +133,7 @@ function majMec(arret,verdict){if(V.du)gomme=false;
   for(const c of $('pmec').querySelectorAll('.coin')){const y=c.dataset.y,h=y==='rad'?Pupitres.compteur(r.filter(i=>V.barre.includes(i)).length,r.length):Pupitres.voyant(y,V.panne[y]);if(c.v!==h){c.v=h;c.innerHTML=h}}}
 function majOre(arret,verdict){
   const s=liaison==='connected'?'Voix du capitaine ennemi en direct.':salon.microEnnemi?'Liaison vocale en cours…':'Le capitaine ennemi n\'a pas ouvert son micro : ses caps ne s\'entendent pas.';
-  pose('oore',verdict||arret||s,false);dessineOreille()}
+  pose('oore',verdict||arret||(V.appel?'Le Général est en ligne : chantez avec l\'équipage. ':'')+s,false);dessineOreille()}
 function dessineOreille(){const l=[decal.slice()];const traits=[];for(const d of tracer){const p=l[l.length-1];if(d==='?'){traits.push(p);continue}l.push([p[0]+DIR[d][0],p[1]+DIR[d][1]])}
   const f=l[l.length-1];$('go').innerHTML=`<path d="${ligne(l)}" fill="none" stroke="#26070a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>`+l.map((p,i)=>`<circle cx="${p[0]*C+16}" cy="${p[1]*C+16}" r="5" fill="#26070a"/>`).join('')+traits.map(p=>`<circle cx="${p[0]*C+16}" cy="${p[1]*C+16}" r="15" fill="none" stroke="#b3111e" stroke-width="4" stroke-dasharray="7 5"/>`).join('')+`<circle cx="${l[0][0]*C+16}" cy="${l[0][1]*C+16}" r="8" fill="#fff" stroke="#26070a" stroke-width="3"/><circle cx="${f[0]*C+16}" cy="${f[1]*C+16}" r="9" fill="#b3111e"/>`;$('annule').disabled=!tracer.length}
 
@@ -185,7 +188,7 @@ $('senvoie').onclick=()=>{const l=listes.map(({k,v})=>({k:k.value,v:k.value==='c
 
 /* surface : tour de chaque section au doigt, dans le repère du dessin */
 let doigt=null;
-const aTracer=()=>tient('mecano')&&onglet==='mecano'&&V&&V.secu&&!V.gel?Pupitres.SECTIONS[4-V.secu]:null;
+const aTracer=()=>tient('mecano')&&onglet==='mecano'&&V&&V.secu&&!V.appel&&!V.gel?Pupitres.SECTIONS[4-V.secu]:null;
 const dans=(p,q)=>{let r=false;for(let i=0,j=q.length-1;i<q.length;j=i++){const a=q[i],b=q[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])r=!r}return r};
 /* Zéro tolérance : le trait, avec son épaisseur, ne doit jamais toucher un bord, et le tour doit se refermer. */
 const TRAIT=4.5,auBord=(p,q)=>q.some((b,i)=>{const a=q[i?i-1:q.length-1],dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l)):0;return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)<TRAIT});

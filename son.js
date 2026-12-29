@@ -36,6 +36,7 @@ const S={
   cran:(o,t)=>{souf(o,t,.05,.5,'bandpass',2600,3);ton(o,220,t,.08,.2,'square',150)},
   pret:(o,t)=>{ton(o,660,t,.18,.15,'triangle');ton(o,990,t+.16,.4,.15,'triangle')},
   rate:(o,t)=>{souf(o,t,.07,.6,'bandpass',1500,3);ton(o,150,t,.16,.35,'square',70);[.3,.55,.8].forEach(x=>ton(o,95,t+x,.16,.3,'sawtooth',55))},
+  telephone:(o,t)=>{[0,.55].forEach(x=>{for(let i=0;i<9;i++){ton(o,1480,t+x+i*.045,.09,.13);ton(o,1870,t+x+i*.045,.09,.09)}})},
   geiger:(o,t)=>{for(let i=0;i<46;i++)souf(o,t+Math.pow(Math.random(),1.5)*2.4,.012,.7,'highpass',2200,1,null,.002)},
   fuite:(o,t)=>souf(o,t,1.6,.35,'bandpass',3600,1.2,1700,.15),
   cle:(o,t)=>{[0,.42,.8,1.05].forEach((x,i)=>{[523,1187,1873].forEach((f,j)=>ton(o,f*(1+i*.02),t+x,.35/(j+1),.2/(j+1),'triangle'));souf(o,t+x,.04,.4,'highpass',900)})},
@@ -49,6 +50,19 @@ const S={
   craque:(o,t)=>{[0,.25,.6].forEach(x=>{ton(o,150+x*60,t+x,.5,.35,'sawtooth',70);souf(o,t+x,.2,.4,'bandpass',900,3,300)})},
   alarme:(o,t)=>{[0,.55,1.1].forEach(x=>ton(o,370,t+x,.42,.16,'sawtooth',520))}
 };
+/* ---------- ligne du Général : air synthétisé, voix étouffée au bout du fil, battue sans hauteur ---------- */
+let fil=null;
+const coupeFil=()=>{if(!fil)return;const f=fil;fil=null;f.gain.setTargetAtTime(0,ac.currentTime,.02);setTimeout(()=>f.disconnect(),200)};
+const ouvreFil=()=>{coupeFil();fil=ac.createGain();fil.connect(salle);return fil};
+const cuivre=(o,f,t,d,g,vib)=>{const b=ac.createBiquadFilter(),e=ac.createGain();b.type='lowpass';b.Q.value=.8;b.frequency.setValueAtTime(500,t);b.frequency.linearRampToValueAtTime(vib?900:2400,t+.07);b.frequency.linearRampToValueAtTime(vib?500:1500,t+d);
+  e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(g,t+.03);e.gain.setValueAtTime(g*.8,Math.max(t+.031,t+d-.05));e.gain.linearRampToValueAtTime(0,t+d);b.connect(e);e.connect(o);
+  for(const x of[1,1.004]){const s=ac.createOscillator();s.type='sawtooth';s.frequency.setValueAtTime(f*x,t);if(vib)s.frequency.linearRampToValueAtTime(f*x*vib,t+d);s.connect(b);s.start(t);s.stop(t+d+.05)}};
+const air=(notes,sec)=>{if(!ac)return;const o=ouvreFil(),t=ac.currentTime+.05;for(const n of notes)if(n.m!==null)cuivre(o,440*Math.pow(2,(n.m-69)/12),t+n.b*sec,Math.max(.09,n.d*sec*.94),.16)};
+const murmure=d=>{if(!ac)return;const o=ouvreFil();let t=ac.currentTime+.1;const f=t+Math.max(.6,d);while(t<f){const l=.11+Math.random()*.2;cuivre(o,92+Math.random()*50,t,l,.2,.8+Math.random()*.35);t+=l+(Math.random()<.2?.22:.03)}};
+const battue=fort=>{if(ac)souf(salle,ac.currentTime+.01,.05,fort?.4:.1,'highpass',1800,.7,null,.003)};
+/* Micro branché sur une oreille mécanique, jamais sur les haut-parleurs. */
+const ligne=flux=>{const src=ac.createMediaStreamSource(flux),h=ac.createBiquadFilter(),an=ac.createAnalyser(),piste=flux.getAudioTracks()[0];h.type='highpass';h.frequency.value=85;an.fftSize=4096;src.connect(h);h.connect(an);const buf=new Float32Array(an.fftSize);
+  return{fe:ac.sampleRate,lis(){an.getFloatTimeDomainData(buf);return buf},morte:()=>!piste||piste.readyState==='ended',coupe(){try{src.disconnect();h.disconnect()}catch(e){}flux.getTracks().forEach(t=>t.stop())}}};
 const enSalle=(n,ret=0)=>{if(ac&&S[n])S[n](salle,ac.currentTime+.03+ret,salle)};
 const enOreille=(n,ret=0)=>{if(ac&&S[n])S[n](oreM,ac.currentTime+.03+ret,oreM)};
 const secours=(k,ret=0)=>{if(ac)parle(oreV,k,ac.currentTime+.03+ret)};
@@ -59,5 +73,5 @@ function flux(stream){
   const src=ac.createMediaStreamSource(stream);src.connect(oreV);fluxActif={el,src};if(brute)voixBrute(true)}
 function coupeFlux(){if(!fluxActif)return;try{fluxActif.src.disconnect()}catch(e){}fluxActif.el.pause();fluxActif.el.srcObject=null;fluxActif=null}
 function voixBrute(on){brute=on;if(!fluxActif)return;fluxActif.el.muted=!on;try{on?fluxActif.src.disconnect():fluxActif.src.connect(oreV)}catch(e){}if(on)fluxActif.el.play().catch(()=>{})}
-return{ouvre,session,balance,ambiance,enSalle,enOreille,secours,flux,coupeFlux,voixBrute,get contexte(){return ac},noms:Object.keys(S)}
+return{air,murmure,battue,coupeFil,ligne,ouvre,session,balance,ambiance,enSalle,enOreille,secours,flux,coupeFlux,voixBrute,get contexte(){return ac},noms:Object.keys(S)}
 })();
