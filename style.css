@@ -84,6 +84,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px}
 dialog{background:var(--fond);color:var(--glace);border:3px solid var(--trait);border-radius:14px;width:min(420px,calc(100vw - 28px));padding:18px;max-height:85dvh;overflow:auto}dialog[open]{display:grid;gap:12px}dialog::backdrop{background:#12020499}
 fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:6px;font-weight:650}.deux{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #journal{display:grid;gap:4px;font-size:15px;color:var(--doux);max-height:34dvh;overflow:auto}
-@media(prefers-reduced-motion:reduce){.aiguille{transition:none}.hs .tampon,.repare .flux,.bouton.dose{animation:none}}
+.bouton.choix{animation:choix .7s infinite alternate}@keyframes choix{from{box-shadow:0 0 0 2px #f2d21f}to{box-shadow:0 0 14px 6px #f2d21f}}
+@media(prefers-reduced-motion:reduce){.aiguille{transition:none}.hs .tampon,.repare .flux,.bouton.dose,.bouton.choix{animation:none}.bouton.choix{box-shadow:0 0 0 4px #f2d21f}}
 @media(max-height:700px){.rang button:not(.plein) small{display:none}.rang{padding:4px 6px}#msg{min-height:46px;padding-block:6px 4px;font-size:15px}.badge{top:6px}}
 .faux .doigt{stroke:#1c2426;stroke-dasharray:3 13}.faux .bande{fill:#f0a08e}

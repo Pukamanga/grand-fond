@@ -18,7 +18,7 @@ const nom=p=>LET[p[0]]+(p[1]+1);
 const surCarte=p=>Array.isArray(p)&&p.length===2&&p.every(v=>Number.isInteger(v)&&v>=0&&v<NB);
 const unSecteur=s=>Number.isInteger(s)&&s>=1&&s<=9;
 /* Comme sur la table, l'appli ne connaît ni la route ni la position : les caps se disent à voix haute et les capitaines répondent eux-mêmes. */
-const equipe=()=>({jauge:{mine:0,torpille:0,drone:0,sonar:0,silence:0,scenario:0},barre:[],dose:[],mines:0,coque:COQUE,secu:0,pret:false,suit:{s:false,m:false}});
+const equipe=()=>({jauge:{mine:0,torpille:0,drone:0,sonar:0,silence:0,scenario:0},barre:[],dose:[],du:0,mines:0,coque:COQUE,secu:0,pret:false,suit:{s:false,m:false}});
 const nouvelle=(o={})=>({v:4,phase:'depart',cases:o.cases||EXEMPLE,plan:o.plan||PLAN,tailles:Object.assign({},TAILLES,o.tailles),eq:[equipe(),equipe()],gel:null,gagnant:null});
 
 const enPanne=(g,t,type)=>g.cases.some((z,i)=>z.t===type&&t.barre.includes(i));
@@ -55,6 +55,9 @@ function joue(g,e,role,act){
     else{dit(e,'Prêts. On attend l\'autre équipe.');dit(a,'L\'autre équipe est prête.')}
     return{fx}}
 
+  /* Après un lancement trop tôt, le mécano doit d'abord cocher sa radiation. */
+  if(t.du&&['systeme','saute','surface'].includes(act.t))return non('Le mécano doit d\'abord cocher une radiation.');
+
   switch(act.t){
   /* ---------- planches, libres à tout moment ---------- */
   case'jauge':{
@@ -66,7 +69,9 @@ function joue(g,e,role,act){
     if(role!=='mecano')return non('Seul le mécano barre un symbole.');
     if(t.secu)return non('En surface : sécurisez d\'abord les 4 sections.');
     const z=g.cases[act.i];if(!z||t.barre.includes(act.i))return non('Ce symbole est déjà barré.');
+    if(t.du&&z.t!=='rad')return non('Dose à prendre : cochez d\'abord une radiation, dans le panneau de votre choix.');
     const avant=enPanne(g,t,z.t),fini=complete(g.cases,t.barre,act.i);
+    if(t.du){t.du=0;t.barre.push(act.i);t.dose.push(act.i);mecano('geiger','Radiation cochée. Vous pouvez reprendre.',.2);if(fini)avarie(fini);break} // l'ennemi n'entend rien, ce n'est pas un cap
     t.barre.push(act.i);salle('okm');oreille('okm');avance('m');
     if(fini==='circuit'){t.barre=t.barre.filter(j=>g.cases[j].c!==z.c);mecano('cle','Circuit complet : il se répare tout seul.',.6)}
     else if(fini)avarie(fini);
@@ -107,7 +112,11 @@ function joue(g,e,role,act){
   case'systeme':{
     const k=act.k;
     if(!SYS[k]||SYS[k].qui!==role)return non('Ce système n\'est pas à votre poste.');
-    if(!dispo(g,e,k))return non(g.gel?'Attendez la réponse en cours.':t.secu?'Impossible en surface.':`${SYS[k].nom} : pas prêt. Voyez avec le second.`);
+    if(!calme(g,e))return non(g.gel?'Attendez la réponse en cours.':'Impossible en surface.');
+    if(!dispo(g,e,k)){ // lancé trop tôt : la jauge ne bouge pas, mais le capitaine le paie d'une radiation au choix du mécano
+      if(role!=='capitaine')return non(`${SYS[k].nom} : pas prêt.`);
+      t.du=1;salle('rate');dit(e,`${SYS[k].nom} : pas prêt. Le mécano doit cocher une radiation.`);
+      mecano('geiger',`${SYS[k].nom} lancé trop tôt : cochez une radiation, dans le panneau de votre choix.`,.5);break}
     if(k==='torpille'&&!surCarte(act.p))return non('Choisissez une case.');
     if(k==='drone'&&!unSecteur(act.s))return non('Choisissez un secteur.');
     t.jauge[k]=0;
@@ -144,7 +153,7 @@ function vue(g,e,roles){
   const t=g.eq[e],l=g.gel,v={phase:g.phase,gagnant:g.gagnant,coque:t.coque,ennemi:g.eq[1-e].coque,secu:t.secu,pret:t.pret,gel:l&&{t:l.t,moi:attendu(g,e),quoi:l.quoi,p:l.p,s:l.s}};
   if(roles.includes('second')){v.jauge=t.jauge;v.tailles=g.tailles;v.dispo={};for(const k in SYS)v.dispo[k]=dispo(g,e,k)}
   if(roles.includes('capitaine')){v.mines=t.mines;v.calme=calme(g,e)}
-  if(roles.includes('mecano')){v.barre=t.barre;v.dose=t.dose;v.cases=g.cases;v.plan=g.plan;v.panne={};for(const y of['arme','detec','spec'])v.panne[y]=enPanne(g,t,y)}
+  if(roles.includes('mecano')){v.barre=t.barre;v.dose=t.dose;v.du=t.du||0;v.cases=g.cases;v.plan=g.plan;v.panne={};for(const y of['arme','detec','spec'])v.panne[y]=enPanne(g,t,y)}
   return v}
 
 const M={NB,LET,DIR,SYS,TYPES,EXEMPLE,PLAN,TAILLES,COQUE,nom,nouvelle,joue,vue,dispo,complete};
