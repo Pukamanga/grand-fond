@@ -24,11 +24,12 @@ const SCENES={
   egalite:scene('Les deux sous-marins reposent au fond, face à face. Leurs deux agents en smoking lèvent leur verre.',
     `${fond}<g transform="translate(-16 100) rotate(5 100 100) scale(.54)">${navire(1,breche)}</g><g transform="translate(416 100) rotate(-5 -100 100) scale(-.54 .54)">${navire(1,breche)}</g>${sable}${bulles([[196,96,7],[206,70,4],[198,44,6],[208,22,4]])}${poisson(178,176,1)}`)};
 
-/* ---------- textes ---------- */
+/* ---------- textes ----------
+   L'unique tampon officiel est « TAMPONNÉ ». Pour les grandes occasions, on tamponne deux fois (coups). */
 const VERDICTS={
-  victoire:{titre:'Victoire',tampon:'NIÉ',mots:['Le Double est au fond. L\'Original peut rentrer déjeuner.','Une médaille vous sera remise, puis reprise.']},
-  defaite:{titre:'Défaite',tampon:'PERDU PUIS CLASSÉ',mots:['Il s\'avère que vous étiez le Double.','Votre courage sera cité dans une note que personne ne lira.']},
-  egalite:{titre:'Tous au fond',tampon:'NIÉ EN DOUBLE',mots:['Le Service découvre que les deux étaient à lui.']}};
+  victoire:{titre:'Victoire',coups:2,mots:['Le Double est au fond. L\'Original peut rentrer déjeuner.','Une médaille vous sera remise, puis reprise.']},
+  defaite:{titre:'Défaite',coups:1,mots:['Il s\'avère que vous étiez le Double.','Votre courage sera cité dans une note que personne ne lira.']},
+  egalite:{titre:'Tous au fond',coups:2,mots:['Le Service découvre que les deux étaient à lui.']}};
 const LIGNES=[
   ['Combat',[['coque','Coque restante, sur 4'],['infliges','Dégâts infligés à l\'ennemi'],['soi','Dégâts de ses propres tirs'],['avaries','Dégâts par avarie'],['torpille','Torpilles tirées'],['mine','Mines larguées'],['saute','Mines déclenchées'],['touches','Tirs et mines au but']]],
   ['Systèmes',[['drone','Drones lancés'],['vus','Drones au bon endroit'],['sonar','Sonars lancés'],['silence','Silences'],['scenario','Scénarios'],['tot','Lancements trop tôt'],['panne','Lancements en panne']]],
@@ -48,7 +49,7 @@ const deroule=b=>b.degats.length?`<h3>Les dégâts, dans l'ordre</h3><ol class="
 const equipages=eq=>`<h3>Les équipages</h3><div class="equipages">${eq.map((l,i)=>`<dl><dt>${i?'Eux':'Nous'}</dt>${l.map(([r,n])=>`<dd><small>${r}</small>${texte(n)||'Poste vide'}</dd>`).join('')}</dl>`).join('')}</div>`;
 /* issue : 'victoire', 'defaite' ou 'egalite' ; eq : [nos postes, les leurs], en paires [poste, nom]. */
 function rapport(V,issue,eq){const v=VERDICTS[issue],b=V.bilan,mot=v.mots[b?Math.floor(b.temps/1000)%v.mots.length:0],fatal=b&&b.degats[b.degats.length-1];
-  return`${SCENES[issue]}<div class="verdict ${issue}"><h1>${v.titre}</h1><p>${mot}</p>${Pupitres.tampon('fin',v.tampon)}</div>
+  return`${SCENES[issue]}<div class="verdict ${issue}"><h1>${v.titre}</h1><p>${mot}</p>${['fin','encore'].slice(0,v.coups).map(Pupitres.tampon).join('')}</div>
   <div class="feuille"><h2>Rapport de mission</h2>${b?`<dl class="resume"><div><dt>Durée</dt><dd>${duree(b.temps)}</dd></div>${fatal?`<div><dt>Cause du naufrage</dt><dd>${cause(fatal)}</dd></div>`:''}</dl>${tableau(V,b)}${deroule(b)}`:'<p>Cette partie a commencé avant l\'ouverture du registre : pas de chiffres.</p>'}${equipages(eq)}</div>`}
 return{rapport}
 })();
