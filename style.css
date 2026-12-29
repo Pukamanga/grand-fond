@@ -19,6 +19,7 @@ label.sw{display:flex;align-items:center;gap:12px;min-height:44px;font-size:16px
 #accueil{padding-top:calc(14px + env(safe-area-inset-top))}
 .mer{display:block;width:calc(100% + 28px);margin:-14px -14px 0}
 .accroche{background:#fbf5e4;color:var(--encre);font:400 17px/1.4 var(--machine);border-left:10px dotted var(--fond);padding:13px 14px 11px;box-shadow:0 2px 0 var(--trait);text-wrap:pretty}
+.reste{color:transparent;user-select:none;-webkit-user-select:none}
 #code{text-transform:uppercase}#code:not(:placeholder-shown){font-size:24px;font-weight:700;letter-spacing:.2em}
 #erreur{color:var(--signal);font-weight:600;min-height:24px}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px}

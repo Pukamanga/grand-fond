@@ -8,13 +8,25 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
 <section id="accueil">
   <svg class="mer" viewBox="0 0 400 250" role="img" aria-label="Un agent en smoking, un verre à la main, sur le kiosque d'un sous-marin"><path d="M0 0H400V250H0Z" fill="#e8ad2b"/><circle cx="286" cy="92" r="66" fill="#d63a2b"/><path d="M0 60H70M40 74H130M20 40H60M330 40H400M300 26H350" stroke="#f1e7cf" stroke-width="5" stroke-linecap="round"/><path d="M34 190C38 160 78 152 128 152H326C354 152 374 164 382 184V210H34Z" fill="#1c2426"/><path d="M34 190C38 160 78 152 128 152H326C340 152 352 155 362 161C300 164 120 160 34 190Z" fill="#3a4a4e"/><path d="M12 146H28L42 190H18Z" fill="#1c2426"/><path d="M168 152L178 112H252L258 152Z" fill="#1c2426"/><path d="M168 152L178 112H190L182 152Z" fill="#3a4a4e"/><path d="M240 112V70H256" stroke="#1c2426" stroke-width="7" fill="none"/><path d="M184 112V62" stroke="#1c2426" stroke-width="3"/><path d="M182 62H171V80H182Z" fill="#d63a2b"/><path d="M171 62H160V80H171Z" fill="#f1e7cf"/><path d="M160 62H149V80H160Z" fill="#1d5c80"/><path d="M196 114V84C196 74 204 70 212 70C221 70 228 74 228 84V114Z" fill="#0e1516"/><path d="M206 70L212 88L218 70Z" fill="#fbf5e4"/><path d="M207 73L212 76L217 73V79L212 76L207 79Z" fill="#d63a2b"/><path d="M203 55C203 46 221 46 221 55V61C221 68 216 71 212 71C208 71 203 68 203 61Z" fill="#eec39a"/><path d="M202 57C200 42 208 41 213 42C221 41 224 47 222 57C220 52 217 50 211 51C206 51 203 53 202 57Z" fill="#1c2426"/><path d="M198 84C190 92 188 98 196 102" stroke="#0e1516" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M226 82L236 92L242 80" stroke="#0e1516" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M236 66H250L243 74V81M239 81H247" stroke="#fbf5e4" stroke-width="2.500" fill="none"/><g fill="#e8ad2b"><circle cx="110" cy="180" r="7"/><circle cx="146" cy="180" r="7"/><circle cx="182" cy="180" r="7"/><circle cx="218" cy="180" r="7"/></g><path d="M0 200Q50 184 100 200T200 200T300 200T400 200V250H0Z" fill="#226068"/><path d="M0 222Q50 208 100 222T200 222T300 222T400 222V250H0Z" fill="#17494f"/></svg>
   <h1>Grand-Fond</h1>
-  <p class="accroche">En 1960, un service secret français a commandé un sous-marin en triple exemplaire, comme n’importe quel formulaire. Deux ont été livrés, et chacun prend l’autre pour l’ennemi.</p>
+  <p class="accroche">En 1960, un service secret français a commandé un sous-marin en triple exemplaire, comme n’importe quel formulaire. Deux ont été livrés, et chacun prend l’autre pour l’ennemi. Tout le reste du jeu découle de cette erreur, que personne n’est habilité à corriger.</p>
+  <script>
+  /* Frappe à la machine. Le texte à venir est déjà en place mais transparent : la page ne bouge pas et les lecteurs d'écran lisent tout. */
+  {const p=document.querySelector('.accroche'),t=p.textContent;
+  if(!matchMedia('(prefers-reduced-motion:reduce)').matches){
+    const tape=document.createElement('span'),reste=document.createElement('span');let n=0,h;
+    reste.className='reste';p.replaceChildren(tape,reste);
+    const pose=()=>{tape.textContent=t.slice(0,n);reste.textContent=t.slice(n);reste.hidden=n>=t.length};
+    const frappe=()=>{n++;pose();if(n<t.length)h=setTimeout(frappe,/[.,]/.test(t[n-1])?(t[n-1]==='.'?420:170):22+Math.random()*34)};
+    p.onclick=()=>{clearTimeout(h);n=t.length;pose()};
+    pose();document.fonts.load('17px Machine').catch(()=>{}).then(()=>{if(n<t.length)h=setTimeout(frappe,500)});
+  }}
+  </script>
   <p class="doux">Deux équipes, deux salles, à jouer avec la carte de votre boîte posée sur la table.</p>
   <label>Votre nom<input id="nom" maxlength="16" autocomplete="nickname"></label>
   <label id="lcode">Code de la partie<input id="code" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Si on vous en a donné un"></label>
@@ -87,13 +99,13 @@
 <dialog id="dconf"><p id="cq"></p><button id="coui" class="fort">Oui</button><button id="cnon">Annuler</button></dialog>
 
 <script src="lib/peerjs.min.js"></script>
-<script src="voix.js?v=16"></script>
-<script src="moteur.js?v=16"></script>
-<script src="son.js?v=16"></script>
-<script src="reseau.js?v=16"></script>
-<script src="pupitres.js?v=16"></script>
-<script src="marseillaise.js?v=16"></script>
-<script src="appel.js?v=16"></script>
-<script src="app.js?v=16"></script>
+<script src="voix.js?v=17"></script>
+<script src="moteur.js?v=17"></script>
+<script src="son.js?v=17"></script>
+<script src="reseau.js?v=17"></script>
+<script src="pupitres.js?v=17"></script>
+<script src="marseillaise.js?v=17"></script>
+<script src="appel.js?v=17"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>
