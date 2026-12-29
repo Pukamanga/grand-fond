@@ -22,13 +22,18 @@ function ouvre(){
   const h=ac.createOscillator(),hg=ac.createGain();h.frequency.value=50;hg.gain.value=.12;h.connect(hg);hg.connect(ambS);h.start();
   balance(bal);
   for(const k in window.VOIX){const b=Uint8Array.from(atob(VOIX[k]),c=>c.charCodeAt(0));ac.decodeAudioData(b.buffer,x=>voix[k]=x,()=>{})}
+  FICHIERS.forEach(charge)
 }
 const balance=v=>{bal=v;if(!ac)return;oreV.gain.value=.3+2.2*(1-v);oreHP.gain.value=.2+1.2*(1-v);oreM.gain.value=.15+1.5*v};
 const ambiance=(s,o)=>{if(!ac)return;const t=ac.currentTime;ambS.gain.setTargetAtTime(s?.4:0,t,.4);ambO.gain.setTargetAtTime(o?.07:0,t,.4)};
 const ton=(o,f,t,d,g,type='sine',f2)=>{const s=ac.createOscillator(),e=ac.createGain();s.type=type;s.frequency.setValueAtTime(f,t);if(f2)s.frequency.exponentialRampToValueAtTime(f2,t+d);e.gain.setValueAtTime(.0001,t);e.gain.exponentialRampToValueAtTime(g,t+.012);e.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(e);e.connect(o);s.start(t);s.stop(t+d+.05)};
 const souf=(o,t,d,g,type,f,q=1,f2,att=.02)=>{const s=ac.createBufferSource(),b=ac.createBiquadFilter(),e=ac.createGain();s.buffer=bruit;s.loop=true;b.type=type;b.Q.value=q;b.frequency.setValueAtTime(f,t);if(f2)b.frequency.exponentialRampToValueAtTime(f2,t+d);e.gain.setValueAtTime(.0001,t);e.gain.exponentialRampToValueAtTime(g,t+att);e.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(b);b.connect(e);e.connect(o);s.start(t,Math.random()*2);s.stop(t+d+.05)};
 const parle=(o,k,t)=>{if(!voix[k])return;const s=ac.createBufferSource();s.buffer=voix[k];s.connect(o);s.start(t)};
+/* Sons enregistrés du dossier voix, avec un bruit synthétisé en secours s'ils ne sont pas chargés. */
+const FICHIERS=['sonar','pot','inepties'];
+const extrait=(n,g,sinon)=>(o,t)=>{const b=repliques[n];if(!b||b==='attend'){charge(n);if(sinon)S[sinon](o,t);return}const s=ac.createBufferSource(),e=ac.createGain();e.gain.value=g;s.buffer=b;s.connect(e);e.connect(o);s.start(t)};
 const S={
+  sonar:extrait('sonar',.8,'ping'),pot:extrait('pot',1,'pret'),inepties:extrait('inepties',1),
   bip:(o,t)=>{ton(o,1650,t,.09,.12);ton(o,2200,t+.08,.1,.1)},
   oks:(o,t,v)=>{S.bip(o,t);parle(v,'oks',t+.2)},okm:(o,t,v)=>{S.bip(o,t);parle(v,'okm',t+.2)},
   sonnerie:(o,t)=>{[0,.16].forEach(x=>{ton(o,1240,t+x,.9,.16);ton(o,2790,t+x,.5,.06);ton(o,3890,t+x,.25,.03)})},
