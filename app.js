@@ -85,7 +85,6 @@ $('sys').innerHTML=Object.entries(SYS).filter(([,s])=>s.qui==='capitaine').map((
 function construit(){
   const roles=salon?salon.roles.slice().sort((a,b)=>Reseau.ROLES.indexOf(a)-Reseau.ROLES.indexOf(b)):[];if(!roles.includes(onglet))onglet=roles[0]||'';
   $('onglets').innerHTML=roles.map(r=>`<button role="tab" data-r="${r}">${r==='oreille'?'Oreille':NOMS[r]}</button>`).join('');
-  $('fiches').innerHTML=['arme','detec','spec'].map((t,n)=>`<div class="fiche ${t}" data-y="${t}"><b>${TYPES[t]}</b><span class="ras">R.A.S.</span><span class="hs">En panne${Pupitres.tampon(n)}</span></div>`).join('');
   $('jauges').innerHTML=$('pmec').innerHTML='';schema='';for(const r of['second','mecano'])$('n-'+r).textContent=Pupitres.NOTES[r][Math.floor(Math.random()*Pupitres.NOTES[r].length)]}
 let schema='';
 $('onglets').onclick=e=>{const r=e.target.dataset.r;if(r){onglet=r;maj();montreMsg();scrollTo(0,0)}};
@@ -120,14 +119,13 @@ function majSec(arret,verdict){
 function majMec(arret,verdict){
   const jeu=V.phase==='jeu'&&!V.secu,n=4-V.secu;
   pose('omec',verdict||arret||(V.secu?`Section ${n+1} sur 4. Suivez la bande au doigt, en un tour complet, puis passez le téléphone.`:!jeu?'On attend le départ.':gomme?'Touchez le bouton à rétablir.':'Barrez un bouton du cap annoncé.'),V.secu||gomme);
-  $('pmec').hidden=$('memo').hidden=!!V.secu;$('plongee').hidden=!V.secu;$('p-mecano').querySelector('.gomme').hidden=!!V.secu;
+  $('pmec').hidden=!!V.secu;$('plongee').hidden=!V.secu;$('p-mecano').querySelector('.gomme').hidden=!!V.secu;
   if(V.secu&&$('plongee').dataset.n!==String(n)){$('plongee').dataset.n=n;$('plongee').innerHTML=Pupitres.surface(n)}
   const cle=JSON.stringify(V.cases);if(schema!==cle){schema=cle;$('pmec').innerHTML=Pupitres.mecano(V.cases)}
   for(const b of $('pmec').querySelectorAll('.bouton')){const i=+b.dataset.i,z=V.cases[i],x=V.barre.includes(i);const ds=V.dose.includes(i);b.classList.toggle('x',x);b.classList.toggle('dose',ds);b.disabled=!jeu||x!==gomme||ds;b.setAttribute('aria-label',`${DIR[z.cap][2]}, ${TYPES[z.t]}${ds?', dose reçue':x?', barré':''}`)}
   for(const p of $('pmec').querySelectorAll('[data-d]'))p.classList.toggle('danger',V.cases.filter((z,i)=>z.cap===p.dataset.d&&!V.barre.includes(i)).length===1);
   const r=V.cases.map((z,i)=>z.t==='rad'?i:-1).filter(i=>i>=0);
-  for(const c of $('pmec').querySelectorAll('.coin')){const y=c.dataset.y,h=y==='rad'?Pupitres.compteur(r.filter(i=>V.barre.includes(i)).length,r.length):Pupitres.voyant(y,V.panne[y]);if(c.v!==h){c.v=h;c.innerHTML=h}}
-  for(const l of $('memo').querySelectorAll('[data-y]'))l.classList.toggle('ko',V.panne[l.dataset.y])}
+  for(const c of $('pmec').querySelectorAll('.coin')){const y=c.dataset.y,h=y==='rad'?Pupitres.compteur(r.filter(i=>V.barre.includes(i)).length,r.length):Pupitres.voyant(y,V.panne[y]);if(c.v!==h){c.v=h;c.innerHTML=h}}}
 function majOre(arret,verdict){
   const s=liaison==='connected'?'Voix du capitaine ennemi en direct.':salon.microEnnemi?'Liaison vocale en cours…':'Le capitaine ennemi n\'a pas ouvert son micro : ses caps ne s\'entendent pas.';
   pose('oore',verdict||arret||s,false);dessineOreille()}

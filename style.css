@@ -51,13 +51,9 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .rang b{background:#14191a;color:#fff;padding:1px 10px;border-radius:3px;font-size:17px;line-height:1.25;margin-top:3px}.rang button small{font-size:14px;line-height:1.2;margin-top:2px;min-height:17px}
 .lance small{background:#fff;color:#1c2426;border-radius:9px;padding:0 9px}
 .badge{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:32px;height:32px;border-radius:50%;background:#0003;color:#fff;padding:5px;pointer-events:none}.badge svg{display:block}
-#memo{background:#fbf5e4;color:var(--encre);padding:4px 7px 9px;box-shadow:0 3px 0 var(--trait),inset 0 22px 0 #efe3c4;transform:rotate(-.4deg)}#memo h3{font:400 14px/17px var(--machine);text-align:center;margin-bottom:5px}
-#fiches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.fiche{display:grid;justify-items:center;align-content:start;gap:5px;min-height:74px;text-align:center}.fiche b{width:100%;color:#fff;font-size:14px;line-height:1.1;padding:4px 2px}
-.fiche.arme b{background:#b3362a}.fiche.detec b{background:#2f7a55}.fiche.spec b{background:#e0a321;color:#1c2426}
-.ras{font:400 17px/1.3 var(--machine);color:#5a605f;margin-top:8px}.ko .ras{display:none}
-.hs{display:none;position:relative;transform:rotate(-5deg);background:#fff;color:#b3281d;border:2px solid #b3281d;padding:3px 6px 15px;font:400 16px/1.1 var(--machine);box-shadow:0 2px 3px #0004;white-space:nowrap}
-.tampon{position:absolute;left:50%;bottom:-9px;width:100px;margin-left:-49px;transform:rotate(-6deg);mix-blend-mode:multiply}.ko .tampon{animation:tampon .28s .25s backwards cubic-bezier(.3,0,.6,1.3)}@keyframes tampon{from{opacity:0;transform:rotate(-14deg) scale(1.9)}}
-.ko .hs{display:block}
+.hs{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) rotate(-7deg);background:#fbf5e4;color:#b3281d;border:2px solid #b3281d;padding:3px 5px 13px;font:400 16px/1.1 var(--machine);box-shadow:0 2px 4px #0007;white-space:nowrap;pointer-events:none}
+.tampon{position:absolute;left:50%;bottom:-9px;width:88px;margin-left:-43px;transform:rotate(-6deg);mix-blend-mode:multiply}.hs .tampon{animation:tampon .28s .25s backwards cubic-bezier(.3,0,.6,1.3)}@keyframes tampon{from{opacity:0;transform:rotate(-14deg) scale(1.9)}}
+
 .tableau{position:relative;width:100%;aspect-ratio:340/400}
 .panneau{position:absolute;background:#f7efdc;border:2px solid #1c2426;border-radius:9px;box-shadow:inset 0 0 0 3px #e2d6b8;text-align:center}
 .nom{position:absolute;transform:translate(-50%,-50%);background:#14191a;color:#fff;font-size:15px;line-height:1.15;padding:0 9px;border-radius:3px}
@@ -74,9 +70,9 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .bouton.x{background:#5a605f;color:#b9bdb8;box-shadow:inset 0 4px 6px #000a}
 .bouton.dose{background:#f2d21f;color:#3b2a63;box-shadow:0 0 10px 3px #f2d21f,inset 0 -4px 4px #0003;animation:dose .5s 4 alternate}@keyframes dose{from{box-shadow:0 0 2px 0 #f2d21f}to{box-shadow:0 0 18px 8px #f2d21f}}
 .bouton.x::after{content:"";position:absolute;inset:-3px;background:linear-gradient(47deg,transparent 45%,#0c0f10 45.5% 55%,transparent 55.500%),linear-gradient(-42deg,transparent 45%,#0c0f10 45.500% 55%,transparent 55.500%)}
-.coin{position:absolute;width:23.5%;display:grid;justify-items:center;text-align:center;font-size:13px;line-height:1.1;gap:3px}.hg,.bg{left:0}.hd,.bd{right:0}.hg,.hd{top:0}.bg,.bd{bottom:0}
+.coin{position:absolute;z-index:1;width:23.5%;display:grid;justify-items:center;text-align:center;font-size:13px;line-height:1.1;gap:3px}.hg,.bg{left:0}.hd,.bd{right:0}.hg,.hd{top:0}.bg,.bd{bottom:0}
 .coin>svg{width:66px;height:38px}.aiguille{transition:transform .4s}
-.ecusson{width:100%;border:2px solid #1c2426;border-radius:8px;padding:3px 1px;display:grid;justify-items:center;gap:2px;box-shadow:inset 0 2px 0 #fff5,0 2px 0 #0004;color:#fff}.ecusson b{font-size:14px}.ecusson .picto{width:19px;height:19px}.ecusson>div{display:flex;gap:3px}.ecusson .ico{width:29px;height:29px;background:#f7efdc;border-radius:50%;padding:3px;border:1.5px solid #1c2426}
+.ecusson{position:relative;width:100%;border:2px solid #1c2426;border-radius:8px;padding:3px 1px;display:grid;justify-items:center;gap:2px;box-shadow:inset 0 2px 0 #fff5,0 2px 0 #0004;color:#fff}.ecusson b{font-size:14px}.ecusson .picto{width:19px;height:19px}.ecusson>div{display:flex;gap:3px}.ecusson .ico{width:29px;height:29px;background:#f7efdc;border-radius:50%;padding:3px;border:1.5px solid #1c2426}
 .ecusson.arme{background:#c5372a}.ecusson.detec{background:#2f8558}.ecusson.spec{background:#e0a321;color:#1c2426}.ecusson.rad{background:#efe9dc;color:#3b2a63;gap:0}
 .lampe{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#b9f0c0,#3f8a5a 60%);border:2px solid #1c2426}.lampe.ko{background:radial-gradient(circle at 35% 30%,#ffc0b0,#e02b1a 60%);box-shadow:0 0 9px 2px #e02b1a}
 #plongee{text-align:center;display:grid;gap:8px;padding:10px}.etapes{display:flex;justify-content:center;gap:8px}.etapes i{width:30px;height:30px;border-radius:50%;border:2px solid #1c2426;font-style:normal;line-height:26px}.etapes .fait{background:#3f8a5a;color:#fff}.etapes .ici{background:var(--signal)}
@@ -88,5 +84,5 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px}
 dialog{background:var(--fond);color:var(--glace);border:3px solid var(--trait);border-radius:14px;width:min(420px,calc(100vw - 28px));padding:18px;max-height:85dvh;overflow:auto}dialog[open]{display:grid;gap:12px}dialog::backdrop{background:#12020499}
 fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:6px;font-weight:650}.deux{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #journal{display:grid;gap:4px;font-size:15px;color:var(--doux);max-height:34dvh;overflow:auto}
-@media(prefers-reduced-motion:reduce){.aiguille{transition:none}.ko .tampon,.repare .flux,.bouton.dose{animation:none}}
+@media(prefers-reduced-motion:reduce){.aiguille{transition:none}.hs .tampon,.repare .flux,.bouton.dose{animation:none}}
 @media(max-height:700px){.rang button:not(.plein) small{display:none}.rang{padding:4px 6px}#msg{min-height:46px;padding-block:6px 4px;font-size:15px}.badge{top:6px}}

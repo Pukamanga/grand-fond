@@ -103,13 +103,13 @@ function joue(g,e,role,act){
     if(!dispo(g,e,k))return non(g.gel?'Attendez la réponse en cours.':'Système indisponible.');
     if(k==='torpille'&&!surCarte(act.p))return non('Choisissez une case.');
     if(k==='drone'&&!unSecteur(act.s))return non('Choisissez un secteur.');
-    if(enPanne(g,t,SYS[k].type)){ // rien ne part, la jauge reste pleine et un symbole de radiation se barre tout seul
+    t.jauge[k]=0;
+    if(enPanne(g,t,SYS[k].type)){ // rien ne part, la jauge est perdue et un symbole de radiation se barre tout seul
       const l=g.cases.map((z,i)=>z.t==='rad'&&!t.barre.includes(i)?i:-1).filter(i=>i>=0),i=l.find(i=>complete(g.cases,t.barre,i)!=='panneau')??l[0],fini=complete(g.cases,t.barre,i);
-      t.barre.push(i);t.dose.push(i);salle('rate');dit(e,`${SYS[k].nom} : rien ne part. Il fallait demander au mécano.`);
+      t.barre.push(i);t.dose.push(i);salle('rate');dit(e,`${SYS[k].nom} : raté, la jauge est perdue. Il fallait demander au mécano.`);
       mecano('geiger',`${SYS[k].nom} : lancement en panne. Dose de radiation reçue.`,.5);
       if(fini)avarie(fini);
       break}
-    t.jauge[k]=0;
     if(k==='torpille'){g.gel={t:'boum',quoi:'Torpille',p:act.p,rep:[null,null]};salle('torpille');oreille('torpille',{voix:'torp'});dit(e,`Torpille vers ${nom(act.p)}. Tout s'arrête.`);dit(a,`STOP ! L'ennemi tire une torpille en ${nom(act.p)}.`)}
     if(k==='mine'){t.mines++;salle('chaine');oreille('chaine',{voix:'mine'});dit(e,'Mine larguée. Notez sa case sur votre carte.');dit(a,'L\'ennemi a largué une mine.')}
     if(k==='silence'){salle('silence');oreille('silence');dit(e,'Silence : 0 à 4 cases en ligne droite. Le second et le mécano jouent une fois.');dit(a,'L\'ennemi passe en silence : 0 à 4 cases en ligne droite.')}
