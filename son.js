@@ -66,6 +66,21 @@ const S={
   craque:(o,t)=>{[0,.25,.6].forEach(x=>{ton(o,150+x*60,t+x,.5,.35,'sawtooth',70);souf(o,t+x,.2,.4,'bandpass',900,3,300)})},
   alarme:(o,t)=>{[0,.55,1.1].forEach(x=>ton(o,370,t+x,.42,.16,'sawtooth',520))}
 };
+/* ---------- sons de fin : la fanfare de la sous-préfecture, dont le tuba est en retard, et l'aquarium. Ils font taire l'alarme et les pings restants. ---------- */
+const scene=(k,o,duree)=>{const n=cle(k,o),e=ac.createGain(),x={e,s:[],g:1};coupeLong(n);e.connect(o);longs.set(n,x);setTimeout(()=>{if(longs.get(n)===x){longs.delete(n);e.disconnect()}},duree*1000);return e};
+/* Air original, en si bémol : [temps, note, durée]. */
+const MARCHE=[[0,65,.33],[.33,65,.33],[.67,65,.33],[1,70,1],[2,74,1],[3,77,1.5],[4.5,74,.5],[5,75,.5],[5.5,74,.5],[6,72,.5],[6.5,70,.5],[7,72,2],[9,65,.33],[9.33,65,.33],[9.67,65,.33],[10,70,1],[11,74,1],[12,79,1.5],[13.5,77,.5],[14,75,.5],[14.5,72,.5],[15,74,.5],[15.5,72,.5],[16,70,2]];
+const TIERCE={70:65,74:70,77:74,75:72,72:69,79:75},BASSE=[46,41,46,41,46,41,41,48,46,46,41,51,46,41,41];
+S.fanfare=(q,t)=>{coupeLongs();const o=scene('fanfare',q,12),T=.46,hz=m=>440*Math.pow(2,(m-69)/12);
+  for(const[b,m,d]of MARCHE){cuivre(o,hz(m),t+b*T,Math.max(.12,d*T*.9),.2);if(TIERCE[m])cuivre(o,hz(TIERCE[m])*1.006,t+b*T+.015,Math.max(.12,d*T*.85),.11)}
+  BASSE.forEach((m,i)=>cuivre(o,hz(m),t+(i+1)*T+.15,T*.6,.3)); // le tuba suit comme il peut
+  cuivre(o,hz(41),t+18.3*T,.3,.3);cuivre(o,hz(46),t+19*T,1.1,.34); // et finit seul
+  for(let i=1;i<17;i++){souf(o,t+i*T,.07,.3,'highpass',1700,.7,null,.003);if(i%2)souf(o,t+(i+.5)*T,.05,.18,'highpass',1700,.7,null,.003)}
+  for(let i=0;i<8;i++)souf(o,t+(8+i/8)*T,.05,.1+i*.025,'highpass',1700,.7,null,.003);
+  for(const b of[1,10,16])souf(o,t+b*T,1.1,.22,'highpass',5000,.7,null,.004)};
+S.aquarium=(q,t)=>{coupeLongs();const D=15,o=scene('aquarium',q,D+8),e=ac.createGain();e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(1.9,t+1);e.gain.setValueAtTime(1.9,t+D-3);e.gain.linearRampToValueAtTime(0,t+D);e.connect(o);
+  souf(e,t,D*2,.3,'lowpass',420,.8,null,.5);ton(e,100,t,D*2,.07,'triangle');ton(e,200,t,D*2,.04,'triangle'); // la pompe
+  for(let x=.2;x<D-.6;){const n=3+Math.floor(Math.random()*7),f=260+Math.random()*260;for(let i=0;i<n;i++){const u=t+x+i*(.05+Math.random()*.05),v=f+i*28+Math.random()*90;ton(e,v,u,.07+Math.random()*.06,.22,'sine',v*1.9)}x+=n*.07+.12+Math.random()*.55}};
 /* ---------- ligne du Général : air synthétisé, voix étouffée au bout du fil, battue sans hauteur ---------- */
 let fil=null;
 const coupeFil=()=>{if(!fil)return;const f=fil;fil=null;f.gain.setTargetAtTime(0,ac.currentTime,.02);setTimeout(()=>f.disconnect(),200)};

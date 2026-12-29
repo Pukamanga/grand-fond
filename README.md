@@ -5,7 +5,7 @@ Site statique : ouvrir `index.html` derrière une adresse HTTPS (le micro l'exig
 
 - `moteur.js` : règles, sans affichage
 - `reseau.js` : salon et liaison directe entre téléphones (PeerJS)
-- `son.js`, `voix.js` : bruitages synthétisés et annonces automatiques
+- `son.js`, `voix.js` : bruitages synthétisés (fanfare et aquarium de fin compris) et annonces automatiques
 - `pupitres.js` : dessin des pupitres du second et du mécano, en SVG
 - `marseillaise.js` : air et paroles (domaine public), juge de justesse, avec ses réglages en tête de fichier
 - `appel.js` : appel du Général en surface (portrait : `img/general.jpg`)

@@ -58,14 +58,15 @@ function joue(g,e,role,act){
   const vide=()=>{t.barre=[];t.dose=[]};
   /* Rend les points de coque vraiment perdus : le coup de grâce peut en annoncer plus qu'il n'en reste. */
   const degat=(q,n)=>{if(!n)return 0;const v=g.eq[q];n=Math.min(n,v.coque);v.coque-=n;fx.push({e:1-q,a:'oreille',son:'craque',ret:.8});return n};
-  const bilan=()=>{const m=[0,1].filter(q=>!g.eq[q].coque);if(m.length){g.phase='fin';g.gel=null;g.gagnant=m.length===2?-1:1-m[0]}};
+  const bilan=()=>{const m=[0,1].filter(q=>!g.eq[q].coque);if(m.length){g.phase='fin';g.gel=null;g.gagnant=m.length===2?-1:1-m[0];
+    for(const q of[0,1])fx.push(q===g.gagnant?{e:q,a:'salle',son:'fanfare',ret:2.6}:{e:q,a:'salle',son:'aquarium',ret:5.6})}}; // l'aquarium attend la fin de « Y'a pas pot ! »
   /* Le second et le mécano ont tous deux joué : le sous-marin avance. */
   const avance=q=>{t.suit[q]=true;if(t.suit.s&&t.suit.m){t.suit={s:false,m:false};note(e,'caps');if(t.bloque)t.bloque--;salle('helice',.9);oreille('helice',{ret:.9})}};
   /* « Y'a pot ! » : bonne nouvelle pour l'équipe q, une fois les autres bruits passés. Jamais quand la partie est finie. */
   const pot=(q,ret,r)=>{if(g.phase==='jeu')fx.push(Object.assign({e:q,a:'salle',son:'pot',ret},r&&{r}))};
-  /* « Y'a pas pot ! » : mauvaise nouvelle, défaite comprise. Il dure 3,1 s ; après un dégât, l'alarme générale le suit.
+  /* « Y'a pas pot ! » : mauvaise nouvelle, défaite comprise. Il dure 3,1 s ; après un dégât, l'alarme générale le suit, sauf si on a coulé : c'est alors l'aquarium.
      Le Général au téléphone écoute le chant : dans ce cas, l'alarme est la courte. */
-  const pasPot=(q,ret,touche)=>{if(g.gagnant===q)return;fx.push({e:q,a:'salle',son:'paspot',ret});if(touche)fx.push({e:q,a:'salle',son:g.eq[q].appel?'alarme':'alerte',ret:ret+3.2})};
+  const pasPot=(q,ret,touche)=>{if(g.gagnant===q)return;fx.push({e:q,a:'salle',son:'paspot',ret});if(touche&&g.phase==='jeu')fx.push({e:q,a:'salle',son:g.eq[q].appel?'alarme':'alerte',ret:ret+3.2})};
   const plonge=quoi=>{vide();salle('ballast',.8);oreille('ballast',{ret:.8});dit(e,quoi+', pannes effacées. Plongée !');dit(a,'L\'ennemi replonge.');pot(e,3.4)};
   const avarie=fini=>{vide();salle('boum');const n=[0,0];n[e]=degat(e,1);note(e,'avaries',n[e]);archive({quoi:fini,n});dit(e,'Avarie aux machines : 1 dégât.');mecano('',(fini==='radiation'?'Toutes les radiations sont barrées':'Un panneau est entièrement barré')+' : 1 dégât. La planche est effacée.');dit(a,'L\'ennemi subit 1 dégât.');bilan();pot(a,.3);pasPot(e,2.3,true)};
   if(g.phase==='fin')return non('La partie est finie.');
