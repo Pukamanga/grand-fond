@@ -7,8 +7,10 @@ const ecran=n=>{for(const s of['accueil','salon','jeu'])$(s).hidden=s!==n};
 const acte=(role,a)=>Reseau.envoie({t:'act',role,a});
 const tient=r=>!!salon&&salon.roles.includes(r);
 const enceinte=()=>cEnceinte===null?tient('second'):cEnceinte;
-const dis=t=>{journal.unshift(t);journal.length=Math.min(journal.length,40);montreMsg()};
-const montreMsg=()=>{$('msg').classList.toggle('coupe',coupe);$('msg').textContent=coupe?'Liaison coupée. Nouvelle tentative…':journal[0]||'Choisissez votre départ sur la carte.'};
+const dis=(t,r)=>{journal.unshift({t,r});journal.length=Math.min(journal.length,40);montreMsg()};
+/* Un message réservé à un poste ne s'affiche que sur son onglet. */
+const visibles=()=>journal.filter(m=>!m.r||m.r===onglet).map(m=>m.t);
+const montreMsg=()=>{$('msg').classList.toggle('coupe',coupe);$('msg').textContent=coupe?'Liaison coupée. Nouvelle tentative…':visibles()[0]||'Choisissez votre départ sur la carte.'};
 const demande=(q,f)=>{$('cq').textContent=q;$('dconf').showModal();$('coui').onclick=()=>{$('dconf').close();f()}};$('cnon').onclick=()=>$('dconf').close();
 let veille=null;const eveille=async()=>{try{if(navigator.wakeLock&&document.visibilityState==='visible')veille=await navigator.wakeLock.request('screen')}catch(e){}};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&salon){eveille();if(Son.contexte)Son.ouvre()}});
@@ -63,8 +65,8 @@ Reseau.ecoute('etat',e=>{coupe=e==='coupe';montreMsg()});
 Reseau.ecoute('non',m=>dis(m.m));
 Reseau.ecoute('vue',m=>{V=m.v;if(vise&&!permis(vise))vise=null;maj()});
 Reseau.ecoute('fx',m=>{for(const f of m.fx){
-  if(f.a==='texte')dis(f.texte);
-  else if(f.a==='salle'){if(enceinte())Son.enSalle(f.son,f.ret);if(f.son==='silence'&&Reseau.micro)coupeMicro(20000)}
+  if(f.a==='texte')dis(f.texte,f.r);
+  else if(f.a==='salle'){if(f.r||enceinte())Son.enSalle(f.son,f.ret);if(f.son==='silence'&&Reseau.micro)coupeMicro(20000)}
   else{Son.enOreille(f.son,f.ret);if(f.voix)Son.secours(f.voix)}}});
 Reseau.ecoute('voix',s=>{Son.flux(s);liaison='connected';maj()});
 Reseau.ecoute('liaison',e=>{liaison=e;if(e==='closed')Son.coupeFlux();maj()});
@@ -83,9 +85,10 @@ $('sys').innerHTML=Object.entries(SYS).filter(([,s])=>s.qui==='capitaine').map((
 function construit(){
   const roles=salon?salon.roles.slice().sort((a,b)=>Reseau.ROLES.indexOf(a)-Reseau.ROLES.indexOf(b)):[];if(!roles.includes(onglet))onglet=roles[0]||'';
   $('onglets').innerHTML=roles.map(r=>`<button role="tab" data-r="${r}">${r==='oreille'?'Oreille':NOMS[r]}</button>`).join('');
+  $('fiches').innerHTML=['arme','detec','spec'].map((t,n)=>`<div class="fiche ${t}" data-y="${t}"><b>${TYPES[t]}</b><span class="ras">R.A.S.</span><span class="hs">En panne${Pupitres.tampon(n)}</span></div>`).join('');
   $('jauges').innerHTML=$('pmec').innerHTML='';schema='';for(const r of['second','mecano'])$('n-'+r).textContent=Pupitres.NOTES[r][Math.floor(Math.random()*Pupitres.NOTES[r].length)]}
 let schema='';
-$('onglets').onclick=e=>{const r=e.target.dataset.r;if(r){onglet=r;maj();scrollTo(0,0)}};
+$('onglets').onclick=e=>{const r=e.target.dataset.r;if(r){onglet=r;maj();montreMsg();scrollTo(0,0)}};
 /* ---------- mise à jour ---------- */
 const pose=(id,t,on)=>{$(id).textContent=t;$(id).classList.toggle('on',!!on)};
 function maj(){
@@ -104,27 +107,27 @@ function majCap(arret,verdict){
   const dep=V.phase==='depart';
   pose('ocap',verdict||(dep?(V.pret?'On attend l\'autre équipe.':'Marquez votre départ sur la carte de la boîte, puis touchez le bouton.'):arret||(vise?{torpille:'Touchez la cible, à 4 cases au plus de vous.',saute:'Touchez la case de la mine à faire sauter.'}[vise]:V.secu?`En surface. Encore ${V.secu} section${V.secu>1?'s':''} à sécuriser.`:'Annoncez vos caps à voix haute.')),!verdict&&(dep?!V.pret:!!vise));
   $('pret').hidden=!dep||V.pret;$('sys').hidden=dep;$('carte').hidden=$('laisse').hidden=!vise;
-  for(const b of $('sys').querySelectorAll('[data-k]')){const k=b.dataset.k;b.disabled=!V.dispo[k];b.setAttribute('aria-pressed',vise===k);b.classList.toggle('plein',V.dispo[k]);b.querySelector('small').textContent=V.panne[SYS[k].type]?'En panne':V.jauge[k]>=V.tailles[k]?'Prêt':`${V.jauge[k]} sur ${V.tailles[k]}`}
+  for(const b of $('sys').querySelectorAll('[data-k]')){const k=b.dataset.k;b.disabled=!V.dispo[k];b.setAttribute('aria-pressed',vise===k);b.classList.toggle('plein',V.dispo[k]);b.querySelector('small').textContent=V.jauge[k]>=V.tailles[k]?'Prêt':`${V.jauge[k]} sur ${V.tailles[k]}`}
   $('saute').disabled=!permis('saute');$('saute').setAttribute('aria-pressed',vise==='saute');$('saute').querySelector('small').textContent=V.mines?`${V.mines} à l'eau`:'Aucune à l\'eau';
   $('surf').disabled=dep||!!V.gel||!!V.secu||!!verdict}
 function majSec(arret,verdict){
   const jeu=V.phase==='jeu';pose('osec',verdict||arret||(jeu?(gomme?'Touchez la jauge à corriger.':'Un cap annoncé, une jauge.'):'On attend le départ.'),gomme);
   const cle=JSON.stringify(V.tailles);if(!$('jauges').children.length||$('jauges').dataset.t!==cle){$('jauges').dataset.t=cle;
-    $('jauges').innerHTML=['arme','detec','spec'].map((t,rg)=>`<div class="rang ${t}" data-y="${t}">${Object.keys(SYS).filter(k=>SYS[k].type===t).map(k=>`<button data-k="${k}">${Pupitres.cadran(k,V.tailles[k])}<b>${SYS[k].nom}</b><small></small></button>`).join('')}<span class="badge">${Pupitres.picto(t)}</span><span class="hs">En panne${Pupitres.tampon(rg)}</span></div>`).join('')}
-  for(const r of $('jauges').children)r.classList.toggle('ko',V.panne[r.dataset.y]);
-  for(const b of $('jauges').querySelectorAll('button')){const k=b.dataset.k,n=V.jauge[k],max=V.tailles[k],pl=n>=max,hs=V.panne[SYS[k].type],sec=SYS[k].qui==='second',lance=pl&&sec&&V.dispo[k];
-    b.disabled=!(jeu&&(gomme?n>0:!pl||lance));b.className=(pl?'plein':'')+(lance?' lance':'');const txt=pl?(hs?'Prêt, mais en panne':sec?'Appuyez pour lancer':'Prêt, dites-le au capitaine'):`${n} sur ${max}`;b.querySelector('small').textContent=txt;b.setAttribute('aria-label',`${SYS[k].nom}. ${txt}`);
+    $('jauges').innerHTML=['arme','detec','spec'].map(t=>`<div class="rang ${t}" data-y="${t}">${Object.keys(SYS).filter(k=>SYS[k].type===t).map(k=>`<button data-k="${k}">${Pupitres.cadran(k,V.tailles[k])}<b>${SYS[k].nom}</b><small></small></button>`).join('')}<span class="badge">${Pupitres.picto(t)}</span></div>`).join('')}
+  for(const b of $('jauges').querySelectorAll('button')){const k=b.dataset.k,n=V.jauge[k],max=V.tailles[k],pl=n>=max,sec=SYS[k].qui==='second',lance=pl&&sec&&V.dispo[k];
+    b.disabled=!(jeu&&(gomme?n>0:!pl||lance));b.className=(pl?'plein':'')+(lance?' lance':'');const txt=pl?(sec?'Appuyez pour lancer':'Prêt, dites-le au capitaine'):`${n} sur ${max}`;b.querySelector('small').textContent=txt;b.setAttribute('aria-label',`${SYS[k].nom}. ${txt}`);
     b.querySelectorAll('.cran').forEach((c,j)=>c.classList.toggle('mis',j<n))}}
 function majMec(arret,verdict){
   const jeu=V.phase==='jeu'&&!V.secu,n=4-V.secu;
   pose('omec',verdict||arret||(V.secu?`Section ${n+1} sur 4. Suivez la bande au doigt, en un tour complet, puis passez le téléphone.`:!jeu?'On attend le départ.':gomme?'Touchez le bouton à rétablir.':'Barrez un bouton du cap annoncé.'),V.secu||gomme);
-  $('pmec').hidden=!!V.secu;$('plongee').hidden=!V.secu;$('p-mecano').querySelector('.gomme').hidden=!!V.secu;
+  $('pmec').hidden=$('memo').hidden=!!V.secu;$('plongee').hidden=!V.secu;$('p-mecano').querySelector('.gomme').hidden=!!V.secu;
   if(V.secu&&$('plongee').dataset.n!==String(n)){$('plongee').dataset.n=n;$('plongee').innerHTML=Pupitres.surface(n)}
   const cle=JSON.stringify(V.cases);if(schema!==cle){schema=cle;$('pmec').innerHTML=Pupitres.mecano(V.cases)}
-  for(const b of $('pmec').querySelectorAll('.bouton')){const i=+b.dataset.i,z=V.cases[i],x=V.barre.includes(i);b.classList.toggle('x',x);b.disabled=!jeu||x!==gomme;b.setAttribute('aria-label',`${DIR[z.cap][2]}, ${TYPES[z.t]}${x?', barré':''}`)}
+  for(const b of $('pmec').querySelectorAll('.bouton')){const i=+b.dataset.i,z=V.cases[i],x=V.barre.includes(i);const ds=V.dose.includes(i);b.classList.toggle('x',x);b.classList.toggle('dose',ds);b.disabled=!jeu||x!==gomme||ds;b.setAttribute('aria-label',`${DIR[z.cap][2]}, ${TYPES[z.t]}${ds?', dose reçue':x?', barré':''}`)}
   for(const p of $('pmec').querySelectorAll('[data-d]'))p.classList.toggle('danger',V.cases.filter((z,i)=>z.cap===p.dataset.d&&!V.barre.includes(i)).length===1);
   const r=V.cases.map((z,i)=>z.t==='rad'?i:-1).filter(i=>i>=0);
-  for(const c of $('pmec').querySelectorAll('.coin')){const y=c.dataset.y,h=y==='rad'?Pupitres.compteur(r.filter(i=>V.barre.includes(i)).length,r.length):Pupitres.voyant(y,V.panne[y]);if(c.v!==h){c.v=h;c.innerHTML=h}}}
+  for(const c of $('pmec').querySelectorAll('.coin')){const y=c.dataset.y,h=y==='rad'?Pupitres.compteur(r.filter(i=>V.barre.includes(i)).length,r.length):Pupitres.voyant(y,V.panne[y]);if(c.v!==h){c.v=h;c.innerHTML=h}}
+  for(const l of $('memo').querySelectorAll('[data-y]'))l.classList.toggle('ko',V.panne[l.dataset.y])}
 function majOre(arret,verdict){
   const s=liaison==='connected'?'Voix du capitaine ennemi en direct.':salon.microEnnemi?'Liaison vocale en cours…':'Le capitaine ennemi n\'a pas ouvert son micro : ses caps ne s\'entendent pas.';
   pose('oore',verdict||arret||s,false);dessineOreille()}
@@ -192,7 +195,7 @@ addEventListener('pointerup',()=>{const l=doigt,s=aTracer();doigt=null;if(!l||!s
 addEventListener('pointercancel',()=>{doigt=null;if(V)dessineTrace()});
 
 /* menu */
-$('menu').onclick=()=>{$('journal').replaceChildren(...journal.map(t=>{const p=document.createElement('p');p.textContent=t;return p}));$('dmenu').showModal()};
+$('menu').onclick=()=>{$('journal').replaceChildren(...visibles().map(t=>{const p=document.createElement('p');p.textContent=t;return p}));$('dmenu').showModal()};
 $('mfermer').onclick=()=>$('dmenu').close();$('mfinir').onclick=()=>{$('dmenu').close();demande('Arrêter la partie et revenir au salon ?',()=>Reseau.finit())};
 $('mquitter').onclick=()=>{$('dmenu').close();demande(Reseau.hote?'Vous hébergez la partie : elle s\'arrêtera pour tout le monde. Vous pourrez la reprendre depuis l\'accueil.':'Quitter la partie ?',()=>{Reseau.quitte();location.hash='';location.reload()})};
 addEventListener('beforeunload',e=>{if(salon&&salon.lance&&Reseau.hote)e.preventDefault()});

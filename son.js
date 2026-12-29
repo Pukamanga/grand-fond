@@ -35,6 +35,8 @@ const S={
   helice:(o,t)=>{for(let i=0;i<8;i++){souf(o,t+i*.2,.17,.5,'lowpass',480,1.5,190);ton(o,190,t+i*.2,.15,.16,'triangle',120)}},
   cran:(o,t)=>{souf(o,t,.05,.5,'bandpass',2600,3);ton(o,220,t,.08,.2,'square',150)},
   pret:(o,t)=>{ton(o,660,t,.18,.15,'triangle');ton(o,990,t+.16,.4,.15,'triangle')},
+  rate:(o,t)=>{souf(o,t,.07,.6,'bandpass',1500,3);ton(o,150,t,.16,.35,'square',70);[.3,.55,.8].forEach(x=>ton(o,95,t+x,.16,.3,'sawtooth',55))},
+  geiger:(o,t)=>{for(let i=0;i<46;i++)souf(o,t+Math.pow(Math.random(),1.5)*2.4,.012,.7,'highpass',2200,1,null,.002)},
   fuite:(o,t)=>souf(o,t,1.6,.35,'bandpass',3600,1.2,1700,.15),
   cle:(o,t)=>{[0,.42,.8,1.05].forEach((x,i)=>{[523,1187,1873].forEach((f,j)=>ton(o,f*(1+i*.02),t+x,.35/(j+1),.2/(j+1),'triangle'));souf(o,t+x,.04,.4,'highpass',900)})},
   torpille:(o,t)=>{souf(o,t,.5,.9,'lowpass',900,1,200);souf(o,t+.2,2.6,.35,'bandpass',700,5,1500,.3);ton(o,340,t+.2,2.6,.1,'sawtooth',760)},

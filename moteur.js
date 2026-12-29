@@ -12,28 +12,33 @@ const nom=p=>LET[p[0]]+(p[1]+1);
 const surCarte=p=>Array.isArray(p)&&p.length===2&&p.every(v=>Number.isInteger(v)&&v>=0&&v<NB);
 const unSecteur=s=>Number.isInteger(s)&&s>=1&&s<=9;
 /* Comme sur la table, l'appli ne connaît ni la route ni la position : les caps se disent à voix haute et les capitaines répondent eux-mêmes. */
-const equipe=()=>({jauge:{mine:0,torpille:0,drone:0,sonar:0,silence:0,scenario:0},barre:[],mines:0,coque:COQUE,secu:0,pret:false,suit:{s:false,m:false}});
-const nouvelle=(o={})=>({v:2,phase:'depart',cases:o.cases||EXEMPLE,tailles:Object.assign({},TAILLES,o.tailles),eq:[equipe(),equipe()],gel:null,gagnant:null});
+const equipe=()=>({jauge:{mine:0,torpille:0,drone:0,sonar:0,silence:0,scenario:0},barre:[],dose:[],mines:0,coque:COQUE,secu:0,pret:false,suit:{s:false,m:false}});
+const nouvelle=(o={})=>({v:3,phase:'depart',cases:o.cases||EXEMPLE,tailles:Object.assign({},TAILLES,o.tailles),eq:[equipe(),equipe()],gel:null,gagnant:null});
 
 const enPanne=(g,t,type)=>g.cases.some((z,i)=>z.t===type&&t.barre.includes(i));
-const dispo=(g,e,k)=>{const t=g.eq[e];return g.phase==='jeu'&&!g.gel&&!t.secu&&!!SYS[k]&&t.jauge[k]>=g.tailles[k]&&!enPanne(g,t,SYS[k].type)};
+/* Une jauge pleine peut toujours être lancée : la panne éventuelle ne se découvre qu'en demandant au mécano, ou à ses dépens. */
+const dispo=(g,e,k)=>{const t=g.eq[e];return g.phase==='jeu'&&!g.gel&&!t.secu&&!!SYS[k]&&t.jauge[k]>=g.tailles[k]};
 /* Ce que barrer la case i terminerait : 'radiation', 'panneau', 'circuit' ou null. */
 const complete=(cases,barre,i)=>{const z=cases[i],tous=f=>cases.every((q,j)=>!f(q)||j===i||barre.includes(j));
   return z.t==='rad'&&tous(q=>q.t==='rad')?'radiation':tous(q=>q.cap===z.cap)?'panneau':z.c&&tous(q=>q.c===z.c)?'circuit':null};
 const attendu=(g,e)=>{const l=g.gel;return!!l&&(l.t==='boum'?l.rep[e]===null:l.cible===e)};
 
 /* Chaque effet : {e: équipe concernée, a: 'salle' | 'oreille' | 'texte', ...}
-   'salle' = bruit dans la salle de e ; 'oreille' = bruit dans le casque de l'oreille d'or de e ; 'texte' = message à toute l'équipe e. */
+   'salle' = bruit dans la salle de e ; 'oreille' = bruit dans le casque de l'oreille d'or de e ; 'texte' = message à toute l'équipe e.
+   Avec r, l'effet ne va qu'au téléphone de ce poste. */
 function joue(g,e,role,act){
   const t=g.eq[e],a=1-e,fx=[];
   const non=m=>({erreur:m,fx:[]});
   const salle=(son,ret)=>fx.push({e,a:'salle',son,ret});
   const oreille=(son,x)=>fx.push(Object.assign({e:a,a:'oreille',son},x));
   const dit=(q,texte)=>fx.push({e:q,a:'texte',texte});
+  const mecano=(son,texte,ret)=>{if(son)fx.push({e,a:'salle',son,ret,r:'mecano'});if(texte)fx.push({e,a:'texte',texte,r:'mecano'})};
+  const vide=()=>{t.barre=[];t.dose=[]};
   const degat=(q,n)=>{if(!n)return;const v=g.eq[q];v.coque=Math.max(0,v.coque-n);fx.push({e:q,a:'salle',son:'alarme',ret:.8});fx.push({e:1-q,a:'oreille',son:'craque',ret:.8})};
   const bilan=()=>{const m=[0,1].filter(q=>!g.eq[q].coque);if(m.length){g.phase='fin';g.gel=null;g.gagnant=m.length===2?-1:1-m[0]}};
   /* Le second et le mécano ont tous deux joué : le sous-marin avance. */
   const avance=q=>{t.suit[q]=true;if(t.suit.s&&t.suit.m){t.suit={s:false,m:false};salle('helice',.9);oreille('helice',{ret:.9})}};
+  const avarie=fini=>{vide();salle('boum');degat(e,1);dit(e,'Avarie aux machines : 1 dégât.');mecano('',(fini==='radiation'?'Toutes les radiations sont barrées':'Un panneau est entièrement barré')+' : 1 dégât. La planche est effacée.');dit(a,'L\'ennemi subit 1 dégât.');bilan()};
   if(g.phase==='fin')return non('La partie est finie.');
 
   if(g.phase==='depart'){
@@ -56,19 +61,19 @@ function joue(g,e,role,act){
     const z=g.cases[act.i];if(!z||t.barre.includes(act.i))return non('Ce symbole est déjà barré.');
     const avant=enPanne(g,t,z.t),fini=complete(g.cases,t.barre,act.i);
     t.barre.push(act.i);salle('okm');oreille('okm');avance('m');
-    if(fini==='circuit'){t.barre=t.barre.filter(j=>g.cases[j].c!==z.c);salle('cle',.6);dit(e,'Circuit complet : il se répare tout seul.')}
-    else if(fini){t.barre=[];salle('boum');degat(e,1);dit(e,(fini==='radiation'?'Toutes les radiations sont barrées':'Un panneau est entièrement barré')+' : 1 dégât. La planche est effacée.');dit(a,'L\'ennemi subit 1 dégât.');bilan()}
-    else if(!avant&&z.t!=='rad'){salle('fuite',.4);dit(e,`${TYPES[z.t]} : en panne.`)}
+    if(fini==='circuit'){t.barre=t.barre.filter(j=>g.cases[j].c!==z.c);mecano('cle','Circuit complet : il se répare tout seul.',.6)}
+    else if(fini)avarie(fini);
+    else if(!avant&&z.t!=='rad')mecano('fuite',`${TYPES[z.t]} : en panne. Prévenez le second et le capitaine.`,.4);
     break}
   case'gomme':{
     if(role==='second'){if(!SYS[act.k]||!t.jauge[act.k])return non('Rien à effacer ici.');t.jauge[act.k]--;t.suit.s=false}
-    else if(role==='mecano'){if(!t.barre.includes(act.i))return non('Rien à effacer ici.');t.barre=t.barre.filter(j=>j!==act.i);t.suit.m=false}
+    else if(role==='mecano'){if(!t.barre.includes(act.i))return non('Rien à effacer ici.');if(t.dose.includes(act.i))return non('Une dose de radiation ne s\'efface pas à la gomme.');t.barre=t.barre.filter(j=>j!==act.i);t.suit.m=false}
     else return non('Rien à effacer ici.');
     break}
   case'secu':{
     if(role!=='mecano'||!t.secu)return non('Rien à sécuriser.');
     t.secu--;salle('cle');oreille('cle');
-    if(!t.secu){t.barre=[];salle('ballast',.8);oreille('ballast',{ret:.8});dit(e,'Sections sécurisées, pannes effacées. Plongée !');dit(a,'L\'ennemi replonge.')}
+    if(!t.secu){vide();salle('ballast',.8);oreille('ballast',{ret:.8});dit(e,'Sections sécurisées, pannes effacées. Plongée !');dit(a,'L\'ennemi replonge.')}
     break}
 
   /* ---------- réponses des capitaines ---------- */
@@ -98,6 +103,12 @@ function joue(g,e,role,act){
     if(!dispo(g,e,k))return non(g.gel?'Attendez la réponse en cours.':'Système indisponible.');
     if(k==='torpille'&&!surCarte(act.p))return non('Choisissez une case.');
     if(k==='drone'&&!unSecteur(act.s))return non('Choisissez un secteur.');
+    if(enPanne(g,t,SYS[k].type)){ // rien ne part, la jauge reste pleine et un symbole de radiation se barre tout seul
+      const l=g.cases.map((z,i)=>z.t==='rad'&&!t.barre.includes(i)?i:-1).filter(i=>i>=0),i=l.find(i=>complete(g.cases,t.barre,i)!=='panneau')??l[0],fini=complete(g.cases,t.barre,i);
+      t.barre.push(i);t.dose.push(i);salle('rate');dit(e,`${SYS[k].nom} : rien ne part. Il fallait demander au mécano.`);
+      mecano('geiger',`${SYS[k].nom} : lancement en panne. Dose de radiation reçue.`,.5);
+      if(fini)avarie(fini);
+      break}
     t.jauge[k]=0;
     if(k==='torpille'){g.gel={t:'boum',quoi:'Torpille',p:act.p,rep:[null,null]};salle('torpille');oreille('torpille',{voix:'torp'});dit(e,`Torpille vers ${nom(act.p)}. Tout s'arrête.`);dit(a,`STOP ! L'ennemi tire une torpille en ${nom(act.p)}.`)}
     if(k==='mine'){t.mines++;salle('chaine');oreille('chaine',{voix:'mine'});dit(e,'Mine larguée. Notez sa case sur votre carte.');dit(a,'L\'ennemi a largué une mine.')}
@@ -124,9 +135,9 @@ function joue(g,e,role,act){
 /* Ce qu'une équipe a le droit de voir, réduit aux postes tenus par l'appareil. */
 function vue(g,e,roles){
   const t=g.eq[e],l=g.gel,v={phase:g.phase,gagnant:g.gagnant,coque:t.coque,ennemi:g.eq[1-e].coque,secu:t.secu,pret:t.pret,gel:l&&{t:l.t,moi:attendu(g,e),quoi:l.quoi,p:l.p,s:l.s}};
-  if(roles.some(r=>r!=='oreille')){v.jauge=t.jauge;v.tailles=g.tailles;v.dispo={};v.panne={};for(const k in SYS)v.dispo[k]=dispo(g,e,k);for(const y of['arme','detec','spec'])v.panne[y]=enPanne(g,t,y)}
+  if(roles.some(r=>r!=='oreille')){v.jauge=t.jauge;v.tailles=g.tailles;v.dispo={};for(const k in SYS)v.dispo[k]=dispo(g,e,k)}
   if(roles.includes('capitaine'))v.mines=t.mines;
-  if(roles.includes('mecano')){v.barre=t.barre;v.cases=g.cases}
+  if(roles.includes('mecano')){v.barre=t.barre;v.dose=t.dose;v.cases=g.cases;v.panne={};for(const y of['arme','detec','spec'])v.panne[y]=enPanne(g,t,y)}
   return v}
 
 const M={NB,LET,DIR,SYS,TYPES,EXEMPLE,TAILLES,COQUE,nom,nouvelle,joue,vue,dispo,complete};

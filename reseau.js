@@ -1,7 +1,7 @@
 /* Liaison directe entre téléphones (WebRTC, via PeerJS).
    L'appareil qui crée la partie est l'hôte : il garde l'état complet et n'envoie à chacun que ce que son poste peut voir. */
 const Reseau=(()=>{
-const PREFIXE='grandfond-v3-',ROLES=['capitaine','second','mecano','oreille'];
+const PREFIXE='grandfond-v4-',ROLES=['capitaine','second','mecano','oreille'];
 const lis=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},ecris=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 const hasard=n=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return[...crypto.getRandomValues(new Uint8Array(n))].map(x=>a[x%a.length]).join('')};
 let cle=lis('gf-cle');if(!cle){cle=hasard(16);ecris('gf-cle',cle)}
@@ -33,7 +33,7 @@ const vueA=j=>{if(hote.g&&j.roles.length)envoieA(j,{t:'vue',v:Moteur.vue(hote.g,
 const envoieA=(j,m)=>{if(j.cle===cle)setTimeout(()=>recoit(m),0);else if(j.conn&&j.conn.open)j.conn.send(m)};
 const garde=()=>ecris('gf-hote',{quand:Date.now(),code:hote.code,six:hote.six,g:hote.g,joueurs:Object.values(hote.joueurs).map(({cle,nom,eq,roles})=>({cle,nom,eq,roles}))});
 const diffuse=fx=>{for(const j of Object.values(hote.joueurs)){const micro=Object.values(hote.joueurs).some(x=>x.eq===1-j.eq&&x.roles.includes('capitaine')&&x.micro&&x.la);
-  const l=fx.filter(f=>f.e===j.eq&&(f.a==='texte'?j.roles.length:f.a==='oreille'?j.roles.includes('oreille'):j.roles.some(r=>r!=='oreille'))).map(f=>{const c=Object.assign({},f);if(micro)delete c.voix;return c});if(l.length)envoieA(j,{t:'fx',fx:l})}};
+  const l=fx.filter(f=>f.e===j.eq&&(!f.r||j.roles.includes(f.r))&&(f.a==='texte'?j.roles.length:f.a==='oreille'?j.roles.includes('oreille'):j.roles.some(r=>r!=='oreille'))).map(f=>{const c=Object.assign({},f);if(micro)delete c.voix;return c});if(l.length)envoieA(j,{t:'fx',fx:l})}};
 function applique(e,role,a){const r=Moteur.joue(hote.g,e,role,a);if(!r.erreur){diffuse(r.fx);Object.values(hote.joueurs).forEach(vueA);garde()}return r}
 function traite(j,m){
   if(!m||typeof m!=='object')return;
@@ -57,7 +57,7 @@ setInterval(()=>{if(!hote)return;for(const j of Object.values(hote.joueurs))if(j
 
 async function cree(n,reprise){nom=n;arret=false;const r=reprise&&lis('gf-hote');code=r?r.code:hasard(4);
   for(let essai=0;;essai++){try{peer=await ouvrePeer(PREFIXE+code);break}catch(e){if(e.type!=='unavailable-id'||essai>12)throw e;if(r)await new Promise(ok=>setTimeout(ok,5000));else code=hasard(4)}}
-  hote={code,six:r?!!r.six:false,g:r&&r.g&&r.g.v===2?r.g:null,joueurs:{},planches:allege(lis('gf-planches'))};
+  hote={code,six:r?!!r.six:false,g:r&&r.g&&r.g.v===3?r.g:null,joueurs:{},planches:allege(lis('gf-planches'))};
   for(const j of r?r.joueurs:[])hote.joueurs[j.cle]=Object.assign({la:false},j);
   const moi=hote.joueurs[cle]||(hote.joueurs[cle]={cle,eq:0,roles:[]});Object.assign(moi,{nom,la:true,peer:peer.id});
   peer.on('connection',accueille);emet('etat','ok');publie();if(hote.planches)recoit({t:'planches',p:hote.planches})}
