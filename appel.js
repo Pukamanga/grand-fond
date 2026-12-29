@@ -7,7 +7,7 @@ let a=null,mene=false,gel=false,etape=-1,t0=0,b0=0,s=0,ligne=null,erreur='',paus
 const maintenant=()=>performance.now()/1000,envoie=x=>Reseau.envoie({t:'act',role:'mecano',a:x});
 const temps=()=>maintenant()-t0,place=()=>b0+temps()/M.SEC;
 /* Durée des répliques enregistrées (voix/general-discours-phrase.mp3), en secondes. */
-const DUREES=[[1.54, 4.54, 3.89], [1.8, 5.86, 3.55], [4.15, 2.16, 3.98]].map(d=>d.map(s=>s+.45)),dureeD=d=>DUREES[d].reduce((x,y)=>x+y,0);
+const DUREES=[[2.02, 5.02, 4.38], [2.28, 6.35, 4.05], [4.64, 2.66, 4.46]].map(d=>d.map(s=>s+.1)),dureeD=d=>DUREES[d].reduce((x,y)=>x+y,0);
 const phrase=()=>{let t=temps(),i=0;const d=DUREES[a.d];while(i<d.length-1&&t>=d[i]){t-=d[i];i++}return i};
 
 $('appel').innerHTML=`<div class="fil"><img src="${PORTRAIT}" alt="Le Général, au téléphone" width="640" height="800"><div><b class="etiquette">Ligne directe</b><p id="adit"></p></div></div>
