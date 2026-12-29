@@ -24,38 +24,24 @@ const ico=k=>`<svg class="ico" viewBox="0 0 64 64" aria-hidden="true">${I[k]}</s
 const pol=(r,a)=>{const t=(a-90)*Math.PI/180;return`${(50+r*Math.cos(t)).toFixed(2)} ${(50+r*Math.sin(t)).toFixed(2)}`};
 const cadran=(k,n)=>`<svg class="cadran" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="49" class="bord"/><circle cx="50" cy="50" r="46" class="fondc"/>${Array.from({length:n},(_,i)=>{const a=i*45+2.5,b=i*45+42.5;return`<path class="cran" d="M${pol(44,a)}A44 44 0 0 1 ${pol(44,b)}L${pol(32,b)}A32 32 0 0 0 ${pol(32,a)}Z"/>`}).join('')}<circle cx="50" cy="50" r="28.500" class="hublot"/><svg x="29" y="29" width="42" height="42" viewBox="0 0 64 64">${I[k]}</svg></svg>`;
 
-/* ---------- mécano : quatre panneaux en croix, comme une rose des vents ---------- */
-const L=340,H=400,PAS=52,PAN={N:[86,0],O:[0,136],E:[172,136],S:[86,272]};
-const PLACES={};for(const d in PAN)PLACES[d]=[0,1,2,3,4,5].map(i=>[PAN[d][0]+32+PAS*(i%3),PAN[d][1]+(d==='S'?28:49)+PAS*Math.floor(i/3)]);
-const TOUTES=Object.values(PLACES).flat();
-/* Un conduit entre deux boutons : droit s'ils sont alignés, sinon en S souple. Son coût est sa longueur, avec une forte pénalité s'il frôle un bouton étranger au circuit. */
-const memo={},courbe=(a,p,q,b,t)=>[0,1].map(i=>(1-t)**3*a[i]+3*(1-t)**2*t*p[i]+3*(1-t)*t*t*q[i]+t**3*b[i]);
-const voies=(a,b)=>{const cle=a+'|'+b;if(memo[cle])return memo[cle];const dx=b[0]-a[0],dy=b[1]-a[1],k=.58;
-  return memo[cle]=(!dx||!dy?[[a,b]]:[[[a[0],a[1]+dy*k],[b[0],b[1]-dy*k]],[[a[0]+dx*k,a[1]],[b[0]-dx*k,b[1]]]]).map(([p,q])=>{const pts=Array.from({length:25},(_,i)=>courbe(a,p,q,b,i/24)),l=pts.slice(1).reduce((t,z,i)=>t+Math.hypot(z[0]-pts[i][0],z[1]-pts[i][1]),0);
-    return{a,p,q,b,l,court:l<60,sous:TOUTES.filter(z=>z!==a&&z!==b&&pts.some(u=>Math.hypot(u[0]-z[0],u[1]-z[1])<31))}})};
-const tuyau=(a,b,siens)=>{let m=null;for(const v of voies(a,b)){const c=v.l+130*v.sous.filter(p=>!siens.includes(p)).length;if(!m||c<m.c)m={c,v}}return m};
-const ordres=n=>n<2?[[...Array(n).keys()]]:ordres(n-1).flatMap(o=>Array.from({length:n},(_,i)=>[...o.slice(0,i),n-1,...o.slice(i)])).filter(o=>n<4||o[0]<o[n-1]);
-const relie=pts=>{let m={c:Infinity};for(const o of ordres(pts.length)){let c=0;const v=[];for(let i=1;i<o.length&&c<m.c;i++){const t=tuyau(pts[o[i-1]],pts[o[i]],pts);c+=t.c;v.push(t.v)}if(c<m.c)m={c,v}}return m};
-/* Range les symboles de chaque panneau pour que les tuyaux soient courts. Le même calcul donne le même pupitre sur tous les téléphones. */
-function range(cases){
-  const circuits=[...new Set(cases.map(z=>z.c).filter(Boolean))].sort(),ds=Object.keys(PAN),idx=Object.fromEntries(ds.map(d=>[d,cases.map((z,i)=>z.cap===d?i:-1).filter(i=>i>=0).sort((a,b)=>(cases[a].c?0:1)-(cases[b].c?0:1)||a-b)]));
-  const pos=[];for(const d of ds)idx[d].forEach((c,i)=>pos[c]=PLACES[d][i]);
-  const cout=()=>circuits.reduce((t,c)=>t+relie(cases.map((z,i)=>z.c===c?pos[i]:null).filter(Boolean)).c,0);
-  let best=cout();for(let tour=0;tour<6;tour++){let mieux=false;for(const d of ds)for(let i=0;i<idx[d].length;i++)for(let j=i+1;j<idx[d].length;j++){const a=idx[d][i],b=idx[d][j];if(cases[a].c===cases[b].c)continue;[pos[a],pos[b]]=[pos[b],pos[a]];const c=cout();if(c<best-.1){best=c;mieux=true}else[pos[a],pos[b]]=[pos[b],pos[a]]}if(!mieux)break}
-  return{pos,circuits,tuyaux:Object.fromEntries(circuits.map(c=>[c,relie(cases.map((z,i)=>z.c===c?pos[i]:null).filter(Boolean)).v]))}}
+/* ---------- mécano : quatre panneaux en croix, comme une rose des vents ----------
+   Dans chaque panneau : deux rangées de circuit, puis la rangée du réacteur.
+   Places, conduits et noms viennent de la disposition chargée. */
+const L=340,H=491,PAN={N:[86,0,176,160],O:[0,166,169,168],E:[171,166,169,168],S:[86,340,168,151]},RANG={N:[36,86,136],O:[27,77,143],E:[27,77,143],S:[27,77,127]},COL={N:[120,170,220],O:[40,90,140],E:[200,250,300],S:[120,170,220]};
+/* p = [colonne, rangée] du symbole dans son panneau, donné par la disposition. */
+const lieu=z=>{const[c,r]=z.p;return[COL[z.cap][c],PAN[z.cap][1]+RANG[z.cap][r]]};
+const chemin=v=>/^[MLHVCQ\d .,-]*$/.test(v)?v:'';
 const NOM={N:'Nord',O:'Ouest',E:'Est',S:'Sud'},TITRE={arme:'Armes',detec:'Détection',spec:'Spécial'};
 /* Un circuit est une seule pièce émaillée : les socles des boutons et les conduits sont fondus ensemble, puis le relief est posé dessus. */
-const conduit=(c,v,socles,d)=>{const l=v.filter(x=>x.court).map(d).join(''),f=v.filter(x=>!x.court).map(d).join('');
-  const couche=(q,r,g,p)=>`<g class="${q}">${socles.map(z=>`<circle cx="${z[0]}" cy="${z[1]}" r="${r}"/>`).join('')}<path d="${l}" stroke-width="${g}"/><path d="${f}" stroke-width="${p}"/></g>`;
-  const manchons=v.filter(x=>!x.court).map(x=>{const m=courbe(x.a,x.p,x.q,x.b,.5),u=courbe(x.a,x.p,x.q,x.b,.52),a=Math.atan2(u[1]-m[1],u[0]-m[0])*180/Math.PI;return`<g transform="translate(${m[0].toFixed(1)} ${m[1].toFixed(1)}) rotate(${a.toFixed(1)})"><rect x="-6" y="-9.500" width="12" height="19" rx="3" fill="#c69a4c" stroke="#1c2426" stroke-width="2"/><path d="M-2 -7V7M2 -7V7" stroke="#7d5a21" stroke-width="1.500"/><path d="M-4 -5.500H4" stroke="#fff3cf" stroke-width="2" stroke-linecap="round"/></g>`}).join('');
-  return`<g class="circuit t${c}" data-c="${c}">${couche('ombre',28,34,15)}${couche('contour',28,34,15)}${couche('email',26,30,11)}<path class="reflet" d="${f}"/>${socles.map(z=>`<path class="reflet" d="M${z[0]-18} ${z[1]-16.5}A24.500 24.500 0 0 1 ${z[0]+7} ${z[1]-23.5}"/>`).join('')}<path class="flux" d="${l+f}"/>${manchons}</g>`};
-function mecano(cases){
-  const r=range(cases),pc=(v,t)=>(v/t*100).toFixed(3)+'%',d=v=>`M${v.a}C${v.p} ${v.q} ${v.b}`;
+const conduit=(c,socles,voie)=>{const v=chemin(voie.v),m=voie.m.map(q=>q.map(Number)),couche=(q,r,g)=>`<g class="${q}">${socles.map(z=>`<circle cx="${z[0]}" cy="${z[1]}" r="${r}"/>`).join('')}<path d="${v}" stroke-width="${g}"/></g>`;
+  return`<g class="circuit t${c}" data-c="${c}">${couche('ombre',26,14)}${couche('contour',26,14)}${couche('email',24,10)}<path class="reflet" d="${v}"/>${socles.map(z=>`<path class="reflet" d="M${z[0]-16.5} ${z[1]-15}A22.500 22.500 0 0 1 ${z[0]+6} ${z[1]-21.700}"/>`).join('')}<path class="flux" d="${v}"/>${m.map(([x,y,a])=>`<g transform="translate(${x} ${y}) rotate(${a})"><rect x="-6" y="-8.500" width="12" height="17" rx="3" fill="#c69a4c" stroke="#1c2426" stroke-width="2"/><path d="M-2 -6V6M2 -6V6" stroke="#7d5a21" stroke-width="1.500"/><path d="M-4 -4.500H4" stroke="#fff3cf" stroke-width="2" stroke-linecap="round"/></g>`).join('')}</g>`};
+function mecano(cases,plan){
+  const pos=cases.map(lieu),pc=(v,t)=>(v/t*100).toFixed(3)+'%';
   return`<div class="tableau"><div class="coin hg" data-y="arme"></div><div class="coin hd" data-y="detec"></div><div class="coin bg" data-y="spec"></div><div class="coin bd" data-y="rad"></div>`
-   +Object.keys(PAN).map(k=>`<div class="panneau" data-d="${k}" style="left:${pc(PAN[k][0],L)};top:${pc(PAN[k][1],H)};width:${pc(168,L)};height:${pc(128,H)}"></div>`).join('')
-   +`<svg class="tuyaux" viewBox="0 0 ${L} ${H}" aria-hidden="true">${r.circuits.map(c=>conduit(c,r.tuyaux[c],cases.map((z,i)=>z.c===c?r.pos[i]:null).filter(Boolean),d)).join('')}</svg>`
-   +Object.keys(PAN).map(k=>`<b class="nom" data-d="${k}" style="left:${pc(PAN[k][0]+(k==='O'?32:k==='E'?136:84),L)};top:${pc(PAN[k][1]+(k==='S'?116:12),H)}">${NOM[k]}</b>`).join('')
-   +cases.map((z,i)=>`<button data-i="${i}" class="bouton ${z.t}${z.c?' c'+z.c:''}" style="left:${pc(r.pos[i][0],L)};top:${pc(r.pos[i][1],H)}">${picto(z.t)}</button>`).join('')+'</div>'}
+   +Object.entries(PAN).map(([k,[x,y,l,h]])=>`<div class="panneau" data-d="${k}" style="left:${pc(x,L)};top:${pc(y,H)};width:${pc(l,L)};height:${pc(h,H)}"><i style="top:${pc(RANG[k][2]-26,h)}"></i></div>`).join('')
+   +`<svg class="tuyaux" viewBox="0 0 ${L} ${H}" aria-hidden="true">${['A','B','C'].map(c=>conduit(c,pos.filter((q,i)=>cases[i].c===c),plan.voies[c])).join('')}</svg>`
+   +Object.keys(PAN).map(k=>[k,plan.noms[k].map(Number)]).map(([k,[x,y]])=>`<b class="nom" data-d="${k}" style="left:${pc(x,L)};top:${pc(y,H)}">${NOM[k]}</b>`).join('')
+   +cases.map((z,i)=>`<button data-i="${i}" class="bouton ${z.t}${z.c?' c'+z.c:''}" style="left:${pc(pos[i][0],L)};top:${pc(pos[i][1],H)}">${picto(z.t)}</button>`).join('')+'</div>'}
 /* Instruments des coins : trois voyants et un compteur à aiguille. */
 const DUO={arme:['mine','torpille'],detec:['drone','sonar'],spec:['silence','scenario']};
 const voyant=(t,ko)=>`<i class="lampe${ko?' ko':''}" role="img" aria-label="${ko?'En panne':'En marche'}"></i><div class="ecusson ${t}">${picto(t)}<div>${DUO[t].map(ico).join('')}</div><b>${TITRE[t]}</b>${ko?`<span class="hs">En panne${tampon(t)}</span>`:''}</div>`;
@@ -82,5 +68,5 @@ const coque=n=>`<svg class="sm" viewBox="0 0 92 30" aria-hidden="true"><path d="
 const NOTES={
   second:['Note 14 : le second ne tapote pas les cadrans. Ils sont susceptibles.','Note 22 : la torpille de type baguette se tire du jour. Rassise, elle rebondit.','Note 31 : le pigeon du drone a droit à deux pauses. Il est syndiqué.','Note 40 : pour écouter, tendre l\'oreille. Pour bien écouter, se taire.','Note 58 : le port des charentaises est obligatoire en mode silence.','Note 63 : ce dossier est secret. Merci de ne pas y poser votre café.'],
   mecano:['Note 7 : toute fuite sera signalée en trois exemplaires, dont un sec.','Note 19 : le réacteur se répare à la clé de douze. Rendez la clé de treize.','Note 26 : un bouton barré n\'est pas décoratif.','Note 35 : il est interdit de réchauffer son plat sur le réacteur. On sait qui c\'est.','Note 44 : en cas de panne, dire « c\'est normal » avec assurance.','Note 51 : le Service nie l\'existence de ce sous-marin, et de cette note.']};
-return{tampon,ico,picto,cadran,mecano,voyant,compteur,surface,coque,SECTIONS,NOTES,range}
+return{tampon,ico,picto,cadran,mecano,voyant,compteur,surface,coque,SECTIONS,NOTES}
 })();

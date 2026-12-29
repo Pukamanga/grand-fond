@@ -2,7 +2,7 @@
 {
 const $=i=>document.getElementById(i),M=Moteur,{DIR,SYS,TYPES,LET,NB}=M;
 const NOMS={capitaine:'Capitaine',second:'Second',mecano:'Mécano',oreille:'Oreille d\'or'};
-let salon=null,V=null,onglet='',vise=null,planches=null,journal=[],coupe=false,cEnceinte=null,liaison='',tracer=[],decal=[7,7],microMsg='',gomme=false,coupure=0,tCoupure=0;
+let salon=null,V=null,onglet='',vise=null,journal=[],coupe=false,cEnceinte=null,liaison='',tracer=[],decal=[7,7],microMsg='',gomme=false,coupure=0,tCoupure=0;
 const ecran=n=>{for(const s of['accueil','salon','jeu'])$(s).hidden=s!==n};
 const acte=(role,a)=>Reseau.envoie({t:'act',role,a});
 const tient=r=>!!salon&&salon.roles.includes(r);
@@ -45,10 +45,10 @@ $('micro').onclick=basculeMicro;$('microjeu').onclick=()=>Reseau.micro?(coupure?
 Reseau.ecoute('microferme',()=>{microMsg='';clearTimeout(tCoupure);coupure=0;Son.session('playback');majMicro()});
 $('six').onchange=()=>Reseau.six($('six').checked);
 $('lancer').onclick=()=>Reseau.lance();
-const valide=p=>{try{return p.meca.z.length===24&&p.meca.z.every(z=>DIR[z.cap]&&TYPES[z.t]&&['','A','B','C'].includes(z.c))&&Object.keys(DIR).every(d=>p.meca.z.filter(z=>z.cap===d).length===6)&&['A','B','C'].every(c=>[0,4].includes(p.meca.z.filter(z=>z.c===c).length))
+const xy=(q,n)=>Array.isArray(q)&&q.length===n&&q.every(Number.isFinite);
+const valide=p=>{try{return p.v===3&&p.meca.z.every(z=>xy(z.p,2)&&z.p.every(k=>[0,1,2].includes(k)))&&['A','B','C'].every(c=>/^[MLHVCQ\d .,-]{1,400}$/.test(p.meca.voies[c].v)&&p.meca.voies[c].m.length<12&&p.meca.voies[c].m.every(q=>xy(q,3)))&&Object.keys(DIR).every(d=>xy(p.meca.noms[d],2))&&p.meca.z.length===24&&p.meca.z.every(z=>DIR[z.cap]&&TYPES[z.t]&&['','A','B','C'].includes(z.c))&&Object.keys(DIR).every(d=>p.meca.z.filter(z=>z.cap===d).length===6)&&['A','B','C'].every(c=>[0,4].includes(p.meca.z.filter(z=>z.c===c).length))
   &&p.sec.z.length<=60&&p.sec.z.every(z=>SYS[z.s]||z.s==='coque')&&Object.keys(SYS).every(k=>{const n=p.sec.z.filter(z=>z.s===k).length;return n>0&&n<=8})}catch(e){return false}};
-$('fplanches').onchange=async e=>{const f=e.target.files[0];if(!f)return;let p=null;try{if(f.size<6e6)p=JSON.parse(await f.text())}catch(x){}e.target.value='';if(!p||!valide(p)){$('aplanches').textContent='Ce fichier n\'est pas un fichier de planches.';return}Reseau.planches(p)};
-Reseau.ecoute('planches',m=>{if(m.p&&valide(m.p)){planches=m.p;construit();maj()}});
+$('fplanches').onchange=async e=>{const f=e.target.files[0];if(!f)return;let p=null;try{if(f.size<6e6)p=JSON.parse(await f.text())}catch(x){}e.target.value='';if(!p||!valide(p)){$('aplanches').textContent='Ce fichier ne convient pas : il faut la version mes-planches-2.';return}Reseau.planches(p)};
 Reseau.ecoute('salon',m=>{const avant=salon;salon=m;
   $('lecode').textContent=$('mcode').textContent=m.code;
   for(const b of $('sieges').querySelectorAll('button')){const o=m.sieges[+b.dataset.e][b.dataset.r];b.setAttribute('aria-pressed',!!(o&&o.moi));b.disabled=!!(o&&!o.moi&&o.la);b.querySelector('small').textContent=o?(o.moi?'Vous':o.nom)+(o.la?'':', déconnecté')+(b.dataset.r==='capitaine'&&o.micro?', micro prêt':''):'Libre'}
@@ -81,7 +81,7 @@ const svg=(l,g)=>`<svg viewBox="-28 -24 512 508" role="group" aria-label="${l}">
 $('carte').innerHTML=svg('Choisir une case','gc');
 $('gc').innerHTML=Array.from({length:NB*NB},(_,i)=>[i%NB,Math.floor(i/NB)]).map(p=>`<rect x="${p[0]*C+1.5}" y="${p[1]*C+1.5}" width="29" height="29" rx="4" fill="#ffd23f" fill-opacity=".16" stroke="#26070a" stroke-opacity=".25" tabindex="0" role="button" aria-label="${M.nom(p)}" data-v="${p}"/>`).join('');
 $('calque').innerHTML=svg('Tracé de l\'ennemi','go');
-$('sys').innerHTML=Object.entries(SYS).filter(([,s])=>s.qui==='capitaine').map(([k,s])=>`<button data-k="${k}">${Pupitres.ico(k)}<span>${s.nom}<small></small></span></button>`).join('')+'<button id="saute"><span>Faire sauter une mine<small></small></span></button><button id="surf"><span>Faire surface</span></button>';
+$('sys').innerHTML=Object.entries(SYS).filter(([,s])=>s.qui==='capitaine').map(([k,s])=>`<button data-k="${k}">${Pupitres.ico(k)}<span>${s.nom}</span></button>`).join('')+'<button id="saute"><span>Faire sauter une mine<small></small></span></button><button id="surf"><span>Faire surface</span></button>';
 function construit(){
   const roles=salon?salon.roles.slice().sort((a,b)=>Reseau.ROLES.indexOf(a)-Reseau.ROLES.indexOf(b)):[];if(!roles.includes(onglet))onglet=roles[0]||'';
   $('onglets').innerHTML=roles.map(r=>`<button role="tab" data-r="${r}">${r==='oreille'?'Oreille':NOMS[r]}</button>`).join('');
@@ -101,12 +101,12 @@ function maj(){
   if(tient('capitaine'))majCap(arret,verdict);if(tient('second'))majSec(arret,verdict);if(tient('mecano'))majMec(arret,verdict);if(tient('oreille'))majOre(arret,verdict);
   if(V.gel&&V.gel.moi&&tient('capitaine')){if(!$('drep').open)prepareReponse()}else if($('drep').open)$('drep').close();
   for(const b of document.querySelectorAll('.gomme')){b.setAttribute('aria-pressed',gomme);b.disabled=V.phase!=='jeu'}}
-const permis=k=>k==='saute'?V.phase==='jeu'&&!V.gel&&!V.secu&&V.mines>0:!!(V.dispo&&V.dispo[k]);
+const permis=k=>k==='saute'?V.calme&&V.mines>0:!!V.calme;
 function majCap(arret,verdict){
   const dep=V.phase==='depart';
   pose('ocap',verdict||(dep?(V.pret?'On attend l\'autre équipe.':'Marquez votre départ sur la carte de la boîte, puis touchez le bouton.'):arret||(vise?{torpille:'Touchez la cible, à 4 cases au plus de vous.',saute:'Touchez la case de la mine à faire sauter.'}[vise]:V.secu?`En surface. Encore ${V.secu} section${V.secu>1?'s':''} à sécuriser.`:'Annoncez vos caps à voix haute.')),!verdict&&(dep?!V.pret:!!vise));
   $('pret').hidden=!dep||V.pret;$('sys').hidden=dep;$('carte').hidden=$('laisse').hidden=!vise;
-  for(const b of $('sys').querySelectorAll('[data-k]')){const k=b.dataset.k;b.disabled=!V.dispo[k];b.setAttribute('aria-pressed',vise===k);b.classList.toggle('plein',V.dispo[k]);b.querySelector('small').textContent=V.jauge[k]>=V.tailles[k]?'Prêt':`${V.jauge[k]} sur ${V.tailles[k]}`}
+  for(const b of $('sys').querySelectorAll('[data-k]')){const k=b.dataset.k;b.disabled=!V.calme;b.setAttribute('aria-pressed',vise===k)}
   $('saute').disabled=!permis('saute');$('saute').setAttribute('aria-pressed',vise==='saute');$('saute').querySelector('small').textContent=V.mines?`${V.mines} à l'eau`:'Aucune à l\'eau';
   $('surf').disabled=dep||!!V.gel||!!V.secu||!!verdict}
 function majSec(arret,verdict){
@@ -118,10 +118,10 @@ function majSec(arret,verdict){
     b.querySelectorAll('.cran').forEach((c,j)=>c.classList.toggle('mis',j<n))}}
 function majMec(arret,verdict){
   const jeu=V.phase==='jeu'&&!V.secu,n=4-V.secu;
-  pose('omec',verdict||arret||(V.secu?`Section ${n+1} sur 4. Suivez la bande au doigt, en un tour complet, puis passez le téléphone.`:!jeu?'On attend le départ.':gomme?'Touchez le bouton à rétablir.':'Barrez un bouton du cap annoncé.'),V.secu||gomme);
+  pose('omec',verdict||arret||(V.secu?`Section ${n+1} sur 4. Un tour complet au doigt, sans toucher les bords, puis passez le téléphone.`:!jeu?'On attend le départ.':gomme?'Touchez le bouton à rétablir.':'Barrez un bouton du cap annoncé.'),V.secu||gomme);
   $('pmec').hidden=!!V.secu;$('plongee').hidden=!V.secu;$('p-mecano').querySelector('.gomme').hidden=!!V.secu;
   if(V.secu&&$('plongee').dataset.n!==String(n)){$('plongee').dataset.n=n;$('plongee').innerHTML=Pupitres.surface(n)}
-  const cle=JSON.stringify(V.cases);if(schema!==cle){schema=cle;$('pmec').innerHTML=Pupitres.mecano(V.cases)}
+  const cle=JSON.stringify([V.cases,V.plan]);if(schema!==cle){schema=cle;$('pmec').innerHTML=Pupitres.mecano(V.cases,V.plan)}
   for(const b of $('pmec').querySelectorAll('.bouton')){const i=+b.dataset.i,z=V.cases[i],x=V.barre.includes(i);const ds=V.dose.includes(i);b.classList.toggle('x',x);b.classList.toggle('dose',ds);b.disabled=!jeu||x!==gomme||ds;b.setAttribute('aria-label',`${DIR[z.cap][2]}, ${TYPES[z.t]}${ds?', dose reçue':x?', barré':''}`)}
   for(const p of $('pmec').querySelectorAll('[data-d]'))p.classList.toggle('danger',V.cases.filter((z,i)=>z.cap===p.dataset.d&&!V.barre.includes(i)).length===1);
   const r=V.cases.map((z,i)=>z.t==='rad'?i:-1).filter(i=>i>=0);
@@ -182,14 +182,23 @@ $('senvoie').onclick=()=>{const l=listes.map(({k,v})=>({k:k.value,v:k.value==='c
 let doigt=null;
 const aTracer=()=>tient('mecano')&&onglet==='mecano'&&V&&V.secu&&!V.gel?Pupitres.SECTIONS[4-V.secu]:null;
 const dans=(p,q)=>{let r=false;for(let i=0,j=q.length-1;i<q.length;j=i++){const a=q[i],b=q[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])r=!r}return r};
-const juge=(l,s)=>{if(l.length<8)return'trop court';let hors=0,tot=0,ang=0;const n=s.i.length,cx=s.i.reduce((t,p)=>t+p[0],0)/n,cy=s.i.reduce((t,p)=>t+p[1],0)/n;
-  for(let k=1;k<l.length;k++){const a=l[k-1],b=l[k],m=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/3));for(let t=1;t<=m;t++){const p=[a[0]+(b[0]-a[0])*t/m,a[1]+(b[1]-a[1])*t/m];tot++;if(!dans(p,s.o)||dans(p,s.i))hors++}let d=Math.atan2(b[1]-cy,b[0]-cx)-Math.atan2(a[1]-cy,a[0]-cx);if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;ang+=d}
-  return Math.abs(ang)<5.7?'pas refermé':hors/tot>.12?'sorti de la bande':''};
+/* Zéro tolérance : le trait, avec son épaisseur, ne doit jamais toucher un bord, et le tour doit se refermer. */
+const TRAIT=4.5,auBord=(p,q)=>q.some((b,i)=>{const a=q[i?i-1:q.length-1],dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l)):0;return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)<TRAIT});
+const propre=(p,s)=>dans(p,s.o)&&!dans(p,s.i)&&!auBord(p,s.o)&&!auBord(p,s.i);
+let tourFait=0;
+/* Avance le trait jusqu'à p. Rend 'raté' au premier contact, 'fini' quand le tour est complet. */
+const avance=(p,s)=>{const a=doigt[doigt.length-1],n=s.i.length,cx=s.i.reduce((t,q)=>t+q[0],0)/n,cy=s.i.reduce((t,q)=>t+q[1],0)/n,m=Math.max(1,Math.ceil(Math.hypot(p[0]-a[0],p[1]-a[1])));
+  for(let k=1;k<=m;k++){const q=[a[0]+(p[0]-a[0])*k/m,a[1]+(p[1]-a[1])*k/m],b=doigt[doigt.length-1];doigt.push(q);if(!propre(q,s))return'raté';
+    let d=Math.atan2(q[1]-cy,q[0]-cx)-Math.atan2(b[1]-cy,b[0]-cx);if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;tourFait+=d;if(Math.abs(tourFait)>=2*Math.PI)return'fini'}return''};
 const ou=e=>{const r=$('trace').getBoundingClientRect();return[(e.clientX-r.left)/r.width*340,(e.clientY-r.top)/r.height*220]};
-const dessineTrace=()=>{const d=$('doigt');if(d)d.setAttribute('d',doigt&&doigt.length>1?'M'+doigt.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join('L'):'')};
-$('plongee').onpointerdown=e=>{if(!aTracer()||!e.target.closest('#trace'))return;e.preventDefault();doigt=[ou(e)];dessineTrace()};
-addEventListener('pointermove',e=>{if(doigt&&$('trace')){doigt.push(ou(e));dessineTrace()}});
-addEventListener('pointerup',()=>{const l=doigt,s=aTracer();doigt=null;if(!l||!s)return;const f=juge(l,s);dessineTrace();if(f)dis(`Contour ${f}. Suivez la bande en un seul tour.`);else{dis(s.nom+' : section sécurisée.');acte('mecano',{t:'secu'})}});
+const dessineTrace=faux=>{const d=$('doigt');if(d){d.setAttribute('d',doigt&&doigt.length>1?'M'+doigt.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join('L'):'');$('plongee').classList.toggle('faux',!!faux)}};
+const refuse=pourquoi=>{dessineTrace(true);doigt=null;Son.enSalle('rate');if(navigator.vibrate)navigator.vibrate(250);dis(pourquoi,'mecano')};
+$('plongee').onpointerdown=e=>{const s=aTracer();if(!s||!e.target.closest('#trace'))return;e.preventDefault();doigt=[ou(e)];tourFait=0;if(propre(doigt[0],s))dessineTrace();else{doigt=null;dis('Posez le doigt au milieu de la bande claire.','mecano')}};
+addEventListener('pointermove',e=>{const s=aTracer();if(!doigt||!s||!$('trace'))return;
+  for(const x of e.getCoalescedEvents&&e.getCoalescedEvents().length?e.getCoalescedEvents():[e]){const r=avance(ou(x),s);
+    if(r==='raté'){refuse('Bord touché : tracé refusé. Le Service ne tolère aucun débordement, recommencez cette section.');return}
+    if(r==='fini'){dessineTrace();doigt=null;dis(s.nom+' : section sécurisée.');acte('mecano',{t:'secu'});return}}dessineTrace()});
+addEventListener('pointerup',()=>{if(doigt&&aTracer())refuse('Tour incomplet : tracé refusé. Un seul trait, sans lever le doigt.');doigt=null});
 addEventListener('pointercancel',()=>{doigt=null;if(V)dessineTrace()});
 
 /* menu */
