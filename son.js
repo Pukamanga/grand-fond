@@ -30,7 +30,7 @@ const ton=(o,f,t,d,g,type='sine',f2)=>{const s=ac.createOscillator(),e=ac.create
 const souf=(o,t,d,g,type,f,q=1,f2,att=.02)=>{const s=ac.createBufferSource(),b=ac.createBiquadFilter(),e=ac.createGain();s.buffer=bruit;s.loop=true;b.type=type;b.Q.value=q;b.frequency.setValueAtTime(f,t);if(f2)b.frequency.exponentialRampToValueAtTime(f2,t+d);e.gain.setValueAtTime(.0001,t);e.gain.exponentialRampToValueAtTime(g,t+att);e.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(b);b.connect(e);e.connect(o);s.start(t,Math.random()*2);s.stop(t+d+.05)};
 const parle=(o,k,t)=>{if(!voix[k])return;const s=ac.createBufferSource();s.buffer=voix[k];s.connect(o);s.start(t)};
 /* Sons enregistrés du dossier voix, avec un bruit synthétisé en secours s'ils ne sont pas chargés. */
-const FICHIERS=['sonar','pot','paspot','inepties','alerte','torpille'];
+const FICHIERS=['sonar','pot','paspot','inepties','alerte','torpille','approche'];
 const extrait=(n,g,sinon)=>(o,t)=>{const b=repliques[n];if(!b||b==='attend'){charge(n);if(sinon)S[sinon](o,t);return}const s=ac.createBufferSource(),e=ac.createGain();e.gain.value=g;s.buffer=b;s.connect(e);e.connect(o);s.start(t)};
 /* Sons longs : un seul de chaque par sortie, qu'on peut baisser ou couper en route. */
 const longs=new Map(),PINGS=10,PAS=3.5;
@@ -60,7 +60,9 @@ const S={
   torpille:(o,t)=>{const b=repliques.torpille;if(o!==salle||!b||b==='attend'){if(o===salle)charge('torpille');S.sillage(o,t);return}
     coupeLong(cle('alerte',o));souf(o,t,.5,.9,'lowpass',900,1,200);long('torpille',1,1,'sillage')(o,t+.45)},
   sillage:(o,t)=>{souf(o,t,.5,.9,'lowpass',900,1,200);souf(o,t+.2,2.6,.35,'bandpass',700,5,1500,.3);ton(o,340,t+.2,2.6,.1,'sawtooth',760)},
-  boum:(o,t)=>{coupeLong(cle('torpille',o));ton(o,170,t,1.8,1,'sine',38);souf(o,t,2.2,1,'lowpass',1100,1,90);souf(o,t+.5,1.8,.2,'bandpass',500,2,250)},
+  /* Chez l'équipe visée (8 s) : fait taire l'alarme, et l'explosion le coupe aussi. */
+  approche:(o,t)=>{coupeLong(cle('alerte',o));long('approche',1,1,'alarme')(o,t)},
+  boum:(o,t)=>{for(const n of['torpille','approche'])coupeLong(cle(n,o));ton(o,170,t,1.8,1,'sine',38);souf(o,t,2.2,1,'lowpass',1100,1,90);souf(o,t+.5,1.8,.2,'bandpass',500,2,250)},
   chaine:(o,t)=>{for(let i=0;i<10;i++){ton(o,900+(i%3)*170,t+i*.07,.07,.1,'square');souf(o,t+i*.07,.05,.25,'bandpass',1400,4)}souf(o,t+.8,.7,.6,'lowpass',700,1,200)},
   ping:(o,t)=>{ton(o,1180,t,1.9,.4);ton(o,1180,t+.75,1.4,.12);ton(o,1180,t+1.4,1.1,.05)},
   bulles:(o,t)=>{for(let i=0;i<16;i++)ton(o,300+Math.random()*500,t+i*.07+Math.random()*.05,.09,.13,'sine',900+Math.random()*500)},
