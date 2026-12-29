@@ -10,6 +10,7 @@ Site statique : ouvrir `index.html` derrière une adresse HTTPS (le micro l'exig
 - `marseillaise.js` : air et paroles (domaine public), juge de justesse, avec ses réglages en tête de fichier
 - `appel.js` : appel du Général en surface (portrait : `img/general.jpg`)
 - `voix/` : répliques du Général, texte original enregistré par les joueurs, vieilli façon radio de 1940
+- `fin.js` : écrans de victoire, de défaite et de naufrage commun, avec le rapport de la partie
 - `app.js`, `style.css` : écrans des quatre postes
 - `lib/polices` : Bowlby One, Barlow Condensed, Special Elite (licences jointes)
 

@@ -58,6 +58,16 @@ T('alarme générale à chaque dégât, après « Y\'a pas pot ! »',()=>{const 
  A.deepEqual(tir(0,1),[[1,'alerte']]);A.deepEqual(tir(0,0),[]);A.deepEqual(tir(1,2),[[0,'alerte'],[1,'alerte']]);A.deepEqual(tir(1,2,2),[[1,'alerte']]);A.deepEqual(tir(0,1,4,true),[[1,'alarme']]);
  const p=deb();p.eq[0].barre=[0,1,2,3,4];A.deepEqual(al(ok(p,0,'mecano',{t:'barre',i:5})),[[0,'alerte']])});
 T('inepties : la réponse au sonar arrive chez celui qui l\'a lancé',()=>{const g=deb();g.eq[0].jauge.sonar=3;const x=ok(g,0,'capitaine',{t:'systeme',k:'sonar'});A.deepEqual([sons(x,0,'salle'),sons(x,1,'oreille')],[['sonar'],['sonar']]);const y=ok(g,1,'capitaine',{t:'sonar',infos:[{k:'ligne',v:3},{k:'colonne',v:'A'}]});A.deepEqual([sons(y,0,'salle'),sons(y,1,'salle')],[['inepties'],[]])});
+T('rapport de fin : compteurs justes, et secrets jusqu\'au naufrage',()=>{const g=deb(),R=[0,1].map(q=>g.eq[q]);const tir=(e,n0,n1)=>{R[e].bloque=0;R[e].jauge.torpille=3;ok(g,e,'capitaine',{t:'systeme',k:'torpille',p:[2,3]});ok(g,0,'capitaine',{t:'degats',n:n0});ok(g,1,'capitaine',{t:'degats',n:n1})};
+ ok(g,0,'second',{t:'jauge',k:'mine'});ok(g,0,'second',{t:'gomme',k:'mine'});ok(g,0,'second',{t:'jauge',k:'mine'});ok(g,0,'mecano',{t:'barre',i:0});ok(g,0,'mecano',{t:'gomme',i:0});ok(g,0,'mecano',{t:'barre',i:0});
+ ok(g,0,'capitaine',{t:'systeme',k:'sonar'});ok(g,0,'mecano',{t:'barre',i:g.cases.findIndex(z=>z.t==='rad')});R[0].jauge.drone=4;R[0].bloque=0;ok(g,0,'capitaine',{t:'systeme',k:'drone',s:2});ok(g,1,'capitaine',{t:'drone',oui:true});
+ R[0].barre=[];tir(0,1,2);tir(0,0,0);tir(1,0,1);g.appel=1;ok(g,1,'capitaine',{t:'surface',s:1});ok(g,1,'mecano',{t:'chant',etape:3,b:1,s:4});ok(g,1,'mecano',{t:'chant',etape:3,b:2,s:9});ok(g,1,'mecano',{t:'raccroche'});ok(g,1,'mecano',{t:'echec'});
+ A.equal(M.vue(g,0,['capitaine','second','mecano','oreille']).bilan,undefined);A.equal(g.phase,'jeu');tir(0,0,2);A.equal(g.phase,'fin');
+ const b=M.vue(g,1,['oreille']).bilan,s=b.eux,u=b.nous;
+ A.deepEqual([s.torpille,s.touches,s.infliges,s.soi,s.crans,s.barres,s.pannes,s.tot,s.doses,s.drone,s.vus],[3,2,3,1,1,2,1,1,1,1,1]);A.deepEqual([u.torpille,u.touches,u.infliges,u.soi,u.surfaces,u.appels,u.chant,u.rates],[1,0,0,1,1,1,9,1]);
+ A.deepEqual(b.degats.map(d=>[d.quoi,d.nous,d.eux]),[['Torpille',2,1],['Torpille',1,0],['Torpille',1,0]])});
+T('durée : une longue pause ne compte pas',()=>{const g=deb();g.vu-=60000;ok(g,0,'second',{t:'jauge',k:'mine'});A(g.temps>=60000&&g.temps<61000);g.vu-=9e6;ok(g,0,'second',{t:'jauge',k:'mine'});A(g.temps<=661000)});
+T('une partie d\'avant les statistiques se finit sans rapport',()=>{const g=deb();delete g.stat;delete g.degats;g.eq[0].coque=1;g.eq[0].barre=[0,1,2,3,4];ok(g,0,'mecano',{t:'barre',i:5});A.equal(g.phase,'fin');A.equal(M.vue(g,0,['mecano']).bilan,undefined)});
 T('secret',()=>{const g=deb();g.eq[0].jauge.mine=3;ok(g,0,'capitaine',{t:'systeme',k:'mine'});A.equal(M.vue(g,0,['second']).mines,undefined);const v=M.vue(g,1,['oreille']);A(!('jauge' in v)&&!('barre' in v)&&!('mines' in v));const x=ok(g,0,'second',{t:'jauge',k:'sonar'});A(x.fx.filter(f=>f.e===1).every(f=>f.a==='oreille'&&!/sonar/i.test(JSON.stringify(f))))});
 T('5000 parties au hasard',()=>{let s=7;const al=n=>{s=(s*48271)%2147483647;return s%n},un=l=>l[al(l.length)];let fins=0,coups=0;
  for(let p=0;p<5000;p++){const g=deb();g.appel=.2;
@@ -70,6 +80,7 @@ T('5000 parties au hasard',()=>{let s=7;const al=n=>{s=(s*48271)%2147483647;retu
    if(!g.gel&&!al(40)){ok(g,e,'capitaine',{t:'surface',s:1+al(9)});continue}
    if(al(2)){if(t.jauge[k]<g.tailles[k])ok(g,e,'second',{t:'jauge',k});else ok(g,e,'second',{t:'gomme',k})}
    else ok(g,e,'mecano',{t:'barre',i:un(g.cases.map((z,i)=>i).filter(i=>!t.barre.includes(i)))});
-   A(t.coque>=0&&t.coque<=4&&t.barre.length<24)}if(g.phase==='fin')fins++}
+   A(t.coque>=0&&t.coque<=4&&t.barre.length<24)}if(g.phase==='fin')fins++;
+  for(const q of[0,1]){const x=g.stat[q],y=g.stat[1-q];A.equal(4-g.eq[q].coque,x.soi+x.avaries+y.infliges);A.equal(4-g.eq[q].coque,g.degats.reduce((n,d)=>n+d.n[q],0));A.equal(x.mine,x.saute+g.eq[q].mines);A(Object.values(x).every(v=>v>=0))}}
  console.log('   ',coups,'coups,',fins,'parties finies')});
 console.log(n,'tests passés');

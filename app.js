@@ -3,7 +3,7 @@
 const $=i=>document.getElementById(i),M=Moteur,{DIR,SYS,TYPES,LET,NB}=M;
 const NOMS={capitaine:'Capitaine',second:'Second',mecano:'Mécano',oreille:'Oreille d\'or'};
 let salon=null,V=null,onglet='',vise=null,journal=[],coupe=false,cEnceinte=null,liaison='',tracer=[],decal=[7,7],microMsg='',gomme=false,coupure=0;
-const ecran=n=>{for(const s of['accueil','salon','jeu'])$(s).hidden=s!==n};
+const ecran=n=>{for(const s of['accueil','salon','jeu','fin'])$(s).hidden=s!==n};
 const acte=(role,a)=>Reseau.envoie({t:'act',role,a});
 const tient=r=>!!salon&&salon.roles.includes(r);
 const enceinte=()=>cEnceinte===null?tient('second'):cEnceinte;
@@ -72,12 +72,13 @@ Reseau.ecoute('salon',m=>{const avant=salon;salon=m;
   const vides=[0,1].flatMap(e=>Reseau.ROLES.filter(r=>!m.sieges[e][r]).map(r=>`${NOMS[r].toLowerCase()} ${e+1}`));$('lancer').disabled=!!vides.length;const muets=[0,1].filter(e=>m.sieges[e].capitaine&&!m.sieges[e].capitaine.micro);
   $('manque').textContent=[vides.length?'Postes libres : '+vides.join(', ')+'.':'',muets.length?`Micro à autoriser par le capitaine ${muets.map(e=>e+1).join(' et le capitaine ')} : sinon, l'ennemi n'entend pas ses caps.`:''].filter(Boolean).join(' ');
   for(const d of document.querySelectorAll('.enceinte'))d.checked=enceinte();
-  if(!m.lance){V=null;Son.coupeLongs();Appel.montre(null);vise=null;ecran('salon')}
+  if(!m.lance){V=null;clearTimeout(tFin);Son.coupeLongs();Appel.montre(null);vise=null;ecran('salon')}
   else if(!avant||!avant.lance||avant.roles.join()!==m.roles.join()){if(!avant||!avant.lance){journal=[];tracer=[];gomme=false}if(!m.roles.length)ecran('salon');else{construit();ecran('jeu');montreMsg()}}
   regleSon();majMicro()});
 Reseau.ecoute('etat',e=>{coupe=e==='coupe';montreMsg()});
 Reseau.ecoute('non',m=>dis(m.m));
-Reseau.ecoute('vue',m=>{V=m.v;if(!V.gel)Son.baissePings();if(vise&&!permis(vise))vise=null;maj()});
+Reseau.ecoute('vue',m=>{const avant=V&&V.phase;V=m.v;if(!V.gel)Son.baissePings();if(vise&&!permis(vise))vise=null;maj();
+  if(V.phase!=='fin')clearTimeout(tFin);else if(avant!=='fin'){clearTimeout(tFin);if(avant)tFin=setTimeout(rapport,2600);else rapport()}});
 Reseau.ecoute('fx',m=>{for(const f of m.fx){
   if(f.a==='texte')dis(f.texte,f.r);
   else if(f.a==='salle'){if(f.r||enceinte())Son.enSalle(f.son,f.ret);if(f.son==='silence'&&Reseau.micro)coupeMicro()}
@@ -86,6 +87,14 @@ Reseau.ecoute('voix',s=>{Son.flux(s);liaison='connected';maj()});
 Reseau.ecoute('liaison',e=>{liaison=e;if(e==='closed')Son.coupeFlux();maj()});
 let telephone=false; // pendant l'appel, le ronflement de la salle se tait
 const regleSon=()=>Son.ambiance(!!(salon&&salon.lance&&enceinte()&&!telephone),!!(salon&&salon.lance&&tient('oreille')));
+
+/* ---------- fin de partie : l'explosion d'abord, puis le rapport ---------- */
+let tFin=0;
+const rapport=()=>{if(!V||V.phase!=='fin'||!salon||!salon.lance)return;clearTimeout(tFin);for(const d of document.querySelectorAll('dialog[open]'))d.close();
+  $('rapport').innerHTML=Fin.rapport(V,V.gagnant===-1?'egalite':V.gagnant===salon.eq?'victoire':'defaite',[salon.eq,1-salon.eq].map(e=>Reseau.ROLES.map(r=>[NOMS[r],salon.sieges[e][r]?salon.sieges[e][r].nom:''])));
+  $('rejouer').hidden=!salon.hote;$('attendhote').hidden=salon.hote;ecran('fin');scrollTo(0,0)};
+$('voirfin').onclick=rapport;$('revoir').onclick=()=>{ecran('jeu');maj();scrollTo(0,0)};
+$('rejouer').onclick=()=>demande('Revenir au salon pour une nouvelle partie ? Le rapport se ferme sur tous les téléphones.',()=>Reseau.finit());
 
 /* ---------- dessin commun ---------- */
 const C=32,L=NB*C,px=p=>`${p[0]*C+16} ${p[1]*C+16}`,ligne=l=>l.length?'M'+l.map(px).join('L'):'';
@@ -107,7 +116,7 @@ $('onglets').onclick=e=>{const r=e.target.dataset.r;if(r){onglet=r;maj();montreM
 const pose=(id,t,on)=>{$(id).textContent=t;$(id).classList.toggle('on',!!on)};
 function maj(){
   if(!V||!salon||!salon.lance)return;
-  const arret=V.gel?(V.gel.moi?'STOP. Au capitaine de répondre.':'STOP. On attend la réponse d\'un capitaine.'):'',fin=V.phase==='fin';
+  const arret=V.gel?(V.gel.moi?'STOP. Au capitaine de répondre.':'STOP. On attend la réponse d\'un capitaine.'):'',fin=V.phase==='fin';$('voirfin').hidden=!fin;
   $('coques').innerHTML=`<span aria-label="Votre coque : ${V.coque} sur 4">Nous ${Pupitres.coque(V.coque)}</span><span aria-label="Coque ennemie : ${V.ennemi} sur 4">Eux ${Pupitres.coque(V.ennemi)}</span>`;
   const agir={capitaine:(V.phase==='depart'&&!V.pret)||(V.gel&&V.gel.moi),second:false,mecano:!!V.secu,oreille:false};
   for(const b of $('onglets').children){b.setAttribute('aria-selected',b.dataset.r===onglet);b.classList.toggle('appel',agir[b.dataset.r]&&b.dataset.r!==onglet)}

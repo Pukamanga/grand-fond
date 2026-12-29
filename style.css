@@ -101,3 +101,16 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:6px;font-wei
 .juste{display:flex;align-items:center;gap:8px}.juste #as{margin-left:auto}.lampe.eteinte{background:#8d8b80}
 .crans{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:3px}.crans i{height:16px;border:1.5px solid #1c2426;border-radius:2px;background:#e2d6b8}.crans .mis{background:#3f8a5a}
 .reglage{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:14px;align-items:center}#vbande{background:linear-gradient(#d9cfb6,#c3b797);border:2px solid var(--trait);border-radius:10px;padding:6px}
+
+/* fin de partie */
+#fin{padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:0}#rapport{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.verdict{position:relative;padding:0 0 4px}.verdict h1{font-size:clamp(40px,13vw,64px)}.verdict.victoire h1{color:var(--signal)}.verdict p{font:400 18px/1.35 var(--machine);margin-top:8px;text-wrap:balance}
+.verdict .tampon{left:auto;bottom:auto;right:0;top:-62px;width:128px;margin:0;mix-blend-mode:normal;background:#fbf5e4;border-radius:5px;box-shadow:0 2px 4px #0007;animation:tampon .28s .5s backwards cubic-bezier(.3,0,.6,1.3)}
+.feuille{background:#fbf5e4;color:var(--encre);border-left:10px dotted var(--fond);padding:16px 14px 18px;box-shadow:0 2px 0 var(--trait);display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.resume{margin:0;display:flex;flex-wrap:wrap;gap:6px 28px}.resume dt,.equipages small{font-size:14px;color:#5d5a4b}.resume dd{margin:0;font-size:19px}
+.feuille table{border-collapse:collapse;width:100%;font-size:17px}.feuille thead th{font-size:17px;width:58px}.feuille tbody h3{padding:14px 0 5px;text-align:left}
+.feuille td,.feuille tbody th[scope=row]{border-top:1px solid #1c242626;padding:5px 2px;text-align:center;font-weight:600}.feuille thead td{border:0}.feuille tbody td{font-size:20px;font-variant-numeric:tabular-nums}.feuille .nul{color:#6f6b5a}
+.feuille>h3{margin-top:8px}.degats{list-style:none;margin:0;padding:0}.degats li{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:8px;border-top:1px solid #1c242626;padding:6px 0}.degats time{color:#5d5a4b}.degats b{color:#b3281d;margin-left:10px;white-space:nowrap}
+.equipages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.equipages dl{margin:0;display:grid;gap:6px;align-content:start}.equipages dt{font-size:17px;border-bottom:2px solid var(--encre)}.equipages dd{margin:0;overflow-wrap:anywhere}.equipages small{display:block;line-height:1.1}
+.suite{position:sticky;bottom:0;background:var(--fond);margin-inline:-14px;padding:10px 14px calc(12px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:center}
+@media(prefers-reduced-motion:reduce){.verdict .tampon{animation:none}}

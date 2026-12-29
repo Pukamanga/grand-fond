@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
 <section id="accueil">
@@ -62,6 +62,7 @@
   <header><nav id="onglets" role="tablist"></nav><button id="menu" aria-label="Menu">Menu</button></header>
   <div id="coques"></div>
   <div id="msg" role="status" aria-live="polite"></div>
+  <button id="voirfin" class="fort" hidden>Voir le rapport</button>
   <div id="appel" hidden></div>
   <div id="postes">
     <section id="p-capitaine" class="poste">
@@ -85,6 +86,11 @@
   </div>
 </section>
 
+<section id="fin" hidden>
+  <div id="rapport"></div>
+  <div class="suite"><button id="rejouer" class="fort">Nouvelle partie</button><button id="revoir">Revoir les postes</button><p id="attendhote" class="doux">La personne qui a créé la partie peut en relancer une.</p></div>
+</section>
+
 <dialog id="drep"><h2 id="rt"></h2>
   <div id="r-boum"><p>D'après votre carte, où êtes-vous par rapport à cette case ?</p><label class="sw" id="mminee" hidden><input type="checkbox" id="minee"> J'avais une mine sur cette case : elle est détruite</label><button data-n="2">Dessus<small>2 dégâts</small></button><button data-n="1">Juste à côté, même en diagonale<small>1 dégât</small></button><button data-n="0">Plus loin<small>Aucun dégât</small></button></div>
   <div id="r-drone"><p>Êtes-vous dans ce secteur ?</p><button data-o="1">Oui</button><button data-o="0">Non</button></div>
@@ -100,13 +106,14 @@
 <dialog id="dconf"><p id="cq"></p><button id="coui" class="fort">Oui</button><button id="cnon">Annuler</button></dialog>
 
 <script src="lib/peerjs.min.js"></script>
-<script src="voix.js?v=21"></script>
-<script src="moteur.js?v=21"></script>
-<script src="son.js?v=21"></script>
-<script src="reseau.js?v=21"></script>
-<script src="pupitres.js?v=21"></script>
-<script src="marseillaise.js?v=21"></script>
-<script src="appel.js?v=21"></script>
-<script src="app.js?v=21"></script>
+<script src="voix.js?v=22"></script>
+<script src="moteur.js?v=22"></script>
+<script src="son.js?v=22"></script>
+<script src="reseau.js?v=22"></script>
+<script src="pupitres.js?v=22"></script>
+<script src="marseillaise.js?v=22"></script>
+<script src="appel.js?v=22"></script>
+<script src="fin.js?v=22"></script>
+<script src="app.js?v=22"></script>
 </body>
 </html>
