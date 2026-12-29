@@ -1,13 +1,15 @@
 /* Liaison directe entre téléphones (WebRTC, via PeerJS).
    L'appareil qui crée la partie est l'hôte : il garde l'état complet et n'envoie à chacun que ce que son poste peut voir. */
 const Reseau=(()=>{
-const PREFIXE='grandfond-v2-',ROLES=['capitaine','second','mecano','oreille'];
+const PREFIXE='grandfond-v3-',ROLES=['capitaine','second','mecano','oreille'];
 const lis=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},ecris=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 const hasard=n=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return[...crypto.getRandomValues(new Uint8Array(n))].map(x=>a[x%a.length]).join('')};
 let cle=lis('gf-cle');if(!cle){cle=hasard(16);ecris('gf-cle',cle)}
 /* Serveur de mise en relation local, réservé aux essais. */
 const local=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&new URLSearchParams(location.search).get('broker');
 const options=()=>local?{host:location.hostname,port:+local,path:'/',config:{iceServers:[]}}:{};
+/* Des planches, l'appli ne garde que la disposition : les photos éventuelles ne quittent pas le fichier. */
+const allege=p=>p&&{v:2,meca:{z:p.meca.z.map(({cap,t,c})=>({cap,t,c}))},sec:{z:p.sec.z.map(({s,opt})=>opt?{s,opt:1}:{s})}};
 let peer=null,conn=null,code='',hote=null,nom='',on={},micro=null,dernier=0,arret=false;
 const appels={},emet=(k,...a)=>on[k]&&on[k](...a);
 
@@ -55,7 +57,7 @@ setInterval(()=>{if(!hote)return;for(const j of Object.values(hote.joueurs))if(j
 
 async function cree(n,reprise){nom=n;arret=false;const r=reprise&&lis('gf-hote');code=r?r.code:hasard(4);
   for(let essai=0;;essai++){try{peer=await ouvrePeer(PREFIXE+code);break}catch(e){if(e.type!=='unavailable-id'||essai>12)throw e;if(r)await new Promise(ok=>setTimeout(ok,5000));else code=hasard(4)}}
-  hote={code,six:r?!!r.six:false,g:r&&r.g&&r.g.v===2?r.g:null,joueurs:{},planches:lis('gf-planches')};
+  hote={code,six:r?!!r.six:false,g:r&&r.g&&r.g.v===2?r.g:null,joueurs:{},planches:allege(lis('gf-planches'))};
   for(const j of r?r.joueurs:[])hote.joueurs[j.cle]=Object.assign({la:false},j);
   const moi=hote.joueurs[cle]||(hote.joueurs[cle]={cle,eq:0,roles:[]});Object.assign(moi,{nom,la:true,peer:peer.id});
   peer.on('connection',accueille);emet('etat','ok');publie();if(hote.planches)recoit({t:'planches',p:hote.planches})}
@@ -89,7 +91,7 @@ return{ROLES,cree,rejoint,envoie,ouvreMicro,fermeMicro,muet,voixOk,lis,
   lance(){if(!hote)return;const o={six:hote.six};const p=hote.planches;if(p){o.cases=p.meca.z.map(({cap,t,c})=>({cap,t,c}));o.tailles={};for(const k in Moteur.SYS)o.tailles[k]=p.sec.z.filter(z=>z.s===k&&(!z.opt||hote.six)).length}else o.tailles={scenario:hote.six?6:4};hote.g=Moteur.nouvelle(o);publie()},
   finit(){if(!hote)return;hote.g=null;publie()},
   six(v){if(hote&&!hote.g){hote.six=v;publie()}},
-  planches(p){if(!hote||hote.g)return false;hote.planches=p;ecris('gf-planches',p);for(const j of Object.values(hote.joueurs))envoieA(j,{t:'planches',p});publie();return true},
+  planches(p){if(!hote||hote.g)return false;p=allege(p);hote.planches=p;ecris('gf-planches',p);for(const j of Object.values(hote.joueurs))envoieA(j,{t:'planches',p});publie();return true},
   quitte(){arret=true;if(micro)fermeMicro();if(peer)peer.destroy();peer=conn=hote=salonVu=null;code=''},
   oublie(){try{localStorage.removeItem('gf-hote')}catch(e){}},
   get code(){return code},get hote(){return!!hote},get micro(){return!!micro}}

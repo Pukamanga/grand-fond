@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <title>Grand-Fond</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#2c0609">
+<meta name="theme-color" content="#0e3237">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <section id="accueil">
-  <svg class="mer" viewBox="0 0 400 190" aria-hidden="true"><path d="M0 0H400V190H0Z" fill="#7a141d"/><path d="M0 60Q100 40 200 60T400 60V190H0Z" fill="#5f0f17"/><path d="M0 105Q100 85 200 105T400 105V190H0Z" fill="#4b0c12"/><path d="M60 128C64 104 96 100 140 100H188L196 78H232L238 100C290 100 330 108 336 124C330 142 290 150 230 150H130C92 150 64 146 60 128Z" fill="#26070a"/><path d="M52 108V148" stroke="#26070a" stroke-width="8"/><path d="M214 78V54H226" stroke="#26070a" stroke-width="5" fill="none"/><g fill="#ffd23f"><circle cx="150" cy="124" r="6"/><circle cx="184" cy="124" r="6"/><circle cx="218" cy="124" r="6"/><circle cx="252" cy="124" r="6"/></g></svg>
+  <svg class="mer" viewBox="0 0 400 250" role="img" aria-label="Un agent en smoking, un verre à la main, sur le kiosque d'un sous-marin"><path d="M0 0H400V250H0Z" fill="#e8ad2b"/><circle cx="286" cy="92" r="66" fill="#d63a2b"/><path d="M0 60H70M40 74H130M20 40H60M330 40H400M300 26H350" stroke="#f1e7cf" stroke-width="5" stroke-linecap="round"/><path d="M34 190C38 160 78 152 128 152H326C354 152 374 164 382 184V210H34Z" fill="#1c2426"/><path d="M34 190C38 160 78 152 128 152H326C340 152 352 155 362 161C300 164 120 160 34 190Z" fill="#3a4a4e"/><path d="M12 146H28L42 190H18Z" fill="#1c2426"/><path d="M168 152L178 112H252L258 152Z" fill="#1c2426"/><path d="M168 152L178 112H190L182 152Z" fill="#3a4a4e"/><path d="M240 112V70H256" stroke="#1c2426" stroke-width="7" fill="none"/><path d="M184 112V62" stroke="#1c2426" stroke-width="3"/><path d="M182 62H171V80H182Z" fill="#d63a2b"/><path d="M171 62H160V80H171Z" fill="#f1e7cf"/><path d="M160 62H149V80H160Z" fill="#1d5c80"/><path d="M196 114V84C196 74 204 70 212 70C221 70 228 74 228 84V114Z" fill="#0e1516"/><path d="M206 70L212 88L218 70Z" fill="#fbf5e4"/><path d="M207 73L212 76L217 73V79L212 76L207 79Z" fill="#d63a2b"/><path d="M203 55C203 46 221 46 221 55V61C221 68 216 71 212 71C208 71 203 68 203 61Z" fill="#eec39a"/><path d="M202 57C200 42 208 41 213 42C221 41 224 47 222 57C220 52 217 50 211 51C206 51 203 53 202 57Z" fill="#1c2426"/><path d="M198 84C190 92 188 98 196 102" stroke="#0e1516" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M226 82L236 92L242 80" stroke="#0e1516" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M236 66H250L243 74V81M239 81H247" stroke="#fbf5e4" stroke-width="2.500" fill="none"/><g fill="#e8ad2b"><circle cx="110" cy="180" r="7"/><circle cx="146" cy="180" r="7"/><circle cx="182" cy="180" r="7"/><circle cx="218" cy="180" r="7"/></g><path d="M0 200Q50 184 100 200T200 200T300 200T400 200V250H0Z" fill="#226068"/><path d="M0 222Q50 208 100 222T200 222T300 222T400 222V250H0Z" fill="#17494f"/></svg>
   <h1>Grand-Fond</h1>
-  <p class="doux">Deux équipes, deux salles, et une oreille qui écoute l'autre sous-marin. À jouer avec la carte de votre boîte posée sur la table.</p>
+  <p class="doux">Le Service a deux sous-marins et un léger malentendu. Deux équipes, deux salles, à jouer avec la carte de votre boîte posée sur la table.</p>
   <label>Votre nom<input id="nom" maxlength="16" autocomplete="nickname"></label>
   <label id="lcode">Code de la partie<input id="code" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Si on vous en a donné un"></label>
   <button id="rejoindre" class="fort">Rejoindre</button>
@@ -34,7 +34,7 @@
   </div>
   <div id="phote" hidden>
     <label class="sw"><input type="checkbox" id="six"> Jauge scénario à 6 cases</label>
-    <label>Vos planches, si vous avez le fichier<input type="file" id="fplanches" accept=".json,application/json"></label>
+    <label>Disposition de votre boîte (fichier mes-planches)<input type="file" id="fplanches" accept=".json,application/json"></label>
     <p class="doux" id="aplanches"></p>
     <button id="lancer" class="fort">Plonger</button><p id="manque" class="doux"></p>
   </div>
@@ -53,8 +53,8 @@
       <button id="microjeu"></button>
       <div class="sys" id="sys"></div>
     </section>
-    <section id="p-second" class="poste"><p class="ordre" id="osec"></p><div class="jauges" id="jauges"></div><div class="photo" id="fsec" hidden></div><div class="outils"><button class="gomme">Gomme</button><button class="vue" id="vuesec" hidden></button></div></section>
-    <section id="p-mecano" class="poste"><p class="ordre" id="omec"></p><button id="secu" class="fort" hidden></button><div id="pmec"></div><div class="photo" id="fmec" hidden></div><div class="traits" id="panneaux" hidden></div><div class="outils"><button class="gomme">Gomme</button><button class="vue" id="vuemec" hidden></button></div><ul class="etat" id="etat"></ul></section>
+    <section id="p-second" class="poste"><div class="consigne"><p class="ordre" id="osec"></p><button class="gomme">Gomme</button></div><div class="pupitre" id="jauges"></div><p class="note" id="n-second"></p></section>
+    <section id="p-mecano" class="poste"><div class="consigne"><p class="ordre" id="omec"></p><button class="gomme">Gomme</button></div><div class="pupitre" id="pmec"></div><div class="pupitre" id="plongee" hidden></div><p class="note" id="n-mecano"></p></section>
     <section id="p-oreille" class="poste">
       <p class="ordre" id="oore"></p>
       <div class="carte" id="calque"></div>
@@ -81,10 +81,11 @@
 <dialog id="dconf"><p id="cq"></p><button id="coui" class="fort">Oui</button><button id="cnon">Annuler</button></dialog>
 
 <script src="lib/peerjs.min.js"></script>
-<script src="voix.js?v=2"></script>
-<script src="moteur.js?v=2"></script>
-<script src="son.js?v=2"></script>
-<script src="reseau.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<script src="voix.js?v=3"></script>
+<script src="moteur.js?v=3"></script>
+<script src="son.js?v=3"></script>
+<script src="reseau.js?v=3"></script>
+<script src="pupitres.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

@@ -5,7 +5,7 @@ const DIR={N:[0,-1,'nord'],E:[1,0,'est'],S:[0,1,'sud'],O:[-1,0,'ouest']};
 const SYS={mine:{nom:'Mine',type:'arme',qui:'capitaine'},torpille:{nom:'Torpille',type:'arme',qui:'capitaine'},drone:{nom:'Drone',type:'detec',qui:'second'},sonar:{nom:'Sonar',type:'detec',qui:'second'},silence:{nom:'Silence',type:'spec',qui:'capitaine'},scenario:{nom:'Scénario',type:'spec',qui:'capitaine'}};
 const TYPES={arme:'Mine et torpille',detec:'Drone et sonar',spec:'Silence et scénario',rad:'Radiation'};
 /* Disposition d'exemple, inventée. La vraie vient du fichier de planches chargé par les joueurs. */
-const EXEMPLE=[['N','arme','A'],['N','spec','A'],['N','detec','B'],['N','rad',''],['N','detec',''],['N','arme',''],['E','arme','B'],['E','spec','B'],['E','detec','C'],['E','rad',''],['E','spec',''],['E','rad',''],['S','arme','C'],['S','spec','C'],['S','detec','A'],['S','rad',''],['S','arme',''],['S','detec',''],['O','detec','A'],['O','arme','B'],['O','spec','C'],['O','rad',''],['O','spec',''],['O','rad','']].map(([cap,t,c])=>({cap,t,c}));
+const EXEMPLE=[['N','arme','A'],['N','spec','A'],['N','detec',''],['N','rad',''],['N','detec',''],['N','arme',''],['E','arme','B'],['E','spec','B'],['E','detec',''],['E','rad',''],['E','spec',''],['E','rad',''],['S','detec','B'],['S','spec','B'],['S','arme','C'],['S','rad',''],['S','detec','C'],['S','arme',''],['O','detec','A'],['O','arme','A'],['O','spec','C'],['O','rad',''],['O','detec','C'],['O','rad','']].map(([cap,t,c])=>({cap,t,c}));
 const TAILLES={mine:3,torpille:3,drone:4,sonar:3,silence:6,scenario:4};
 
 const nom=p=>LET[p[0]]+(p[1]+1);
