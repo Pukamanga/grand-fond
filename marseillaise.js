@@ -74,9 +74,7 @@ function juge(niveau){
 
 /* ---------- texte original ---------- */
 const DISCOURS=[
-['Allô ? Ici le Général.','On me dit que vous avez fait surface. J\'espère que vous aviez une raison.','Chantez-moi La Marseillaise. Et juste, de préférence.'],
-['Équipage ! C\'est le Général.','Un sous-marin qui flotte, c\'est un aveu. Êtes-vous seulement français ? J\'en doute.','Prouvez-le. La Marseillaise ! Maintenant !'],
-['Allô, le sous-marin ? C\'est le Général. Baissez la radio.','Je m\'ennuie. Comme tous les grands hommes.','Chantez-moi La Marseillaise. Et mieux que la dernière fois.']];
+['Équipage ! C\'est le Général.','Un sous-marin qui flotte, c\'est un aveu. Êtes-vous seulement français ? J\'en doute.','Prouvez-le. La Marseillaise ! Maintenant, et j\'en aurai des convictions inébranlables !']];
 const REMARQUES={
  juste:['Continuez. Je sens le pays se redresser.','Voilà. On croirait presque un équipage.','C\'est cela. Le standard s\'est levé.'],
  faux:['Ce n\'est pas l\'hymne. C\'est une avarie.','Quel pays est-ce là ? Pas le mien.','Le ton, équipage. Le ton.'],

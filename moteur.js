@@ -2,7 +2,7 @@
 (function(racine){
 const NB=15,LET='ABCDEFGHIJKLMNO',COQUE=4;
 /* Part des surfaces où le Général appelle au lieu du tracé, et secondes de chant juste à cumuler. */
-const APPEL=.2,CHANT=15,DISCOURS=3;
+const APPEL=.2,CHANT=15,DISCOURS=1;
 /* Largeur de la bande à suivre au doigt en surface, trait compris (il en occupe 9). */
 const BANDE=28;
 const DIR={N:[0,-1,'nord'],E:[1,0,'est'],S:[0,1,'sud'],O:[-1,0,'ouest']};
