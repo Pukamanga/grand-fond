@@ -48,16 +48,17 @@ function joue(g,e,role,act){
   const dit=(q,texte)=>fx.push({e:q,a:'texte',texte});
   const mecano=(son,texte,ret)=>{if(son)fx.push({e,a:'salle',son,ret,r:'mecano'});if(texte)fx.push({e,a:'texte',texte,r:'mecano'})};
   const vide=()=>{t.barre=[];t.dose=[]};
-  const degat=(q,n)=>{if(!n)return;const v=g.eq[q];v.coque=Math.max(0,v.coque-n);fx.push({e:q,a:'salle',son:'alarme',ret:.8});fx.push({e:1-q,a:'oreille',son:'craque',ret:.8})};
+  const degat=(q,n)=>{if(!n)return;const v=g.eq[q];v.coque=Math.max(0,v.coque-n);fx.push({e:1-q,a:'oreille',son:'craque',ret:.8})};
   const bilan=()=>{const m=[0,1].filter(q=>!g.eq[q].coque);if(m.length){g.phase='fin';g.gel=null;g.gagnant=m.length===2?-1:1-m[0]}};
   /* Le second et le mécano ont tous deux joué : le sous-marin avance. */
   const avance=q=>{t.suit[q]=true;if(t.suit.s&&t.suit.m){t.suit={s:false,m:false};if(t.bloque)t.bloque--;salle('helice',.9);oreille('helice',{ret:.9})}};
   /* « Y'a pot ! » : bonne nouvelle pour l'équipe q, une fois les autres bruits passés. Jamais quand la partie est finie. */
   const pot=(q,ret,r)=>{if(g.phase==='jeu')fx.push(Object.assign({e:q,a:'salle',son:'pot',ret},r&&{r}))};
-  /* « Y'a pas pot ! » : mauvaise nouvelle, défaite comprise. */
-  const pasPot=(q,ret)=>{if(g.gagnant!==q)fx.push({e:q,a:'salle',son:'paspot',ret})};
+  /* « Y'a pas pot ! » : mauvaise nouvelle, défaite comprise. Il dure 3,1 s ; après un dégât, l'alarme générale le suit.
+     Le Général au téléphone écoute le chant : dans ce cas, l'alarme est la courte. */
+  const pasPot=(q,ret,touche)=>{if(g.gagnant===q)return;fx.push({e:q,a:'salle',son:'paspot',ret});if(touche)fx.push({e:q,a:'salle',son:g.eq[q].appel?'alarme':'alerte',ret:ret+3.2})};
   const plonge=quoi=>{vide();salle('ballast',.8);oreille('ballast',{ret:.8});dit(e,quoi+', pannes effacées. Plongée !');dit(a,'L\'ennemi replonge.');pot(e,3.4)};
-  const avarie=fini=>{vide();salle('boum');degat(e,1);dit(e,'Avarie aux machines : 1 dégât.');mecano('',(fini==='radiation'?'Toutes les radiations sont barrées':'Un panneau est entièrement barré')+' : 1 dégât. La planche est effacée.');dit(a,'L\'ennemi subit 1 dégât.');bilan();pot(a,.3);pasPot(e,2.3)};
+  const avarie=fini=>{vide();salle('boum');degat(e,1);dit(e,'Avarie aux machines : 1 dégât.');mecano('',(fini==='radiation'?'Toutes les radiations sont barrées':'Un panneau est entièrement barré')+' : 1 dégât. La planche est effacée.');dit(a,'L\'ennemi subit 1 dégât.');bilan();pot(a,.3);pasPot(e,2.3,true)};
   if(g.phase==='fin')return non('La partie est finie.');
 
   if(g.phase==='depart'){
@@ -132,7 +133,7 @@ function joue(g,e,role,act){
     for(const q of[0,1]){degat(q,rep[q]);dit(q,`${quoi} en ${nom(p)}. ${rep[q]?`Vous prenez ${rep[q]} dégât${rep[q]>1?'s':''}.`:'Vous n\'avez rien.'} ${rep[1-q]?`L'ennemi en prend ${rep[1-q]}.`:'L\'ennemi n\'a rien.'}`)}
     for(const q of[0,1])if(mine[q]){g.eq[q].mines--;fx.push({e:q,a:'texte',texte:`Votre mine en ${nom(p)} est détruite. Rayez-la de votre carte.`,r:'capitaine'})}
     bilan();
-    for(const q of[0,1])if(rep[q]||(par===q&&!rep[1-q]))pasPot(q,2.3);else if(rep[1-q]||par===1-q)pot(q,2); // touché, ou tir perdu ; sinon l'ennemi est touché ou nous a ratés
+    for(const q of[0,1])if(rep[q]||(par===q&&!rep[1-q]))pasPot(q,2.3,!!rep[q]);else if(rep[1-q]||par===1-q)pot(q,2); // touché, ou tir perdu ; sinon l'ennemi est touché ou nous a ratés
     break}
   case'drone':{
     if(role!=='capitaine'||!g.gel||g.gel.t!=='drone'||!attendu(g,e))return non('Aucun drone en attente.');

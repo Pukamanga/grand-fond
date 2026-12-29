@@ -67,12 +67,12 @@ Reseau.ecoute('salon',m=>{const avant=salon;salon=m;
   const vides=[0,1].flatMap(e=>Reseau.ROLES.filter(r=>!m.sieges[e][r]).map(r=>`${NOMS[r].toLowerCase()} ${e+1}`));$('lancer').disabled=!!vides.length;const muets=[0,1].filter(e=>m.sieges[e].capitaine&&!m.sieges[e].capitaine.micro);
   $('manque').textContent=[vides.length?'Postes libres : '+vides.join(', ')+'.':'',muets.length?`Micro à autoriser par le capitaine ${muets.map(e=>e+1).join(' et le capitaine ')} : sinon, l'ennemi n'entend pas ses caps.`:''].filter(Boolean).join(' ');
   for(const d of document.querySelectorAll('.enceinte'))d.checked=enceinte();
-  if(!m.lance){V=null;Appel.montre(null);vise=null;ecran('salon')}
+  if(!m.lance){V=null;Son.coupeLongs();Appel.montre(null);vise=null;ecran('salon')}
   else if(!avant||!avant.lance||avant.roles.join()!==m.roles.join()){if(!avant||!avant.lance){journal=[];tracer=[];gomme=false}if(!m.roles.length)ecran('salon');else{construit();ecran('jeu');montreMsg()}}
   regleSon();majMicro()});
 Reseau.ecoute('etat',e=>{coupe=e==='coupe';montreMsg()});
 Reseau.ecoute('non',m=>dis(m.m));
-Reseau.ecoute('vue',m=>{V=m.v;if(vise&&!permis(vise))vise=null;maj()});
+Reseau.ecoute('vue',m=>{V=m.v;if(!V.gel)Son.baissePings();if(vise&&!permis(vise))vise=null;maj()});
 Reseau.ecoute('fx',m=>{for(const f of m.fx){
   if(f.a==='texte')dis(f.texte,f.r);
   else if(f.a==='salle'){if(f.r||enceinte())Son.enSalle(f.son,f.ret);if(f.son==='silence'&&Reseau.micro)coupeMicro()}
@@ -107,7 +107,7 @@ function maj(){
   const agir={capitaine:(V.phase==='depart'&&!V.pret)||(V.gel&&V.gel.moi),second:false,mecano:!!V.secu,oreille:false};
   for(const b of $('onglets').children){b.setAttribute('aria-selected',b.dataset.r===onglet);b.classList.toggle('appel',agir[b.dataset.r]&&b.dataset.r!==onglet)}
   for(const r of Reseau.ROLES)$('p-'+r).hidden=r!==onglet;
-  const ligne=!fin&&V.appel||null;Appel.montre(ligne,tient('mecano'),!!V.gel,V.exige);$('appel').hidden=!ligne||onglet==='oreille';if(telephone!==!!ligne){telephone=!!ligne;regleSon()}
+  const ligne=!fin&&V.appel||null;Appel.montre(ligne,tient('mecano'),!!V.gel,V.exige);$('appel').hidden=!ligne||onglet==='oreille';if(telephone!==!!ligne){telephone=!!ligne;if(telephone)Son.coupeLongs();regleSon()}
   const verdict=fin?(V.gagnant===-1?'Les deux sous-marins coulent ensemble. Le Service classe l\'affaire.':V.gagnant===salon.eq?'Victoire ! L\'ennemi est au fond. Officiellement, vous n\'y étiez pas.':'Défaite. Votre sous-marin est perdu. Le Service nie vous connaître.'):'';
   if(tient('capitaine'))majCap(arret,verdict);if(tient('second'))majSec(arret,verdict);if(tient('mecano'))majMec(arret,verdict);if(tient('oreille'))majOre(arret,verdict);
   if(V.gel&&V.gel.moi&&tient('capitaine')){if(!$('drep').open)prepareReponse()}else if($('drep').open)$('drep').close();

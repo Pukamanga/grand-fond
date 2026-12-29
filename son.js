@@ -30,10 +30,21 @@ const ton=(o,f,t,d,g,type='sine',f2)=>{const s=ac.createOscillator(),e=ac.create
 const souf=(o,t,d,g,type,f,q=1,f2,att=.02)=>{const s=ac.createBufferSource(),b=ac.createBiquadFilter(),e=ac.createGain();s.buffer=bruit;s.loop=true;b.type=type;b.Q.value=q;b.frequency.setValueAtTime(f,t);if(f2)b.frequency.exponentialRampToValueAtTime(f2,t+d);e.gain.setValueAtTime(.0001,t);e.gain.exponentialRampToValueAtTime(g,t+att);e.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(b);b.connect(e);e.connect(o);s.start(t,Math.random()*2);s.stop(t+d+.05)};
 const parle=(o,k,t)=>{if(!voix[k])return;const s=ac.createBufferSource();s.buffer=voix[k];s.connect(o);s.start(t)};
 /* Sons enregistrés du dossier voix, avec un bruit synthétisé en secours s'ils ne sont pas chargés. */
-const FICHIERS=['sonar','pot','paspot','inepties'];
+const FICHIERS=['sonar','pot','paspot','inepties','alerte'];
 const extrait=(n,g,sinon)=>(o,t)=>{const b=repliques[n];if(!b||b==='attend'){charge(n);if(sinon)S[sinon](o,t);return}const s=ac.createBufferSource(),e=ac.createGain();e.gain.value=g;s.buffer=b;s.connect(e);e.connect(o);s.start(t)};
+/* Sons longs : un seul de chaque par sortie, qu'on peut baisser ou couper en route. */
+const longs=new Map(),PINGS=10,PAS=3.5;
+const coupeLong=k=>{const l=longs.get(k);if(!l)return;longs.delete(k);l.e.gain.cancelScheduledValues(0);l.e.gain.setTargetAtTime(0,ac.currentTime,.05);setTimeout(()=>{l.s.forEach(s=>{try{s.stop()}catch(x){}});l.e.disconnect()},400)};
+const coupeLongs=()=>{for(const k of[...longs.keys()])coupeLong(k)};
+const cle=(n,o)=>n+(o===salle?'-salle':'-oreille');
+const long=(n,g,fois,sinon)=>(o,t)=>{const k=cle(n,o),b=repliques[n],pret=b&&b!=='attend';coupeLong(k);
+  if(!pret){charge(n);for(let i=0;i<fois;i++)S[sinon](o,t+i*PAS);return}
+  const e=ac.createGain(),l=[];e.gain.value=g;e.connect(o);for(let i=0;i<fois;i++){const s=ac.createBufferSource();s.buffer=b;s.connect(e);s.start(t+i*PAS);l.push(s)}
+  const x={e,s:l,g};longs.set(k,x);l[fois-1].onended=()=>{if(longs.get(k)===x){longs.delete(k);e.disconnect()}}};
+/* La réponse au sonar est arrivée : les pings restants passent au second plan. */
+const baissePings=()=>{for(const[k,l]of longs)if(k.startsWith('sonar')&&!l.bas){l.bas=true;l.e.gain.setTargetAtTime(l.g*.25,ac.currentTime,.15)}};
 const S={
-  sonar:extrait('sonar',.8,'ping'),pot:extrait('pot',1,'pret'),paspot:extrait('paspot',1,'rate'),inepties:extrait('inepties',1),
+  sonar:long('sonar',.8,PINGS,'ping'),alerte:long('alerte',.8,1,'alarme'),pot:extrait('pot',1,'pret'),paspot:(o,t)=>{coupeLong(cle('alerte',o));extrait('paspot',1,'rate')(o,t)},inepties:extrait('inepties',1),
   bip:(o,t)=>{ton(o,1650,t,.09,.12);ton(o,2200,t+.08,.1,.1)},
   oks:(o,t,v)=>{S.bip(o,t);parle(v,'oks',t+.2)},okm:(o,t,v)=>{S.bip(o,t);parle(v,'okm',t+.2)},
   sonnerie:(o,t)=>{[0,.16].forEach(x=>{ton(o,1240,t+x,.9,.16);ton(o,2790,t+x,.5,.06);ton(o,3890,t+x,.25,.03)})},
@@ -104,5 +115,5 @@ function emission(brut){
   return{flux:dest.stream,muet(v){coupee=v},retient(v){retenue=v;if(v)g.gain.setTargetAtTime(0,ac.currentTime,.012)},coupe(){clearInterval(b);try{src.disconnect();g.disconnect()}catch(e){}}}}
 function coupeFlux(){if(!fluxActif)return;clearInterval(guet);guet=null;if(fluxActif.fin)fluxActif.fin.disconnect();if(surParole)surParole(false);try{fluxActif.src.disconnect()}catch(e){}fluxActif.el.pause();fluxActif.el.srcObject=null;fluxActif=null}
 function voixBrute(on){brute=on;branche()}
-return{emission,avecCasque,charge,replique,set surParole(f){surParole=f},air,murmure,battue,coupeFil,ligne,ouvre,session,balance,ambiance,enSalle,enOreille,secours,flux,coupeFlux,voixBrute,get contexte(){return ac},noms:Object.keys(S)}
+return{coupeLongs,baissePings,emission,avecCasque,charge,replique,set surParole(f){surParole=f},air,murmure,battue,coupeFil,ligne,ouvre,session,balance,ambiance,enSalle,enOreille,secours,flux,coupeFlux,voixBrute,get contexte(){return ac},noms:Object.keys(S)}
 })();
