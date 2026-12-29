@@ -28,11 +28,12 @@ const cadran=(k,n)=>`<svg class="cadran" viewBox="0 0 100 100" aria-hidden="true
 const L=340,H=400,PAS=52,PAN={N:[86,0],O:[0,136],E:[172,136],S:[86,272]};
 const PLACES={};for(const d in PAN)PLACES[d]=[0,1,2,3,4,5].map(i=>[PAN[d][0]+32+PAS*(i%3),PAN[d][1]+(d==='S'?28:49)+PAS*Math.floor(i/3)]);
 const TOUTES=Object.values(PLACES).flat();
-const surSeg=(a,b,p)=>{const x0=Math.min(a[0],b[0])-18,x1=Math.max(a[0],b[0])+18,y0=Math.min(a[1],b[1])-18,y1=Math.max(a[1],b[1])+18;return p[0]>x0&&p[0]<x1&&p[1]>y0&&p[1]<y1};
-/* Coût d'un tuyau : sa longueur, plus une forte pénalité s'il passe sous un bouton étranger au circuit. */
-const memo={};
-const tuyau=(a,b,siens)=>{const cle=a+'|'+b;const voies=memo[cle]||(memo[cle]=(a[0]===b[0]||a[1]===b[1]?[[a,b]]:[[a,[b[0],a[1]],b],[a,[a[0],b[1]],b]]).map(v=>{const l=v.slice(1).reduce((t,p,i)=>t+Math.abs(p[0]-v[i][0])+Math.abs(p[1]-v[i][1]),0);return{v,l:l+(v.length>2?12:0),sous:TOUTES.filter(p=>p!==a&&p!==b&&v.slice(1).some((q,i)=>surSeg(v[i],q,p)))}}));
-  let m=null;for(const o of voies){const c=o.l+130*o.sous.filter(p=>!siens.includes(p)).length;if(!m||c<m.c)m={c,v:o.v}}return m};
+/* Un conduit entre deux boutons : droit s'ils sont alignés, sinon en S souple. Son coût est sa longueur, avec une forte pénalité s'il frôle un bouton étranger au circuit. */
+const memo={},courbe=(a,p,q,b,t)=>[0,1].map(i=>(1-t)**3*a[i]+3*(1-t)**2*t*p[i]+3*(1-t)*t*t*q[i]+t**3*b[i]);
+const voies=(a,b)=>{const cle=a+'|'+b;if(memo[cle])return memo[cle];const dx=b[0]-a[0],dy=b[1]-a[1],k=.58;
+  return memo[cle]=(!dx||!dy?[[a,b]]:[[[a[0],a[1]+dy*k],[b[0],b[1]-dy*k]],[[a[0]+dx*k,a[1]],[b[0]-dx*k,b[1]]]]).map(([p,q])=>{const pts=Array.from({length:25},(_,i)=>courbe(a,p,q,b,i/24)),l=pts.slice(1).reduce((t,z,i)=>t+Math.hypot(z[0]-pts[i][0],z[1]-pts[i][1]),0);
+    return{a,p,q,b,l,court:l<60,sous:TOUTES.filter(z=>z!==a&&z!==b&&pts.some(u=>Math.hypot(u[0]-z[0],u[1]-z[1])<31))}})};
+const tuyau=(a,b,siens)=>{let m=null;for(const v of voies(a,b)){const c=v.l+130*v.sous.filter(p=>!siens.includes(p)).length;if(!m||c<m.c)m={c,v}}return m};
 const ordres=n=>n<2?[[...Array(n).keys()]]:ordres(n-1).flatMap(o=>Array.from({length:n},(_,i)=>[...o.slice(0,i),n-1,...o.slice(i)])).filter(o=>n<4||o[0]<o[n-1]);
 const relie=pts=>{let m={c:Infinity};for(const o of ordres(pts.length)){let c=0;const v=[];for(let i=1;i<o.length&&c<m.c;i++){const t=tuyau(pts[o[i-1]],pts[o[i]],pts);c+=t.c;v.push(t.v)}if(c<m.c)m={c,v}}return m};
 /* Range les symboles de chaque panneau pour que les tuyaux soient courts. Le même calcul donne le même pupitre sur tous les téléphones. */
@@ -43,11 +44,16 @@ function range(cases){
   let best=cout();for(let tour=0;tour<6;tour++){let mieux=false;for(const d of ds)for(let i=0;i<idx[d].length;i++)for(let j=i+1;j<idx[d].length;j++){const a=idx[d][i],b=idx[d][j];if(cases[a].c===cases[b].c)continue;[pos[a],pos[b]]=[pos[b],pos[a]];const c=cout();if(c<best-.1){best=c;mieux=true}else[pos[a],pos[b]]=[pos[b],pos[a]]}if(!mieux)break}
   return{pos,circuits,tuyaux:Object.fromEntries(circuits.map(c=>[c,relie(cases.map((z,i)=>z.c===c?pos[i]:null).filter(Boolean)).v]))}}
 const NOM={N:'Nord',O:'Ouest',E:'Est',S:'Sud'},TITRE={arme:'Armes',detec:'Détection',spec:'Spécial'};
+/* Un circuit est une seule pièce émaillée : les socles des boutons et les conduits sont fondus ensemble, puis le relief est posé dessus. */
+const conduit=(c,v,socles,d)=>{const l=v.filter(x=>x.court).map(d).join(''),f=v.filter(x=>!x.court).map(d).join('');
+  const couche=(q,r,g,p)=>`<g class="${q}">${socles.map(z=>`<circle cx="${z[0]}" cy="${z[1]}" r="${r}"/>`).join('')}<path d="${l}" stroke-width="${g}"/><path d="${f}" stroke-width="${p}"/></g>`;
+  const manchons=v.filter(x=>!x.court).map(x=>{const m=courbe(x.a,x.p,x.q,x.b,.5),u=courbe(x.a,x.p,x.q,x.b,.52),a=Math.atan2(u[1]-m[1],u[0]-m[0])*180/Math.PI;return`<g transform="translate(${m[0].toFixed(1)} ${m[1].toFixed(1)}) rotate(${a.toFixed(1)})"><rect x="-6" y="-9.500" width="12" height="19" rx="3" fill="#c69a4c" stroke="#1c2426" stroke-width="2"/><path d="M-2 -7V7M2 -7V7" stroke="#7d5a21" stroke-width="1.500"/><path d="M-4 -5.500H4" stroke="#fff3cf" stroke-width="2" stroke-linecap="round"/></g>`}).join('');
+  return`<g class="circuit t${c}" data-c="${c}">${couche('ombre',28,34,15)}${couche('contour',28,34,15)}${couche('email',26,30,11)}<path class="reflet" d="${f}"/>${socles.map(z=>`<path class="reflet" d="M${z[0]-18} ${z[1]-16.5}A24.500 24.500 0 0 1 ${z[0]+7} ${z[1]-23.5}"/>`).join('')}<path class="flux" d="${l+f}"/>${manchons}</g>`};
 function mecano(cases){
-  const r=range(cases),pc=(v,t)=>(v/t*100).toFixed(3)+'%',d=v=>'M'+v.map(p=>p.join(' ')).join('L');
+  const r=range(cases),pc=(v,t)=>(v/t*100).toFixed(3)+'%',d=v=>`M${v.a}C${v.p} ${v.q} ${v.b}`;
   return`<div class="tableau"><div class="coin hg" data-y="arme"></div><div class="coin hd" data-y="detec"></div><div class="coin bg" data-y="spec"></div><div class="coin bd" data-y="rad"></div>`
    +Object.keys(PAN).map(k=>`<div class="panneau" data-d="${k}" style="left:${pc(PAN[k][0],L)};top:${pc(PAN[k][1],H)};width:${pc(168,L)};height:${pc(128,H)}"></div>`).join('')
-   +`<svg class="tuyaux" viewBox="0 0 ${L} ${H}" aria-hidden="true">${r.circuits.map(c=>`<g class="t${c}">${['dessous','dessus','reflet'].map(q=>`<path class="${q}" d="${r.tuyaux[c].map(d).join('')}"/>`).join('')}</g>`).join('')}</svg>`
+   +`<svg class="tuyaux" viewBox="0 0 ${L} ${H}" aria-hidden="true">${r.circuits.map(c=>conduit(c,r.tuyaux[c],cases.map((z,i)=>z.c===c?r.pos[i]:null).filter(Boolean),d)).join('')}</svg>`
    +Object.keys(PAN).map(k=>`<b class="nom" data-d="${k}" style="left:${pc(PAN[k][0]+(k==='O'?32:k==='E'?136:84),L)};top:${pc(PAN[k][1]+(k==='S'?116:12),H)}">${NOM[k]}</b>`).join('')
    +cases.map((z,i)=>`<button data-i="${i}" class="bouton ${z.t}${z.c?' c'+z.c:''}" style="left:${pc(r.pos[i][0],L)};top:${pc(r.pos[i][1],H)}">${picto(z.t)}</button>`).join('')+'</div>'}
 /* Instruments des coins : trois voyants et un compteur à aiguille. */
@@ -65,11 +71,15 @@ const ch=l=>'M'+l.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join('L');
 const surface=n=>{const s=SECTIONS[n],cx=s.i.reduce((t,p)=>t+p[0],0)/s.i.length,m=n===1?[170,148]:[n===3?196:170,110];
   return`<div class="etapes">${SECTIONS.map((q,i)=>`<i class="${i<n?'fait':i===n?'ici':''}">${i+1}</i>`).join('')}</div><h3>${s.nom}</h3><svg id="trace" class="trace" viewBox="0 0 340 220" role="img" aria-label="Section ${n+1} : ${s.nom}"><path class="cloison" d="${ch(s.i)}Z"/><svg x="${m[0]-32}" y="${m[1]-32}" width="64" height="64" viewBox="0 0 64 64">${I[s.ico]}</svg><path class="bande" fill-rule="evenodd" d="${ch(s.o)}Z${ch(s.i)}Z"/><path class="doigt" id="doigt" d=""/></svg>`};
 
+/* Vieux tampon administratif : l'encre manque par endroits. */
+const tampon=n=>{let g=11+n*7;const al=m=>(g=g*48271%2147483647)%m;const usure=Array.from({length:90},()=>`<circle cx="${al(1300)/10}" cy="${al(440)/10}" r="${(3+al(11))/10}"/>`).join('')+Array.from({length:7},()=>{const x=al(120),y=al(44);return`<path d="M${x} ${y}l${6+al(16)} ${al(7)-3}" stroke="#000" stroke-width="${(5+al(8))/10}"/>`}).join('');
+  return`<svg class="tampon" viewBox="0 0 130 44" aria-hidden="true"><defs><mask id="usure${n}"><rect width="130" height="44" fill="#fff"/><g fill="#000">${usure}</g><path d="M92 -4C100 12 108 30 134 34V-4Z" fill="#000" fill-opacity=".38"/></mask></defs><g mask="url(#usure${n})" fill="none" stroke="#43308f"><rect x="3" y="3" width="124" height="38" rx="4" stroke-width="3.500"/><rect x="8" y="8" width="114" height="28" rx="2" stroke-width="1.300"/><text x="65" y="30.500" text-anchor="middle" font-family="Machine,Courier New,monospace" font-size="21" textLength="102" lengthAdjust="spacingAndGlyphs" fill="#43308f" stroke-width=".7">TAMPONNÉ</text></g></svg>`};
+
 /* Petit sous-marin à quatre hublots, pour l'état de la coque. */
 const coque=n=>`<svg class="sm" viewBox="0 0 92 30" aria-hidden="true"><path d="M8 19C9 12 18 11 28 11H38L41 3H54L56 11C74 11 87 14 89 20C86 26 74 28 58 28H26C16 28 9 26 8 19ZM2 11H7V28H2Z"/>${[0,1,2,3].map(i=>`<circle cx="${24+i*15}" cy="19.500" r="4.600" class="${i<n?'vif':'mort'}"/>`).join('')}</svg>`;
 
 const NOTES={
   second:['Note 14 : le second ne tapote pas les cadrans. Ils sont susceptibles.','Note 22 : la torpille de type baguette se tire du jour. Rassise, elle rebondit.','Note 31 : le pigeon du drone a droit à deux pauses. Il est syndiqué.','Note 40 : pour écouter, tendre l\'oreille. Pour bien écouter, se taire.','Note 58 : le port des charentaises est obligatoire en mode silence.','Note 63 : ce dossier est secret. Merci de ne pas y poser votre café.'],
   mecano:['Note 7 : toute fuite sera signalée en trois exemplaires, dont un sec.','Note 19 : le réacteur se répare à la clé de douze. Rendez la clé de treize.','Note 26 : un bouton barré n\'est pas décoratif.','Note 35 : il est interdit de réchauffer son plat sur le réacteur. On sait qui c\'est.','Note 44 : en cas de panne, dire « c\'est normal » avec assurance.','Note 51 : le Service nie l\'existence de ce sous-marin, et de cette note.']};
-return{ico,picto,cadran,mecano,voyant,compteur,surface,coque,SECTIONS,NOTES,range}
+return{tampon,ico,picto,cadran,mecano,voyant,compteur,surface,coque,SECTIONS,NOTES,range}
 })();

@@ -110,7 +110,7 @@ function majCap(arret,verdict){
 function majSec(arret,verdict){
   const jeu=V.phase==='jeu';pose('osec',verdict||arret||(jeu?(gomme?'Touchez la jauge à corriger.':'Un cap annoncé, une jauge.'):'On attend le départ.'),gomme);
   const cle=JSON.stringify(V.tailles);if(!$('jauges').children.length||$('jauges').dataset.t!==cle){$('jauges').dataset.t=cle;
-    $('jauges').innerHTML=['arme','detec','spec'].map(t=>`<div class="rang ${t}" data-y="${t}">${Object.keys(SYS).filter(k=>SYS[k].type===t).map(k=>`<button data-k="${k}">${Pupitres.cadran(k,V.tailles[k])}<b>${SYS[k].nom}</b><small></small></button>`).join('')}<span class="badge">${Pupitres.picto(t)}</span><span class="hs">En panne</span></div>`).join('')}
+    $('jauges').innerHTML=['arme','detec','spec'].map((t,rg)=>`<div class="rang ${t}" data-y="${t}">${Object.keys(SYS).filter(k=>SYS[k].type===t).map(k=>`<button data-k="${k}">${Pupitres.cadran(k,V.tailles[k])}<b>${SYS[k].nom}</b><small></small></button>`).join('')}<span class="badge">${Pupitres.picto(t)}</span><span class="hs">En panne${Pupitres.tampon(rg)}</span></div>`).join('')}
   for(const r of $('jauges').children)r.classList.toggle('ko',V.panne[r.dataset.y]);
   for(const b of $('jauges').querySelectorAll('button')){const k=b.dataset.k,n=V.jauge[k],max=V.tailles[k],pl=n>=max,hs=V.panne[SYS[k].type],sec=SYS[k].qui==='second',lance=pl&&sec&&V.dispo[k];
     b.disabled=!(jeu&&(gomme?n>0:!pl||lance));b.className=(pl?'plein':'')+(lance?' lance':'');const txt=pl?(hs?'Prêt, mais en panne':sec?'Appuyez pour lancer':'Prêt, dites-le au capitaine'):`${n} sur ${max}`;b.querySelector('small').textContent=txt;b.setAttribute('aria-label',`${SYS[k].nom}. ${txt}`);
@@ -153,7 +153,7 @@ const surJauge=e=>{const b=e.target.closest('button');if(!b||!unCoup())return;co
 $('jauges').onclick=surJauge;
 const surSymbole=b=>{if(!unCoup())return;const i=+b.dataset.i,g=gomme,fin=()=>{gomme=false;maj()};
   if(g){fin();acte('mecano',{t:'gomme',i});return}
-  const c=M.complete(V.cases,V.barre,i),f=()=>{fin();acte('mecano',{t:'barre',i})};
+  const c=M.complete(V.cases,V.barre,i),f=()=>{fin();acte('mecano',{t:'barre',i});if(c==='circuit'){const q=$('pmec').querySelector(`[data-c="${V.cases[i].c}"]`);q.classList.add('repare');setTimeout(()=>q.classList.remove('repare'),1500)}};
   if(c==='panneau'||c==='radiation')demande(`Ce symbole termine ${c==='panneau'?'le panneau':'les radiations'} : votre sous-marin prend 1 dégât. Le barrer ?`,f);else f()};
 $('pmec').onclick=e=>{const b=e.target.closest('.bouton');if(b)surSymbole(b)};
 $('traits').onclick=e=>{const t=e.target.dataset.t;if(t){tracer.push(t);dessineOreille()}};
