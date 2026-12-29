@@ -74,9 +74,9 @@ function juge(niveau){
 
 /* ---------- texte original ---------- */
 const DISCOURS=[
-['Allô ? Ici le Général. Restez au garde-à-vous, je l\'entendrais si vous bougiez.','On me rapporte que vous êtes remontés. C\'est bien. La France, elle, n\'était pas descendue.','Avant de vous rendre aux profondeurs, je dois m\'assurer que vous êtes des nôtres.','Chantez-moi La Marseillaise. Quinze secondes. Juste. Je reste debout.'],
-['Ne quittez pas. Le Général va vous parler. Le Général, c\'est moi.','Un sous-marin en surface, messieurs-dames, c\'est un bateau. J\'en ai déjà.','Je consens à votre plongée, à une condition que l\'Histoire comprendra.','La Marseillaise. Quinze secondes, et dans le ton. Mon standard écoute aussi.'],
-['Équipage ! C\'est le Général. Oui, à cette heure-ci. Il n\'y a pas d\'heure.','Le Service prétend que vous n\'existez pas. Prouvez-moi le contraire.','Un double agent sait tout imiter, sauf une chose, qu\'il chante toujours faux.','La Marseillaise, je vous prie. Quinze secondes convenables suffiront.']];
+['Allô ? Ici le Général.','On me dit que vous avez fait surface. J\'espère que vous aviez une raison.','Chantez-moi La Marseillaise. Et juste, de préférence.'],
+['Équipage ! C\'est le Général.','Un sous-marin qui flotte, c\'est un aveu. Êtes-vous seulement français ? J\'en doute.','Prouvez-le. La Marseillaise ! Maintenant !'],
+['Allô, le sous-marin ? C\'est le Général. Baissez la radio.','Je m\'ennuie. Comme tous les grands hommes.','Chantez-moi La Marseillaise. Et mieux que la dernière fois.']];
 const REMARQUES={
  juste:['Continuez. Je sens le pays se redresser.','Voilà. On croirait presque un équipage.','C\'est cela. Le standard s\'est levé.'],
  faux:['Ce n\'est pas l\'hymne. C\'est une avarie.','Quel pays est-ce là ? Pas le mien.','Le ton, équipage. Le ton.'],
