@@ -2,7 +2,7 @@
 {
 const $=i=>document.getElementById(i),M=Moteur,{DIR,SYS,TYPES,LET,NB}=M;
 const NOMS={capitaine:'Capitaine',second:'Second',mecano:'Mécano',oreille:'Oreille d\'or'};
-let salon=null,V=null,onglet='',vise=null,journal=[],coupe=false,cEnceinte=null,liaison='',tracer=[],decal=[7,7],microMsg='',gomme=false,coupure=0,tCoupure=0;
+let salon=null,V=null,onglet='',vise=null,journal=[],coupe=false,cEnceinte=null,liaison='',tracer=[],decal=[7,7],microMsg='',gomme=false,coupure=0;
 const ecran=n=>{for(const s of['accueil','salon','jeu'])$(s).hidden=s!==n};
 const acte=(role,a)=>Reseau.envoie({t:'act',role,a});
 const tient=r=>!!salon&&salon.roles.includes(r);
@@ -38,11 +38,12 @@ for(const c of document.querySelectorAll('.enceinte'))c.onchange=()=>{cEnceinte=
 const basculeMicro=async()=>{if(Reseau.micro){Reseau.fermeMicro();return}Son.session('play-and-record');try{await Reseau.ouvreMicro();microMsg='Micro ouvert. Votre voix partira en direct chez l\'ennemi.'}catch(e){Son.session('playback');microMsg=e.name==='NotFoundError'?'Aucun micro trouvé.':'Micro refusé. Autorisez-le dans les réglages du navigateur. Sans lui, l\'ennemi n\'entend pas vos caps.'}majMicro()};
 const majMicro=()=>{const m=Reseau.micro;$('micro').textContent=m?'Micro ouvert, toucher pour couper':'Autoriser le micro';$('micro').className=m?'':'fort';$('amicro').textContent=microMsg||'Votre voix part en direct dans le casque de l\'oreille d\'or adverse.';
   $('microjeu').textContent=!m?'Micro coupé, toucher pour l\'ouvrir':coupure?'L\'ennemi ne vous entend pas. Rouvrir le micro':Reseau.voixOk()?'L\'ennemi vous entend. Couper un instant':'Micro ouvert, liaison vocale en cours…';$('microjeu').className=m&&!coupure?'':'fort'};
-/* Coupure passagère, sans fermer le micro : pendant un silence, ou pour parler à son équipe seulement. */
-const coupeMicro=ms=>{clearTimeout(tCoupure);coupure=1;Reseau.muet(true);if(ms)tCoupure=setTimeout(rouvre,ms);majMicro()};
-const rouvre=()=>{clearTimeout(tCoupure);coupure=0;Reseau.muet(false);majMicro()};
-$('micro').onclick=basculeMicro;$('microjeu').onclick=()=>Reseau.micro?(coupure?rouvre():coupeMicro(0)):basculeMicro();setInterval(()=>{if(tient('capitaine'))majMicro()},2000);
-Reseau.ecoute('microferme',()=>{microMsg='';clearTimeout(tCoupure);coupure=0;Son.session('playback');majMicro()});
+/* Coupure passagère, sans fermer le micro : pendant un silence, ou pour parler à son équipe seulement.
+   Seul le capitaine le rouvre : une réouverture automatique pourrait trahir sa direction. */
+const coupeMicro=()=>{coupure=1;Reseau.muet(true);majMicro();maj()};
+const rouvre=()=>{coupure=0;Reseau.muet(false);majMicro();maj()};
+$('micro').onclick=basculeMicro;$('microjeu').onclick=()=>Reseau.micro?(coupure?rouvre():coupeMicro()):basculeMicro();setInterval(()=>{if(tient('capitaine'))majMicro()},2000);
+Reseau.ecoute('microferme',()=>{microMsg='';coupure=0;Son.session('playback');majMicro()});
 $('six').onchange=()=>Reseau.six($('six').checked);
 $('lancer').onclick=()=>Reseau.lance();
 const xy=(q,n)=>Array.isArray(q)&&q.length===n&&q.every(Number.isFinite);
@@ -66,7 +67,7 @@ Reseau.ecoute('non',m=>dis(m.m));
 Reseau.ecoute('vue',m=>{V=m.v;if(vise&&!permis(vise))vise=null;maj()});
 Reseau.ecoute('fx',m=>{for(const f of m.fx){
   if(f.a==='texte')dis(f.texte,f.r);
-  else if(f.a==='salle'){if(f.r||enceinte())Son.enSalle(f.son,f.ret);if(f.son==='silence'&&Reseau.micro)coupeMicro(20000)}
+  else if(f.a==='salle'){if(f.r||enceinte())Son.enSalle(f.son,f.ret);if(f.son==='silence'&&Reseau.micro)coupeMicro()}
   else{Son.enOreille(f.son,f.ret);if(f.voix)Son.secours(f.voix)}}});
 Reseau.ecoute('voix',s=>{Son.flux(s);liaison='connected';maj()});
 Reseau.ecoute('liaison',e=>{liaison=e;if(e==='closed')Son.coupeFlux();maj()});
@@ -81,7 +82,7 @@ const svg=(l,g)=>`<svg viewBox="-28 -24 512 508" role="group" aria-label="${l}">
 $('carte').innerHTML=svg('Choisir une case','gc');
 $('gc').innerHTML=Array.from({length:NB*NB},(_,i)=>[i%NB,Math.floor(i/NB)]).map(p=>`<rect x="${p[0]*C+1.5}" y="${p[1]*C+1.5}" width="29" height="29" rx="4" fill="#ffd23f" fill-opacity=".16" stroke="#26070a" stroke-opacity=".25" tabindex="0" role="button" aria-label="${M.nom(p)}" data-v="${p}"/>`).join('');
 $('calque').innerHTML=svg('Tracé de l\'ennemi','go');
-$('sys').innerHTML=Object.entries(SYS).filter(([,s])=>s.qui==='capitaine').map(([k,s])=>`<button data-k="${k}">${Pupitres.ico(k)}<span>${s.nom}</span></button>`).join('')+'<button id="saute"><span>Faire sauter une mine<small></small></span></button><button id="surf"><span>Faire surface</span></button>';
+$('sys').innerHTML=Object.entries(SYS).map(([k,s])=>`<button data-k="${k}">${Pupitres.ico(k)}<span>${s.nom}</span></button>`).join('')+'<button id="saute"><span>Faire sauter une mine<small></small></span></button><button id="surf"><span>Faire surface</span></button>';
 function construit(){
   const roles=salon?salon.roles.slice().sort((a,b)=>Reseau.ROLES.indexOf(a)-Reseau.ROLES.indexOf(b)):[];if(!roles.includes(onglet))onglet=roles[0]||'';
   $('onglets').innerHTML=roles.map(r=>`<button role="tab" data-r="${r}">${r==='oreille'?'Oreille':NOMS[r]}</button>`).join('');
@@ -100,27 +101,28 @@ function maj(){
   const verdict=fin?(V.gagnant===-1?'Les deux sous-marins coulent ensemble. Le Service classe l\'affaire.':V.gagnant===salon.eq?'Victoire ! L\'ennemi est au fond. Officiellement, vous n\'y étiez pas.':'Défaite. Votre sous-marin est perdu. Le Service nie vous connaître.'):'';
   if(tient('capitaine'))majCap(arret,verdict);if(tient('second'))majSec(arret,verdict);if(tient('mecano'))majMec(arret,verdict);if(tient('oreille'))majOre(arret,verdict);
   if(V.gel&&V.gel.moi&&tient('capitaine')){if(!$('drep').open)prepareReponse()}else if($('drep').open)$('drep').close();
-  for(const b of document.querySelectorAll('.gomme')){b.setAttribute('aria-pressed',gomme);b.disabled=V.phase!=='jeu'}}
-const permis=k=>k==='saute'?V.calme&&V.mines>0:!!V.calme;
+  for(const b of document.querySelectorAll('.gomme')){b.setAttribute('aria-pressed',gomme);b.disabled=V.phase!=='jeu'||!!V.gel||!!V.secu}}
+const permis=k=>k==='saute'?V.calme&&V.mines>0:!!V.calme&&!V.bloque;
 function majCap(arret,verdict){
   const dep=V.phase==='depart';
-  pose('ocap',verdict||(dep?(V.pret?'On attend l\'autre équipe.':'Marquez votre départ sur la carte de la boîte, puis touchez le bouton.'):arret||(vise?{torpille:'Touchez la cible, à 4 cases au plus de vous.',saute:'Touchez la case de la mine à faire sauter.'}[vise]:V.secu?`En surface. Encore ${V.secu} section${V.secu>1?'s':''} à sécuriser.`:'Annoncez vos caps à voix haute.')),!verdict&&(dep?!V.pret:!!vise));
+  pose('ocap',verdict||(dep?(V.pret?'On attend l\'autre équipe.':'Marquez votre départ sur la carte de la boîte, puis touchez le bouton.'):arret||(vise?{torpille:'Touchez la cible, à 4 cases au plus de vous.',saute:'Touchez la case de la mine à faire sauter.'}[vise]:V.secu?`En surface. Encore ${V.secu} section${V.secu>1?'s':''} à sécuriser.`:coupure&&Reseau.micro?'Micro coupé : rouvrez-le avant le prochain cap.':V.bloque?`Système lancé. ${V.bloque>1?'Le silence se joue, puis donnez un cap':'Attendez un cap et les deux OK'} avant le prochain.`:'Annoncez vos caps à voix haute.')),!verdict&&(dep?!V.pret:!!vise));
   $('pret').hidden=!dep||V.pret;$('sys').hidden=dep;$('carte').hidden=$('laisse').hidden=!vise;
-  for(const b of $('sys').querySelectorAll('[data-k]')){const k=b.dataset.k;b.disabled=!V.calme;b.setAttribute('aria-pressed',vise===k)}
+  for(const b of $('sys').querySelectorAll('[data-k]')){const k=b.dataset.k;b.disabled=!permis(k);b.setAttribute('aria-pressed',vise===k)}
   $('saute').disabled=!permis('saute');$('saute').setAttribute('aria-pressed',vise==='saute');$('saute').querySelector('small').textContent=V.mines?`${V.mines} à l'eau`:'Aucune à l\'eau';
   $('surf').disabled=dep||!!V.gel||!!V.secu||!!verdict}
 function majSec(arret,verdict){
-  const jeu=V.phase==='jeu';pose('osec',verdict||arret||(jeu?(gomme?'Touchez la jauge à corriger.':'Un cap annoncé, une jauge.'):'On attend le départ.'),gomme);
+  const jeu=V.phase==='jeu'&&!V.secu&&!V.gel;pose('osec',verdict||arret||(V.secu?'En surface : les jauges attendent la plongée.':jeu?(gomme?'Touchez la jauge à corriger.':'Un cap annoncé, une jauge.'):'On attend le départ.'),jeu&&gomme);
   const cle=JSON.stringify(V.tailles);if(!$('jauges').children.length||$('jauges').dataset.t!==cle){$('jauges').dataset.t=cle;
     $('jauges').innerHTML=['arme','detec','spec'].map(t=>`<div class="rang ${t}" data-y="${t}">${Object.keys(SYS).filter(k=>SYS[k].type===t).map(k=>`<button data-k="${k}">${Pupitres.cadran(k,V.tailles[k])}<b>${SYS[k].nom}</b><small></small></button>`).join('')}<span class="badge">${Pupitres.picto(t)}</span></div>`).join('')}
   for(const b of $('jauges').querySelectorAll('button')){const k=b.dataset.k,n=V.jauge[k],max=V.tailles[k],pl=n>=max,sec=SYS[k].qui==='second',lance=pl&&sec&&V.dispo[k];
-    b.disabled=!(jeu&&(gomme?n>0:!pl||lance));b.className=(pl?'plein':'')+(lance?' lance':'');const txt=pl?(sec?'Appuyez pour lancer':'Prêt, dites-le au capitaine'):`${n} sur ${max}`;b.querySelector('small').textContent=txt;b.setAttribute('aria-label',`${SYS[k].nom}. ${txt}`);
+    b.disabled=!(jeu&&(gomme?n>0:!pl||lance));b.className=(pl?'plein':'')+(lance?' lance':'');const txt=pl?(sec?(V.bloque?'Prêt, après un cap':'Appuyez pour lancer'):'Prêt, dites-le au capitaine'):`${n} sur ${max}`;b.querySelector('small').textContent=txt;b.setAttribute('aria-label',`${SYS[k].nom}. ${txt}`);
     b.querySelectorAll('.cran').forEach((c,j)=>c.classList.toggle('mis',j<n))}}
 function majMec(arret,verdict){if(V.du)gomme=false;
-  const jeu=V.phase==='jeu'&&!V.secu,n=4-V.secu;
+  if(V.gel&&doigt){doigt=null;dessineTrace()}
+  const jeu=V.phase==='jeu'&&!V.secu&&!V.gel,n=4-V.secu;
   pose('omec',verdict||arret||(V.secu?`Section ${n+1} sur 4. Un tour complet au doigt, sans toucher les bords, puis passez le téléphone.`:!jeu?'On attend le départ.':V.du?'Cochez une radiation.':gomme?'Touchez le bouton à rétablir.':'Barrez un bouton du cap annoncé.'),V.secu||gomme||V.du);
   $('pmec').hidden=!!V.secu;$('plongee').hidden=!V.secu;$('p-mecano').querySelector('.gomme').hidden=!!V.secu;
-  if(V.secu&&$('plongee').dataset.n!==String(n)){$('plongee').dataset.n=n;$('plongee').innerHTML=Pupitres.surface(n)}
+  if(V.secu&&$('plongee').dataset.n!==String(n)){$('plongee').dataset.n=n;$('plongee').innerHTML=Pupitres.surface(n);$('plongee').classList.remove('faux')}
   const cle=JSON.stringify([V.cases,V.plan]);if(schema!==cle){schema=cle;$('pmec').innerHTML=Pupitres.mecano(V.cases,V.plan)}
   for(const b of $('pmec').querySelectorAll('.bouton')){const i=+b.dataset.i,z=V.cases[i],x=V.barre.includes(i);const ds=V.dose.includes(i);b.classList.toggle('x',x);b.classList.toggle('dose',ds);const duRad=!!V.du&&!V.secu&&z.t==='rad'&&!x;b.classList.toggle('choix',duRad);b.disabled=!jeu||x!==gomme||ds||(!!V.du&&!duRad);b.setAttribute('aria-label',`${DIR[z.cap][2]}, ${TYPES[z.t]}${ds?', dose reçue':x?', barré':''}`)}
   for(const p of $('pmec').querySelectorAll('[data-d]'))p.classList.toggle('danger',V.cases.filter((z,i)=>z.cap===p.dataset.d&&!V.barre.includes(i)).length===1);
@@ -139,18 +141,20 @@ let choixSecteur=null;
 $('lsecteurs').innerHTML=[1,2,3,4,5,6,7,8,9].map(s=>`<button data-s="${s}">${s}</button>`).join('');
 const demandeSecteur=(q,f)=>{$('sq').textContent=q;choixSecteur=f;$('dsecteur').showModal()};
 $('lsecteurs').onclick=e=>{const s=+e.target.dataset.s;if(s){$('dsecteur').close();choixSecteur(s)}};$('snon').onclick=()=>$('dsecteur').close();
+const lanceDrone=role=>demandeSecteur('Quel secteur le drone doit-il survoler ?',s=>acte(role,{t:'systeme',k:'drone',s}));
 $('pret').onclick=()=>acte('capitaine',{t:'pret'});
 $('sys').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='surf'){demandeSecteur('Faire surface. Dans quel secteur êtes-vous ? Il sera annoncé à l\'ennemi.',s=>acte('capitaine',{t:'surface',s}));return}
   const k=b.id==='saute'?'saute':b.dataset.k;if(k==='torpille'||k==='saute'){vise=vise===k?null:k;maj();return}
-  demande({mine:'Larguer une mine sur une case voisine de la vôtre ?',silence:'Passer en silence ? Votre micro se coupe, donnez votre route à voix basse à votre équipe, puis rouvrez-le.',scenario:'Déclencher le système scénario ?'}[k],()=>acte('capitaine',{t:'systeme',k}))};
+  if(k==='drone'){lanceDrone('capitaine');return}
+  demande({sonar:'Lancer le sonar ?',mine:'Larguer une mine sur une case voisine de la vôtre ?',silence:'Passer en silence ? Votre micro se coupe. Montrez votre direction du pouce à votre équipe, sans parler, puis rouvrez-le avant le prochain cap.',scenario:'Déclencher le système scénario ?'}[k],()=>acte('capitaine',{t:'systeme',k}))};
 $('laisse').onclick=()=>{vise=null;maj()};
 const surCarte=e=>{const v=e.target.dataset.v;if(!v||!vise)return;const p=v.split(',').map(Number),k=vise;demande(k==='saute'?`Faire sauter la mine en ${M.nom(p)} ?`:`Tirer la torpille en ${M.nom(p)} ?`,()=>{vise=null;maj();acte('capitaine',k==='saute'?{t:'saute',p}:{t:'systeme',k,p})})};
 $('carte').onclick=surCarte;$('carte').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();surCarte(e)}};
 for(const b of document.querySelectorAll('.gomme'))b.onclick=()=>{gomme=!gomme;maj()};
 const surJauge=e=>{const b=e.target.closest('button');if(!b||!unCoup())return;const k=b.dataset.k;if(gomme){gomme=false;maj();acte('second',{t:'gomme',k});return}
   if(V.jauge[k]<V.tailles[k]){acte('second',{t:'jauge',k});return}
-  if(k==='sonar')demande('Lancer le sonar ?',()=>acte('second',{t:'systeme',k}));if(k==='drone')demandeSecteur('Quel secteur le drone doit-il survoler ?',s=>acte('second',{t:'systeme',k,s}))};
+  if(k==='sonar')demande('Lancer le sonar ?',()=>acte('second',{t:'systeme',k}));if(k==='drone')lanceDrone('second')};
 $('jauges').onclick=surJauge;
 const surSymbole=b=>{if(!unCoup())return;const i=+b.dataset.i,g=gomme,fin=()=>{gomme=false;maj()};
   if(g){fin();acte('mecano',{t:'gomme',i});return}
@@ -171,10 +175,11 @@ const verifie=()=>{const[a,b]=listes;$('senvoie').disabled=!a.v.value||!b.v.valu
 for(const l of listes){l.k.innerHTML=Object.keys(toutes).map(k=>`<option>${k}</option>`).join('');l.k.onchange=()=>{valeurs(l);verifie()};l.v.onchange=verifie}
 const prepareReponse=()=>{const g=V.gel;for(const t of['boum','drone','sonar'])$('r-'+t).hidden=g.t!==t;
   $('rt').textContent=g.t==='boum'?`${g.quoi} en ${M.nom(g.p)}`:g.t==='drone'?`Drone sur le secteur ${g.s}`:'Sonar ennemi';
+  $('mminee').hidden=!(g.quoi==='Torpille'&&V.mines);$('minee').checked=false;
   if(g.t==='sonar'){listes[0].k.value='ligne';listes[1].k.value='colonne';listes.forEach(valeurs);verifie()}
   for(const d of document.querySelectorAll('dialog[open]'))d.close();$('drep').showModal();if(navigator.vibrate)navigator.vibrate([200,80,200])};
 $('drep').oncancel=e=>e.preventDefault();
-$('r-boum').onclick=e=>{const n=e.target.closest('button');if(n)acte('capitaine',{t:'degats',n:+n.dataset.n})};
+$('r-boum').onclick=e=>{const n=e.target.closest('button');if(n)acte('capitaine',{t:'degats',n:+n.dataset.n,mine:$('minee').checked})};
 $('r-drone').onclick=e=>{const o=e.target.dataset.o;if(o)acte('capitaine',{t:'drone',oui:o==='1'})};
 $('senvoie').onclick=()=>{const l=listes.map(({k,v})=>({k:k.value,v:k.value==='colonne'?v.value:+v.value}));if(Math.random()<.5)l.reverse();acte('capitaine',{t:'sonar',infos:l})};
 
@@ -192,13 +197,13 @@ const avance=(p,s)=>{const a=doigt[doigt.length-1],n=s.i.length,cx=s.i.reduce((t
     let d=Math.atan2(q[1]-cy,q[0]-cx)-Math.atan2(b[1]-cy,b[0]-cx);if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;tourFait+=d;if(Math.abs(tourFait)>=2*Math.PI)return'fini'}return''};
 const ou=e=>{const r=$('trace').getBoundingClientRect();return[(e.clientX-r.left)/r.width*340,(e.clientY-r.top)/r.height*220]};
 const dessineTrace=faux=>{const d=$('doigt');if(d){d.setAttribute('d',doigt&&doigt.length>1?'M'+doigt.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join('L'):'');$('plongee').classList.toggle('faux',!!faux)}};
-const refuse=pourquoi=>{dessineTrace(true);doigt=null;Son.enSalle('rate');if(navigator.vibrate)navigator.vibrate(250);dis(pourquoi,'mecano')};
+const refuse=pourquoi=>{dessineTrace(true);doigt=null;Son.enSalle('rate');if(navigator.vibrate)navigator.vibrate(250);dis(pourquoi,'mecano');acte('mecano',{t:'echec'})};
 $('plongee').onpointerdown=e=>{const s=aTracer();if(!s||!e.target.closest('#trace'))return;e.preventDefault();doigt=[ou(e)];tourFait=0;if(propre(doigt[0],s))dessineTrace();else{doigt=null;dis('Posez le doigt au milieu de la bande claire.','mecano')}};
 addEventListener('pointermove',e=>{const s=aTracer();if(!doigt||!s||!$('trace'))return;
   for(const x of e.getCoalescedEvents&&e.getCoalescedEvents().length?e.getCoalescedEvents():[e]){const r=avance(ou(x),s);
-    if(r==='raté'){refuse('Bord touché : tracé refusé. Le Service ne tolère aucun débordement, recommencez cette section.');return}
+    if(r==='raté'){refuse('Bord touché : tracé refusé. Le Service ne tolère aucun débordement : on recommence depuis la première section.');return}
     if(r==='fini'){dessineTrace();doigt=null;dis(s.nom+' : section sécurisée.');acte('mecano',{t:'secu'});return}}dessineTrace()});
-addEventListener('pointerup',()=>{if(doigt&&aTracer())refuse('Tour incomplet : tracé refusé. Un seul trait, sans lever le doigt.');doigt=null});
+addEventListener('pointerup',()=>{if(doigt&&aTracer())refuse('Tour incomplet : tracé refusé. Un seul trait, sans lever le doigt : on recommence depuis la première section.');doigt=null});
 addEventListener('pointercancel',()=>{doigt=null;if(V)dessineTrace()});
 
 /* menu */

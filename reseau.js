@@ -1,7 +1,7 @@
 /* Liaison directe entre téléphones (WebRTC, via PeerJS).
    L'appareil qui crée la partie est l'hôte : il garde l'état complet et n'envoie à chacun que ce que son poste peut voir. */
 const Reseau=(()=>{
-const PREFIXE='grandfond-v5-',ROLES=['capitaine','second','mecano','oreille'];
+const PREFIXE='grandfond-v6-',ROLES=['capitaine','second','mecano','oreille'];
 const lis=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},ecris=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 const hasard=n=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return[...crypto.getRandomValues(new Uint8Array(n))].map(x=>a[x%a.length]).join('')};
 let cle=lis('gf-cle');if(!cle){cle=hasard(16);ecris('gf-cle',cle)}
@@ -56,7 +56,7 @@ setInterval(()=>{if(!hote)return;for(const j of Object.values(hote.joueurs))if(j
 
 async function cree(n,reprise){nom=n;arret=false;const r=reprise&&lis('gf-hote');code=r?r.code:hasard(4);
   for(let essai=0;;essai++){try{peer=await ouvrePeer(PREFIXE+code);break}catch(e){if(e.type!=='unavailable-id'||essai>12)throw e;if(r)await new Promise(ok=>setTimeout(ok,5000));else code=hasard(4)}}
-  hote={code,six:r?!!r.six:false,g:r&&r.g&&r.g.v===4?r.g:null,joueurs:{},planches:allege(lis('gf-planches'))};
+  hote={code,six:r?!!r.six:false,g:r&&r.g&&r.g.v===5?r.g:null,joueurs:{},planches:allege(lis('gf-planches'))};
   for(const j of r?r.joueurs:[])hote.joueurs[j.cle]=Object.assign({la:false},j);
   const moi=hote.joueurs[cle]||(hote.joueurs[cle]={cle,eq:0,roles:[]});Object.assign(moi,{nom,la:true,peer:peer.id});
   peer.on('connection',accueille);emet('etat','ok');publie()}

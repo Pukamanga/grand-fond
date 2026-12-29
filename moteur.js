@@ -18,13 +18,16 @@ const nom=p=>LET[p[0]]+(p[1]+1);
 const surCarte=p=>Array.isArray(p)&&p.length===2&&p.every(v=>Number.isInteger(v)&&v>=0&&v<NB);
 const unSecteur=s=>Number.isInteger(s)&&s>=1&&s<=9;
 /* Comme sur la table, l'appli ne connaît ni la route ni la position : les caps se disent à voix haute et les capitaines répondent eux-mêmes. */
-const equipe=()=>({jauge:{mine:0,torpille:0,drone:0,sonar:0,silence:0,scenario:0},barre:[],dose:[],du:0,mines:0,coque:COQUE,secu:0,pret:false,suit:{s:false,m:false}});
-const nouvelle=(o={})=>({v:4,phase:'depart',cases:o.cases||EXEMPLE,plan:o.plan||PLAN,tailles:Object.assign({},TAILLES,o.tailles),eq:[equipe(),equipe()],gel:null,gagnant:null});
+const equipe=()=>({jauge:{mine:0,torpille:0,drone:0,sonar:0,silence:0,scenario:0},barre:[],dose:[],du:0,mines:0,bloque:0,coque:COQUE,secu:0,pret:false,suit:{s:false,m:false}});
+const nouvelle=(o={})=>({v:5,phase:'depart',cases:o.cases||EXEMPLE,plan:o.plan||PLAN,tailles:Object.assign({},TAILLES,o.tailles),eq:[equipe(),equipe()],gel:null,gagnant:null});
 
 const enPanne=(g,t,type)=>g.cases.some((z,i)=>z.t===type&&t.barre.includes(i));
 /* Le capitaine et le second ne sont pas prévenus d'une panne : elle se demande au mécano, ou se découvre à ses dépens. */
 const calme=(g,e)=>g.phase==='jeu'&&!g.gel&&!g.eq[e].secu;
-const dispo=(g,e,k)=>{const t=g.eq[e];return calme(g,e)&&!!SYS[k]&&t.jauge[k]>=g.tailles[k]};
+/* Le capitaine lance tous les systèmes ; le second, le drone et le sonar seulement. */
+const peut=(role,k)=>!!SYS[k]&&(role==='capitaine'||SYS[k].qui===role);
+/* bloque : nombre de déplacements à jouer (second et mécano) avant de pouvoir lancer un autre système. */
+const dispo=(g,e,k)=>{const t=g.eq[e];return calme(g,e)&&!t.bloque&&!!SYS[k]&&t.jauge[k]>=g.tailles[k]};
 /* Ce que barrer la case i terminerait : 'radiation', 'panneau', 'circuit' ou null. */
 const complete=(cases,barre,i)=>{const z=cases[i],tous=f=>cases.every((q,j)=>!f(q)||j===i||barre.includes(j));
   return z.t==='rad'&&tous(q=>q.t==='rad')?'radiation':tous(q=>q.cap===z.cap)?'panneau':z.c&&tous(q=>q.c===z.c)?'circuit':null};
@@ -44,7 +47,7 @@ function joue(g,e,role,act){
   const degat=(q,n)=>{if(!n)return;const v=g.eq[q];v.coque=Math.max(0,v.coque-n);fx.push({e:q,a:'salle',son:'alarme',ret:.8});fx.push({e:1-q,a:'oreille',son:'craque',ret:.8})};
   const bilan=()=>{const m=[0,1].filter(q=>!g.eq[q].coque);if(m.length){g.phase='fin';g.gel=null;g.gagnant=m.length===2?-1:1-m[0]}};
   /* Le second et le mécano ont tous deux joué : le sous-marin avance. */
-  const avance=q=>{t.suit[q]=true;if(t.suit.s&&t.suit.m){t.suit={s:false,m:false};salle('helice',.9);oreille('helice',{ret:.9})}};
+  const avance=q=>{t.suit[q]=true;if(t.suit.s&&t.suit.m){t.suit={s:false,m:false};if(t.bloque)t.bloque--;salle('helice',.9);oreille('helice',{ret:.9})}};
   const avarie=fini=>{vide();salle('boum');degat(e,1);dit(e,'Avarie aux machines : 1 dégât.');mecano('',(fini==='radiation'?'Toutes les radiations sont barrées':'Un panneau est entièrement barré')+' : 1 dégât. La planche est effacée.');dit(a,'L\'ennemi subit 1 dégât.');bilan()};
   if(g.phase==='fin')return non('La partie est finie.');
 
@@ -58,10 +61,14 @@ function joue(g,e,role,act){
   /* Après un lancement raté, le mécano doit d'abord cocher sa radiation. */
   if(t.du&&['systeme','saute','surface'].includes(act.t))return non('Le mécano doit d\'abord cocher une radiation.');
 
+  /* STOP : tout le monde lève son feutre jusqu'à la réponse. */
+  if(g.gel&&['jauge','barre','gomme','secu','echec'].includes(act.t))return non('STOP : on lève les feutres jusqu\'à la réponse.');
+
   switch(act.t){
-  /* ---------- planches, libres à tout moment ---------- */
+  /* ---------- planches, libres hors STOP et surface ---------- */
   case'jauge':{
     if(role!=='second')return non('Seul le second coche les jauges.');
+    if(t.secu)return non('En surface : les jauges attendent la plongée.');
     if(!SYS[act.k]||t.jauge[act.k]>=g.tailles[act.k])return non('Cette jauge est pleine.');
     t.jauge[act.k]++;salle('oks');oreille('oks');avance('s');
     if(t.jauge[act.k]===g.tailles[act.k])fx.push({e,a:'texte',texte:`${SYS[act.k].nom} : prêt.`,r:'second'});break}
@@ -78,7 +85,7 @@ function joue(g,e,role,act){
     else if(!avant&&z.t!=='rad')mecano('fuite',`${TYPES[z.t]} : en panne. Prévenez le second et le capitaine.`,.4);
     break}
   case'gomme':{
-    if(role==='second'){if(!SYS[act.k]||!t.jauge[act.k])return non('Rien à effacer ici.');t.jauge[act.k]--;t.suit.s=false}
+    if(role==='second'){if(t.secu)return non('En surface : les jauges attendent la plongée.');if(!SYS[act.k]||!t.jauge[act.k])return non('Rien à effacer ici.');t.jauge[act.k]--;t.suit.s=false}
     else if(role==='mecano'){if(!t.barre.includes(act.i))return non('Rien à effacer ici.');if(t.dose.includes(act.i))return non('Une dose de radiation ne s\'efface pas à la gomme.');t.barre=t.barre.filter(j=>j!==act.i);t.suit.m=false}
     else return non('Rien à effacer ici.');
     break}
@@ -88,14 +95,21 @@ function joue(g,e,role,act){
     if(!t.secu){vide();salle('ballast',.8);oreille('ballast',{ret:.8});dit(e,'Sections sécurisées, pannes effacées. Plongée !');dit(a,'L\'ennemi replonge.')}
     break}
 
+  case'echec':{ // un trait raté : l'équipage recommence tout
+    if(role!=='mecano'||!t.secu)return non('Rien à sécuriser.');
+    if(t.secu<4){t.secu=4;dit(e,'Tracé raté : les 4 sections sont à refaire.')}
+    break}
+
   /* ---------- réponses des capitaines ---------- */
   case'degats':{
     if(role!=='capitaine'||!g.gel||g.gel.t!=='boum'||!attendu(g,e))return non('Aucune explosion en attente.');
     if(![0,1,2].includes(act.n))return non('Réponse inconnue.');
+    if(act.mine===true&&g.gel.quoi==='Torpille'&&t.mines)g.gel.mine[e]=true;
     g.gel.rep[e]=act.n;if(g.gel.rep.includes(null))break;
-    const{rep,p,quoi}=g.gel;g.gel=null;
+    const{rep,p,quoi,mine}=g.gel;g.gel=null;
     for(const q of[0,1]){fx.push({e:q,a:'salle',son:'boum'});fx.push({e:q,a:'oreille',son:'boum'})}
     for(const q of[0,1]){degat(q,rep[q]);dit(q,`${quoi} en ${nom(p)}. ${rep[q]?`Vous prenez ${rep[q]} dégât${rep[q]>1?'s':''}.`:'Vous n\'avez rien.'} ${rep[1-q]?`L'ennemi en prend ${rep[1-q]}.`:'L\'ennemi n\'a rien.'}`)}
+    for(const q of[0,1])if(mine[q]){g.eq[q].mines--;fx.push({e:q,a:'texte',texte:`Votre mine en ${nom(p)} est détruite. Rayez-la de votre carte.`,r:'capitaine'})}
     bilan();break}
   case'drone':{
     if(role!=='capitaine'||!g.gel||g.gel.t!=='drone'||!attendu(g,e))return non('Aucun drone en attente.');
@@ -111,8 +125,9 @@ function joue(g,e,role,act){
   /* ---------- systèmes ---------- */
   case'systeme':{
     const k=act.k;
-    if(!SYS[k]||SYS[k].qui!==role)return non('Ce système n\'est pas à votre poste.');
+    if(!peut(role,k))return non('Ce système n\'est pas à votre poste.');
     if(!calme(g,e))return non(g.gel?'Attendez la réponse en cours.':'Impossible en surface.');
+    if(t.bloque)return non('Un seul système à la fois : donnez d\'abord un cap, puis attendez les deux OK.');
     if(!dispo(g,e,k)){ // lancé trop tôt : la jauge ne bouge pas, mais le capitaine le paie d'une radiation au choix du mécano
       if(role!=='capitaine')return non(`${SYS[k].nom} : pas prêt.`);
       t.du=1;salle('rate');dit(e,`${SYS[k].nom} : pas prêt. Le mécano doit cocher une radiation.`);
@@ -123,19 +138,20 @@ function joue(g,e,role,act){
     if(enPanne(g,t,SYS[k].type)){ // rien ne part, la jauge est perdue et le mécano doit cocher une radiation de son choix
       t.du=1;salle('rate');dit(e,`${SYS[k].nom} : raté, la jauge est perdue. Il fallait demander au mécano.`);
       mecano('geiger',`${SYS[k].nom} lancé en panne : cochez une radiation, dans le panneau de votre choix.`,.5);break}
-    if(k==='torpille'){g.gel={t:'boum',quoi:'Torpille',p:act.p,rep:[null,null]};salle('torpille');oreille('torpille',{voix:'torp'});dit(e,`Torpille vers ${nom(act.p)}. Tout s'arrête.`);dit(a,`STOP ! L'ennemi tire une torpille en ${nom(act.p)}.`)}
-    if(k==='mine'){t.mines++;salle('chaine');oreille('chaine',{voix:'mine'});dit(e,'Mine larguée. Notez sa case sur votre carte.');dit(a,'L\'ennemi a largué une mine.')}
-    if(k==='silence'){salle('silence');oreille('silence');dit(e,'Silence : 0 à 4 cases en ligne droite. Le second et le mécano jouent une fois.');dit(a,'L\'ennemi passe en silence : 0 à 4 cases en ligne droite.')}
+    t.bloque=k==='silence'?2:1; // le silence est lui-même un déplacement : il faut encore un cap après lui
+    if(k==='torpille'){g.gel={t:'boum',quoi:'Torpille',p:act.p,rep:[null,null],mine:[false,false]};salle('torpille');oreille('torpille',{voix:'torp'});dit(e,`Torpille vers ${nom(act.p)}. Tout s'arrête.`);dit(a,`STOP ! L'ennemi tire une torpille en ${nom(act.p)}.`)}
+    if(k==='mine'){t.mines++;salle('chaine');oreille('chaine',{voix:'mine'});dit(e,'STOP ! Mine larguée. Notez sa case sur votre carte.');dit(a,'STOP ! L\'ennemi a largué une mine.')}
+    if(k==='silence'){salle('silence');oreille('silence');dit(e,'STOP ! Silence : 0 à 4 cases en ligne droite, direction montrée du pouce. Le second et le mécano jouent une fois.');dit(a,'STOP ! L\'ennemi passe en silence : 0 à 4 cases en ligne droite.')}
     if(k==='drone'){g.gel={t:'drone',cible:a,s:act.s};salle('ping');oreille('ping');dit(e,`Drone lancé sur le secteur ${act.s}. On attend la réponse.`);dit(a,`STOP ! Drone ennemi sur le secteur ${act.s}.`)}
     if(k==='sonar'){g.gel={t:'sonar',cible:a};salle('ping');oreille('ping');dit(e,'Sonar lancé. Le capitaine adverse prépare deux infos.');dit(a,'STOP ! Sonar ennemi. Au capitaine de répondre.')}
-    if(k==='scenario'){salle('pret');oreille('pret');dit(e,'Scénario déclenché : appliquez l\'effet de votre carte.');dit(a,'L\'ennemi déclenche son système scénario.')}
+    if(k==='scenario'){salle('pret');oreille('pret');dit(e,'STOP ! Scénario déclenché : appliquez l\'effet de votre carte.');dit(a,'STOP ! L\'ennemi déclenche son système scénario.')}
     break}
   case'saute':{
     if(role!=='capitaine')return non('Seul le capitaine fait sauter les mines.');
     if(!t.mines)return non('Vous n\'avez pas de mine à l\'eau.');
     if(t.secu)return non('Impossible en surface.');if(g.gel)return non('Attendez la réponse en cours.');
     if(!surCarte(act.p))return non('Choisissez une case.');
-    t.mines--;g.gel={t:'boum',quoi:'Mine',p:act.p,rep:[null,null]};dit(e,`Mine déclenchée en ${nom(act.p)}.`);dit(a,`STOP ! Une mine ennemie saute en ${nom(act.p)}.`);break}
+    t.mines--;g.gel={t:'boum',quoi:'Mine',p:act.p,rep:[null,null],mine:[false,false]};dit(e,`Mine déclenchée en ${nom(act.p)}.`);dit(a,`STOP ! Une mine ennemie saute en ${nom(act.p)}.`);break}
   case'surface':{
     if(role!=='capitaine')return non('Seul le capitaine ordonne la surface.');
     if(t.secu)return non('Vous êtes déjà en surface.');if(g.gel)return non('Attendez la réponse en cours.');
@@ -148,11 +164,12 @@ function joue(g,e,role,act){
 /* Ce qu'une équipe a le droit de voir, réduit aux postes tenus par l'appareil. */
 function vue(g,e,roles){
   const t=g.eq[e],l=g.gel,v={phase:g.phase,gagnant:g.gagnant,coque:t.coque,ennemi:g.eq[1-e].coque,secu:t.secu,pret:t.pret,gel:l&&{t:l.t,moi:attendu(g,e),quoi:l.quoi,p:l.p,s:l.s}};
+  if(roles.includes('second')||roles.includes('capitaine'))v.bloque=t.bloque;
   if(roles.includes('second')){v.jauge=t.jauge;v.tailles=g.tailles;v.dispo={};for(const k in SYS)v.dispo[k]=dispo(g,e,k)}
   if(roles.includes('capitaine')){v.mines=t.mines;v.calme=calme(g,e)}
   if(roles.includes('mecano')){v.barre=t.barre;v.dose=t.dose;v.du=t.du||0;v.cases=g.cases;v.plan=g.plan;v.panne={};for(const y of['arme','detec','spec'])v.panne[y]=enPanne(g,t,y)}
   return v}
 
-const M={NB,LET,DIR,SYS,TYPES,EXEMPLE,PLAN,TAILLES,COQUE,nom,nouvelle,joue,vue,dispo,complete};
+const M={NB,LET,DIR,SYS,TYPES,EXEMPLE,PLAN,TAILLES,COQUE,nom,nouvelle,joue,vue,dispo,peut,complete};
 if(typeof module!=='undefined')module.exports=M;else racine.Moteur=M;
 })(typeof window!=='undefined'?window:globalThis);
