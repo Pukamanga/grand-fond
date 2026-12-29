@@ -10,18 +10,20 @@ const enceinte=()=>cEnceinte===null?tient('second'):cEnceinte;
 const dis=(t,r)=>{journal.unshift({t,r});journal.length=Math.min(journal.length,40);montreMsg()};
 /* Un message réservé à un poste ne s'affiche que sur son onglet. */
 const visibles=()=>journal.filter(m=>!m.r||m.r===onglet).map(m=>m.t);
-const montreMsg=()=>{$('msg').classList.toggle('coupe',coupe);$('msg').textContent=coupe?'Liaison coupée. Nouvelle tentative…':visibles()[0]||'Choisissez votre départ sur la carte.'};
+const montreMsg=()=>{$('salcoupe').hidden=!coupe;$('msg').classList.toggle('coupe',coupe);$('msg').textContent=coupe?'Liaison coupée. Nouvelle tentative…':visibles()[0]||'Choisissez votre départ sur la carte.'};
 const demande=(q,f)=>{$('cq').textContent=q;$('dconf').showModal();$('coui').onclick=()=>{$('dconf').close();f()}};$('cnon').onclick=()=>$('dconf').close();
-let veille=null;const eveille=async()=>{try{if(navigator.wakeLock&&document.visibilityState==='visible')veille=await navigator.wakeLock.request('screen')}catch(e){}};
+let veille=null;const eveille=async()=>{try{if(navigator.wakeLock&&document.visibilityState==='visible'&&(!veille||veille.released)){veille=await navigator.wakeLock.request('screen');veille.onrelease=()=>{if(salon)setTimeout(eveille,1000)}}}catch(e){}};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&salon){eveille();if(Son.contexte)Son.ouvre()}});
 /* un appel téléphonique ou une mise en veille peut suspendre le son : le prochain toucher le relance */
 addEventListener('pointerdown',()=>{if(Son.contexte&&Son.contexte.state!=='running')Son.ouvre()},true);
 
 /* ---------- accueil ---------- */
 const ERR={'peer-unavailable':'Aucune partie avec ce code. Vérifiez-le, et que le créateur a bien sa page ouverte.','browser-incompatible':'Ce navigateur ne permet pas la liaison directe. Essayez Safari ou Chrome.'};
+/* Un téléphone à court de mémoire recharge la page tout seul : au retour, on reprend la partie sans rien demander. */
+const encours=v=>{try{if(v===undefined)return sessionStorage.getItem('gf-encours');if(v)sessionStorage.setItem('gf-encours',v);else sessionStorage.removeItem('gf-encours')}catch(e){}return null};
 const entre=async f=>{const nom=$('nom').value.trim();if(!nom){$('erreur').textContent='Donnez votre nom d\'abord.';$('nom').focus();return}
   Son.ouvre();eveille();for(const b of['rejoindre','creer','reprendre'])$(b).disabled=true;$('erreur').textContent='Connexion…';
-  try{await f(nom);$('erreur').textContent=''}catch(e){Reseau.quitte();$('erreur').textContent=ERR[e.type]||'La connexion a échoué. Vérifiez votre réseau et réessayez.'}
+  try{await f(nom);$('erreur').textContent='';encours(Reseau.hote?'hote':'client')}catch(e){Reseau.quitte();$('erreur').textContent=ERR[e.type]||'La connexion a échoué. Vérifiez votre réseau et réessayez.'}
   for(const b of['rejoindre','creer','reprendre'])$(b).disabled=false};
 $('rejoindre').onclick=()=>{const c=$('code').value.trim();if(c.length!==4){$('erreur').textContent='Le code a 4 caractères.';$('code').focus();return}entre(n=>Reseau.rejoint(n,c))};
 $('creer').onclick=()=>entre(n=>{Reseau.oublie();return Reseau.cree(n,false)});
@@ -76,6 +78,7 @@ Reseau.ecoute('salon',m=>{const avant=salon;salon=m;
   else if(!avant||!avant.lance||avant.roles.join()!==m.roles.join()){if(!avant||!avant.lance){journal=[];tracer=[];gomme=false}if(!m.roles.length)ecran('salon');else{construit();ecran('jeu');montreMsg()}}
   regleSon();majMicro()});
 Reseau.ecoute('etat',e=>{coupe=e==='coupe';montreMsg()});
+Reseau.ecoute('ailleurs',()=>{encours('');salon=V=null;Son.coupeLongs();ecran('accueil');$('erreur').textContent='Cette partie continue dans une autre page ouverte sur ce téléphone.'});
 Reseau.ecoute('non',m=>dis(m.m));
 Reseau.ecoute('vue',m=>{const avant=V&&V.phase;V=m.v;if(!V.gel)Son.baissePings();if(vise&&!permis(vise))vise=null;maj();
   if(V.phase!=='fin')clearTimeout(tFin);else if(avant!=='fin'){clearTimeout(tFin);if(avant)tFin=setTimeout(rapport,2600);else rapport()}});
@@ -233,6 +236,11 @@ addEventListener('pointercancel',()=>{doigt=null;if(V)dessineTrace()});
 /* menu */
 $('menu').onclick=()=>{$('journal').replaceChildren(...visibles().map(t=>{const p=document.createElement('p');p.textContent=t;return p}));$('dmenu').showModal()};
 $('mfermer').onclick=()=>$('dmenu').close();$('mfinir').onclick=()=>{$('dmenu').close();demande('Arrêter la partie et revenir au salon ?',()=>Reseau.finit())};
-$('mquitter').onclick=()=>{$('dmenu').close();demande(Reseau.hote?'Vous hébergez la partie : elle s\'arrêtera pour tout le monde. Vous pourrez la reprendre depuis l\'accueil.':'Quitter la partie ?',()=>{Reseau.quitte();location.hash='';location.reload()})};
+$('mquitter').onclick=()=>{$('dmenu').close();demande(Reseau.hote?'Vous hébergez la partie : elle s\'arrêtera pour tout le monde. Vous pourrez la reprendre depuis l\'accueil.':'Quitter la partie ?',()=>{encours('');Reseau.quitte();location.hash='';location.reload()})};
 addEventListener('beforeunload',e=>{if(salon&&salon.lance&&Reseau.hote)e.preventDefault()});
+
+/* tout est prêt : reprise automatique après un rechargement subi */
+{const h=Reseau.lis('gf-hote'),c=Reseau.lis('gf-client'),l=location.hash.slice(1).toUpperCase(),autre=x=>/^[A-Z0-9]{4}$/.test(l)&&l!==x,e=encours();
+ if(e==='hote'&&h&&Date.now()-h.quand<8*36e5&&!autre(h.code)&&$('nom').value)entre(n=>Reseau.cree(n,true));
+ else if(e==='client'&&c&&!autre(c.code)&&$('nom').value)entre(n=>Reseau.rejoint(n,c.code))}
 }

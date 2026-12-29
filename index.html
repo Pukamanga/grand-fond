@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=25">
 </head>
 <body>
 <section id="accueil">
@@ -39,6 +39,7 @@
 
 <section id="salon" hidden>
   <header><div><p class="doux">Code de la partie</p><h1 id="lecode"></h1></div><button id="partage">Envoyer le lien</button></header>
+  <p id="salcoupe" role="status" hidden>Liaison coupée. Nouvelle tentative…</p>
   <p class="doux" id="aidesalon">Touchez un poste pour le prendre. À moins de huit, prenez-en plusieurs dans la même équipe.</p>
   <div id="sieges"></div>
   <div id="prep">
@@ -47,6 +48,7 @@
     <label class="sw"><input type="checkbox" class="enceinte"> Ce téléphone joue les bruits de la salle</label>
   </div>
   <div id="phote" hidden>
+    <p class="doux">Ce téléphone porte la partie. Gardez cette page à l'écran : si vous passez sur une autre appli ou s'il se verrouille, tout le monde attend votre retour.</p>
     <label class="sw"><input type="checkbox" id="six"> Jauge scénario à 6 cases</label>
     <div class="deux"><label>Appel surprise en surface<select id="gfreq"><option value="0.2">1 fois sur 5</option><option value="1">À chaque fois</option><option value="0">Jamais</option></select></label>
     <label>Oreille du Général<select id="gexige"><option value="indulgente">Indulgente</option><option value="normale">Normale</option><option value="severe">Sévère</option></select></label></div>
@@ -106,14 +108,14 @@
 <dialog id="dconf"><p id="cq"></p><button id="coui" class="fort">Oui</button><button id="cnon">Annuler</button></dialog>
 
 <script src="lib/peerjs.min.js"></script>
-<script src="voix.js?v=24"></script>
-<script src="moteur.js?v=24"></script>
-<script src="son.js?v=24"></script>
-<script src="reseau.js?v=24"></script>
-<script src="pupitres.js?v=24"></script>
-<script src="marseillaise.js?v=24"></script>
-<script src="appel.js?v=24"></script>
-<script src="fin.js?v=24"></script>
-<script src="app.js?v=24"></script>
+<script src="voix.js?v=25"></script>
+<script src="moteur.js?v=25"></script>
+<script src="son.js?v=25"></script>
+<script src="reseau.js?v=25"></script>
+<script src="pupitres.js?v=25"></script>
+<script src="marseillaise.js?v=25"></script>
+<script src="appel.js?v=25"></script>
+<script src="fin.js?v=25"></script>
+<script src="app.js?v=25"></script>
 </body>
 </html>
