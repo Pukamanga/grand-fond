@@ -45,6 +45,13 @@ T('« Y\'a pot ! » pour les bonnes nouvelles, sauf la victoire',()=>{const pots
  const g=deb();A.deepEqual(pots(ok(g,0,'capitaine',{t:'surface',s:1})),[1]);for(let i=0;i<3;i++)A.deepEqual(pots(ok(g,0,'mecano',{t:'secu'})),[]);A.deepEqual(pots(ok(g,0,'mecano',{t:'secu'})),[0]);
  g.eq[0].barre=[0,1,2,3,4];A.deepEqual(pots(ok(g,0,'mecano',{t:'barre',i:5})),[1]);
  const l=g.cases.map((z,i)=>z.c==='A'?i:-1).filter(i=>i>=0);g.eq[0].barre=l.slice(1);A(ok(g,0,'mecano',{t:'barre',i:l[0]}).fx.filter(f=>f.son==='pot').every(f=>f.e===0&&f.r==='mecano'))});
+T('« Y\'a pas pot ! » pour les mauvaises nouvelles, défaite comprise',()=>{const pas=x=>x.fx.filter(f=>f.son==='paspot').map(f=>f.e);
+ const tir=(n0,n1,c=4)=>{const g=deb();g.eq[0].jauge.torpille=3;g.eq[1].coque=c;ok(g,0,'capitaine',{t:'systeme',k:'torpille',p:[1,1]});ok(g,0,'capitaine',{t:'degats',n:n0});return pas(ok(g,1,'capitaine',{t:'degats',n:n1}))};
+ A.deepEqual(tir(0,1),[1]);A.deepEqual(tir(0,0),[0]);A.deepEqual(tir(1,1),[0,1]);A.deepEqual(tir(0,2,2),[1]);A.deepEqual(tir(1,2,2),[1]);
+ for(const oui of[true,false]){const g=deb();g.eq[0].jauge.drone=4;ok(g,0,'capitaine',{t:'systeme',k:'drone',s:2});A.deepEqual(pas(ok(g,1,'capitaine',{t:'drone',oui})),[oui?1:0])}
+ const g=deb();A.deepEqual(pas(ok(g,0,'capitaine',{t:'systeme',k:'mine'})),[0]);const h=deb();h.eq[0].jauge.mine=3;h.eq[0].barre=[h.cases.findIndex(z=>z.t==='arme')];A.deepEqual(pas(ok(h,0,'capitaine',{t:'systeme',k:'mine'})),[0]);
+ const s=deb();ok(s,0,'capitaine',{t:'surface',s:1});A.deepEqual(pas(ok(s,0,'mecano',{t:'echec'})),[]);ok(s,0,'mecano',{t:'secu'});A.deepEqual(pas(ok(s,0,'mecano',{t:'echec'})),[0]);
+ const p=deb();p.eq[0].barre=[0,1,2,3,4];A.deepEqual(pas(ok(p,0,'mecano',{t:'barre',i:5})),[0])});
 T('inepties : la réponse au sonar arrive chez celui qui l\'a lancé',()=>{const g=deb();g.eq[0].jauge.sonar=3;const x=ok(g,0,'capitaine',{t:'systeme',k:'sonar'});A.deepEqual([sons(x,0,'salle'),sons(x,1,'oreille')],[['sonar'],['sonar']]);const y=ok(g,1,'capitaine',{t:'sonar',infos:[{k:'ligne',v:3},{k:'colonne',v:'A'}]});A.deepEqual([sons(y,0,'salle'),sons(y,1,'salle')],[['inepties'],[]])});
 T('secret',()=>{const g=deb();g.eq[0].jauge.mine=3;ok(g,0,'capitaine',{t:'systeme',k:'mine'});A.equal(M.vue(g,0,['second']).mines,undefined);const v=M.vue(g,1,['oreille']);A(!('jauge' in v)&&!('barre' in v)&&!('mines' in v));const x=ok(g,0,'second',{t:'jauge',k:'sonar'});A(x.fx.filter(f=>f.e===1).every(f=>f.a==='oreille'&&!/sonar/i.test(JSON.stringify(f))))});
 T('5000 parties au hasard',()=>{let s=7;const al=n=>{s=(s*48271)%2147483647;return s%n},un=l=>l[al(l.length)];let fins=0,coups=0;
