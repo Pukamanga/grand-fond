@@ -58,6 +58,11 @@ const xy=(q,n)=>Array.isArray(q)&&q.length===n&&q.every(Number.isFinite);
 const valide=p=>{try{return p.v===3&&p.meca.z.every(z=>xy(z.p,2)&&z.p.every(k=>[0,1,2].includes(k)))&&['A','B','C'].every(c=>/^[MLHVCQ\d .,-]{1,400}$/.test(p.meca.voies[c].v)&&p.meca.voies[c].m.length<12&&p.meca.voies[c].m.every(q=>xy(q,3)))&&Object.keys(DIR).every(d=>xy(p.meca.noms[d],2))&&p.meca.z.length===24&&p.meca.z.every(z=>DIR[z.cap]&&TYPES[z.t]&&['','A','B','C'].includes(z.c))&&Object.keys(DIR).every(d=>p.meca.z.filter(z=>z.cap===d).length===6)&&['A','B','C'].every(c=>[0,4].includes(p.meca.z.filter(z=>z.c===c).length))
   &&p.sec.z.length<=60&&p.sec.z.every(z=>SYS[z.s]||z.s==='coque')&&Object.keys(SYS).every(k=>{const n=p.sec.z.filter(z=>z.s===k).length;return n>0&&n<=8})}catch(e){return false}};
 $('fplanches').onchange=async e=>{const f=e.target.files[0];if(!f)return;let p=null;try{if(f.size<6e6)p=JSON.parse(await f.text())}catch(x){}e.target.value='';if(!p||!valide(p)){$('aplanches').textContent='Ce fichier ne convient pas : il faut la version mes-planches-2.';return}Reseau.planches(p)};
+/* Lien personnel : la disposition voyage après le # (#p=, JSON compressé en base64url), que le navigateur n'envoie jamais au site. */
+const planchesDuLien=async()=>{const m=/^#p=([\w-]{1,8000})$/.exec(location.hash);if(!m)return;let p=null;
+  try{const o=Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));p=JSON.parse(await new Response(new Blob([o]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text())}catch(e){}
+  $('planlien').hidden=false;$('planlien').textContent=p&&valide(p)&&Reseau.planches(p)?'Disposition de votre boîte chargée. Elle servira pour les parties créées sur ce téléphone.':'Ce lien n\'a pas pu charger la disposition de votre boîte. Chargez le fichier dans le salon.'};
+planchesDuLien();addEventListener('hashchange',planchesDuLien);
 Reseau.ecoute('salon',m=>{const avant=salon;salon=m;
   $('lecode').textContent=$('mcode').textContent=m.code;
   for(const b of $('sieges').querySelectorAll('button')){const o=m.sieges[+b.dataset.e][b.dataset.r];b.setAttribute('aria-pressed',!!(o&&o.moi));b.disabled=!!(o&&!o.moi&&o.la);b.querySelector('small').textContent=o?(o.moi?'Vous':o.nom)+(o.la?'':', déconnecté')+(b.dataset.r==='capitaine'&&o.micro?', micro prêt':''):'Libre'}
