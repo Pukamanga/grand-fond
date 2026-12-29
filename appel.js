@@ -6,7 +6,8 @@ const M=Marseillaise,$=i=>document.getElementById(i),SONNE=0,PARLE=1,AIR=2,CHANT
 let a=null,mene=false,gel=false,etape=-1,t0=0,b0=0,s=0,ligne=null,erreur='',pause=false,occupe=false,juge=null,avis='attente',mot='',tMot=0,tVu=0,tEnvoi=0,chante=0,battue=0,boucle=null,sonne=0,parle=-1,exige='normale',dessin='';
 const maintenant=()=>performance.now()/1000,envoie=x=>Reseau.envoie({t:'act',role:'mecano',a:x});
 const temps=()=>maintenant()-t0,place=()=>b0+temps()/M.SEC;
-const DUREES=M.DISCOURS.map(d=>d.map(l=>1.4+l.length*.05)),dureeD=d=>DUREES[d].reduce((x,y)=>x+y,0);
+/* Durée des répliques enregistrées (voix/general-discours-phrase.mp3), en secondes. */
+const DUREES=[[6.08,6.29,4.25,5.6],[5.58,5.62,4.63,6.6],[5.91,4.39,4.45,4.92]].map(d=>d.map(s=>s+.45)),dureeD=d=>DUREES[d].reduce((x,y)=>x+y,0);
 const phrase=()=>{let t=temps(),i=0;const d=DUREES[a.d];while(i<d.length-1&&t>=d[i]){t-=d[i];i++}return i};
 
 $('appel').innerHTML=`<div class="fil"><img src="${PORTRAIT}" alt="Le Général, au téléphone" width="640" height="800"><div><b class="etiquette">Ligne directe</b><p id="adit"></p></div></div>
@@ -30,14 +31,14 @@ function ferme(){Son.coupeFil();if(ligne){ligne.coupe();ligne=null;if(!Reseau.mi
 function suspend(){if(mene&&etape>SONNE){pause=true;etape=SONNE;Son.coupeFil();dessine()}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')suspend()});
 $('adecroche').onclick=decroche;
-$('apasse').onclick=()=>{if(etape===PARLE)va(AIR);else if(etape===AIR)va(CHANTE,-COMPTE);else if(etape===CHANTE)va(AIR)};
+$('apasse').onclick=()=>{if(etape===PARLE)va(CHANTE,-COMPTE);else if(etape===AIR)va(CHANTE,-COMPTE);else if(etape===CHANTE)va(AIR)};
 $('atrace').onclick=()=>envoie({t:'raccroche'});
 
 function tour(){
   if(!a)return;
   if(mene&&!gel){const t=maintenant();
     if(etape===SONNE){if(!pause&&!occupe&&!erreur&&t-sonne>3.4){sonne=t;Son.enSalle('telephone')}}
-    else if(etape===PARLE){const i=phrase();if(i!==parle){parle=i;Son.murmure(DUREES[a.d][i]-1)}if(temps()>dureeD(a.d))va(AIR)}
+    else if(etape===PARLE){const i=phrase();if(i!==parle){parle=i;if(!Son.replique(`general-${a.d}-${i}`))Son.murmure(DUREES[a.d][i]-1)}if(temps()>dureeD(a.d))va(CHANTE,-COMPTE)}
     else if(etape===AIR){if(place()>M.EXTRAIT+1)va(CHANTE,-COMPTE)}
     else if(etape===CHANTE){const b=place(),dt=Math.min(.2,t-tVu);tVu=t;
       if(Math.floor(b)>battue){battue=Math.floor(b);Son.battue(b<0)}
@@ -68,14 +69,14 @@ function dessine(){
   ecris('aavis',etape===AIR?'On écoute':!mene||etape!==CHANTE?'Chant juste':{juste:'C\'est juste',faux:'Trop loin de l\'air',silence:'On n\'entend rien',attente:'Le Général écoute'}[avis]);
   ecris('as',`${Math.floor(s)} s sur ${M.DUREE}`);$('acrans').setAttribute('aria-label',`${Math.floor(s)} secondes sur ${M.DUREE}`);[...$('acrans').children].forEach((c,i)=>c.classList.toggle('mis',i<Math.floor(s)));
   $('adecroche').hidden=!mene||etape!==SONNE||gel;$('adecroche').disabled=occupe;ecris('adecroche',erreur?'Réessayer le micro':pause||s?'Reprendre le chant':'Décrocher');
-  $('apasse').hidden=!mene||etape<PARLE||gel;ecris('apasse',etape===PARLE?'Passer le discours':etape===AIR?'Chanter tout de suite':'Réécouter l\'air');
+  $('apasse').hidden=!mene||etape<PARLE||gel;ecris('apasse',etape===PARLE?'Passer le discours':etape===AIR?'Chanter tout de suite':'Entendre l\'air');
   $('atrace').hidden=!mene||gel||!(erreur||chante>DELAI_TRACE)}
 
 /* Appelé à chaque mise à jour de la partie. x : état de l'appel ou null. */
 function montre(x,conduit,arret,niveau){
-  if(!x){if(a){a=null;ferme();clearInterval(boucle);boucle=null}return}
+  if(!x){if(a){a=null;if(mene&&s>=M.DUREE-.3)Son.replique('general-fin',true);ferme();clearInterval(boucle);boucle=null}return}
   const neuf=!a,change=mene!==conduit;a=x;exige=niveau;
-  if(neuf||change){if(!neuf)ferme();mene=conduit;s=x.s;chante=0;sonne=0;mot='';etape=mene?SONNE:-1}
+  if(neuf||change){if(!neuf)ferme();mene=conduit;s=x.s;chante=0;sonne=0;mot='';etape=mene?SONNE:-1;if(mene){DUREES[x.d].forEach((_,i)=>Son.charge(`general-${x.d}-${i}`));Son.charge('general-fin')}}
   if(!mene){if(etape!==x.etape||Math.abs(place()-x.b)>.5){const nouvelle=etape!==x.etape;etape=x.etape;if(nouvelle||etape===CHANTE){b0=x.b;t0=maintenant()}}s=x.s}
   if(arret&&!gel)suspend();gel=arret;
   if(!boucle)boucle=setInterval(tour,60);dessine()}

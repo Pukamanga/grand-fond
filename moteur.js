@@ -3,6 +3,8 @@
 const NB=15,LET='ABCDEFGHIJKLMNO',COQUE=4;
 /* Part des surfaces où le Général appelle au lieu du tracé, et secondes de chant juste à cumuler. */
 const APPEL=.2,CHANT=15,DISCOURS=3;
+/* Largeur de la bande à suivre au doigt en surface, trait compris (il en occupe 9). */
+const BANDE=28;
 const DIR={N:[0,-1,'nord'],E:[1,0,'est'],S:[0,1,'sud'],O:[-1,0,'ouest']};
 const SYS={mine:{nom:'Mine',type:'arme',qui:'capitaine'},torpille:{nom:'Torpille',type:'arme',qui:'capitaine'},drone:{nom:'Drone',type:'detec',qui:'second'},sonar:{nom:'Sonar',type:'detec',qui:'second'},silence:{nom:'Silence',type:'spec',qui:'capitaine'},scenario:{nom:'Scénario',type:'spec',qui:'capitaine'}};
 const TYPES={arme:'Mine et torpille',detec:'Drone et sonar',spec:'Silence et scénario',rad:'Radiation'};
@@ -21,7 +23,7 @@ const surCarte=p=>Array.isArray(p)&&p.length===2&&p.every(v=>Number.isInteger(v)
 const unSecteur=s=>Number.isInteger(s)&&s>=1&&s<=9;
 /* Comme sur la table, l'appli ne connaît ni la route ni la position : les caps se disent à voix haute et les capitaines répondent eux-mêmes. */
 const equipe=()=>({jauge:{mine:0,torpille:0,drone:0,sonar:0,silence:0,scenario:0},barre:[],dose:[],du:0,mines:0,bloque:0,coque:COQUE,secu:0,appel:null,pret:false,suit:{s:false,m:false}});
-const nouvelle=(o={})=>({v:5,phase:'depart',cases:o.cases||EXEMPLE,plan:o.plan||PLAN,tailles:Object.assign({},TAILLES,o.tailles),eq:[equipe(),equipe()],gel:null,gagnant:null,appel:o.appel===undefined?APPEL:o.appel,oreille:o.oreille||'normale'});
+const nouvelle=(o={})=>({v:5,phase:'depart',cases:o.cases||EXEMPLE,plan:o.plan||PLAN,tailles:Object.assign({},TAILLES,o.tailles),eq:[equipe(),equipe()],gel:null,gagnant:null,appel:o.appel===undefined?APPEL:o.appel,oreille:o.oreille||'normale',bande:o.bande||BANDE});
 
 const enPanne=(g,t,type)=>g.cases.some((z,i)=>z.t===type&&t.barre.includes(i));
 /* Le capitaine et le second ne sont pas prévenus d'une panne : elle se demande au mécano, ou se découvre à ses dépens. */
@@ -178,13 +180,13 @@ function joue(g,e,role,act){
 
 /* Ce qu'une équipe a le droit de voir, réduit aux postes tenus par l'appareil. */
 function vue(g,e,roles){
-  const t=g.eq[e],l=g.gel,v={phase:g.phase,gagnant:g.gagnant,coque:t.coque,ennemi:g.eq[1-e].coque,secu:t.secu,appel:t.appel||null,exige:g.oreille||'normale',pret:t.pret,gel:l&&{t:l.t,moi:attendu(g,e),quoi:l.quoi,p:l.p,s:l.s}};
+  const t=g.eq[e],l=g.gel,v={phase:g.phase,gagnant:g.gagnant,coque:t.coque,ennemi:g.eq[1-e].coque,secu:t.secu,appel:t.appel||null,exige:g.oreille||'normale',bande:g.bande||BANDE,pret:t.pret,gel:l&&{t:l.t,moi:attendu(g,e),quoi:l.quoi,p:l.p,s:l.s}};
   if(roles.includes('second')||roles.includes('capitaine'))v.bloque=t.bloque;
   if(roles.includes('second')){v.jauge=t.jauge;v.tailles=g.tailles;v.dispo={};for(const k in SYS)v.dispo[k]=dispo(g,e,k)}
   if(roles.includes('capitaine')){v.mines=t.mines;v.calme=calme(g,e)}
   if(roles.includes('mecano')){v.barre=t.barre;v.dose=t.dose;v.du=t.du||0;v.cases=g.cases;v.plan=g.plan;v.panne={};for(const y of['arme','detec','spec'])v.panne[y]=enPanne(g,t,y)}
   return v}
 
-const M={NB,LET,DIR,SYS,TYPES,EXEMPLE,PLAN,TAILLES,COQUE,CHANT,nom,nouvelle,joue,vue,dispo,peut,complete};
+const M={NB,LET,DIR,SYS,TYPES,EXEMPLE,PLAN,TAILLES,COQUE,CHANT,BANDE,nom,nouvelle,joue,vue,dispo,peut,complete};
 if(typeof module!=='undefined')module.exports=M;else racine.Moteur=M;
 })(typeof window!=='undefined'?window:globalThis);

@@ -55,7 +55,10 @@ const SECTIONS=[
   {nom:'La salle des machines',ico:'cle',o:rond(8,8,324,204,[14,14,14,14]),i:rond(52,52,236,116,[6,6,6,6])},
   {nom:'Les archives et charentaises',ico:'silence',o:[[332,14],[332,206],[150,206],[8,146],[8,74],[150,14]],i:[[288,58],[288,162],[159,162],[52,117],[52,103],[159,58]]}];
 const ch=l=>'M'+l.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join('L');
-const surface=n=>{const s=SECTIONS[n],cx=s.i.reduce((t,p)=>t+p[0],0)/s.i.length,m=n===1?[170,148]:[n===3?196:170,110];
+/* Section n avec une bande de la largeur voulue, resserrée autour de sa ligne médiane (44 à l'origine). */
+const section=(n,large=44)=>{const s=SECTIONS[n],k=large/44,vers=(a,b)=>a.map((p,j)=>p.map((v,c)=>{const m=(v+b[j][c])/2;return m+(v-m)*k}));return{nom:s.nom,ico:s.ico,o:vers(s.o,s.i),i:vers(s.i,s.o)}};
+const apercu=large=>{const s=section(1,large);return`<svg class="trace" viewBox="0 0 340 220" aria-hidden="true"><path class="bande" fill-rule="evenodd" d="${ch(s.o)}Z${ch(s.i)}Z"/><path class="doigt" d="M30 190V106H70"/></svg>`};
+const surface=(n,large)=>{const s=section(n,large),cx=s.i.reduce((t,p)=>t+p[0],0)/s.i.length,m=n===1?[170,148]:[n===3?196:170,110];
   return`<div class="etapes">${SECTIONS.map((q,i)=>`<i class="${i<n?'fait':i===n?'ici':''}">${i+1}</i>`).join('')}</div><h3>${s.nom}</h3><svg id="trace" class="trace" viewBox="0 0 340 220" role="img" aria-label="Section ${n+1} : ${s.nom}"><path class="cloison" d="${ch(s.i)}Z"/><svg x="${m[0]-32}" y="${m[1]-32}" width="64" height="64" viewBox="0 0 64 64">${I[s.ico]}</svg><path class="bande" fill-rule="evenodd" d="${ch(s.o)}Z${ch(s.i)}Z"/><path class="doigt" id="doigt" d=""/></svg>`};
 
 /* Vieux tampon administratif : l'encre manque par endroits. */
@@ -68,5 +71,5 @@ const coque=n=>`<svg class="sm" viewBox="0 0 92 30" aria-hidden="true"><path d="
 const NOTES={
   second:['Note 14 : le second ne tapote pas les cadrans. Ils sont susceptibles.','Note 22 : la torpille de type baguette se tire du jour. Rassise, elle rebondit.','Note 31 : le pigeon du drone a droit à deux pauses. Il est syndiqué.','Note 40 : pour écouter, tendre l\'oreille. Pour bien écouter, se taire.','Note 58 : le port des charentaises est obligatoire en mode silence.','Note 63 : ce dossier est secret. Merci de ne pas y poser votre café.'],
   mecano:['Note 7 : toute fuite sera signalée en trois exemplaires, dont un sec.','Note 19 : le réacteur se répare à la clé de douze. Rendez la clé de treize.','Note 26 : un bouton barré n\'est pas décoratif.','Note 35 : il est interdit de réchauffer son plat sur le réacteur. On sait qui c\'est.','Note 44 : en cas de panne, dire « c\'est normal » avec assurance.','Note 51 : le Service nie l\'existence de ce sous-marin, et de cette note.']};
-return{tampon,ico,picto,cadran,mecano,voyant,compteur,surface,coque,SECTIONS,NOTES}
+return{tampon,ico,picto,cadran,mecano,voyant,compteur,surface,section,apercu,coque,NOTES}
 })();

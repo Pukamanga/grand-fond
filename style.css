@@ -26,7 +26,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .eq{display:grid;gap:6px;align-content:start}.eq h2{font-size:19px}
 .eq button{text-align:left;min-height:58px;line-height:1.2}.eq small{display:block;font-weight:400;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #prep,#phote,#pmicro{display:grid;gap:10px}#phote{border-top:1px solid var(--trait);padding-top:12px}
-#pcasque{background:var(--creux);padding:10px 12px;border-radius:8px}
+#pcasque{display:grid;gap:4px;background:var(--creux);padding:10px 12px;border-radius:8px}
 #jeu{padding-top:0;gap:10px}
 #jeu>header{position:sticky;top:0;z-index:3;background:var(--creux);margin-inline:-14px;padding:calc(8px + env(safe-area-inset-top)) 14px 8px}
 #onglets{display:flex;gap:6px;flex:1}#onglets button{flex:1;min-height:44px;padding:4px 6px;font-size:15px}#onglets:has(:nth-child(3)) button{font-size:13px;padding:2px;flex:1 1 auto}#code::placeholder{text-transform:none}#onglets .appel{box-shadow:0 0 0 3px var(--signal)}
@@ -98,3 +98,4 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:6px;font-wei
 #asuite{font-size:17px;color:#5d5a4b;min-height:1.35em;border-bottom:1px solid #1c242640;padding-bottom:7px}
 .juste{display:flex;align-items:center;gap:8px}.juste #as{margin-left:auto}.lampe.eteinte{background:#8d8b80}
 .crans{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:3px}.crans i{height:16px;border:1.5px solid #1c2426;border-radius:2px;background:#e2d6b8}.crans .mis{background:#3f8a5a}
+.reglage{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:14px;align-items:center}#vbande{background:linear-gradient(#d9cfb6,#c3b797);border:2px solid var(--trait);border-radius:10px;padding:6px}

@@ -35,9 +35,15 @@ $('partage').onclick=async()=>{const u=lien();try{if(navigator.share)await navig
 $('sieges').innerHTML=[0,1].map(e=>`<div class="eq"><h2>Équipe ${e+1}</h2>${Reseau.ROLES.map(r=>`<button data-e="${e}" data-r="${r}">${NOMS[r]}<small></small></button>`).join('')}</div>`).join('');
 $('sieges').onclick=e=>{const b=e.target.closest('button');if(b)Reseau.envoie({t:'siege',eq:+b.dataset.e,role:b.dataset.r})};
 for(const c of document.querySelectorAll('.enceinte'))c.onchange=()=>{cEnceinte=c.checked;regleSon();for(const d of document.querySelectorAll('.enceinte'))d.checked=enceinte();if(c.checked)Son.enSalle('pret')};
+let casque=!!Reseau.lis('gf-casque');
+const regleCasque=()=>{for(const d of document.querySelectorAll('.casque'))d.checked=casque;$('lbrute').hidden=!casque;Son.avecCasque(casque)};
+for(const c of document.querySelectorAll('.casque'))c.onchange=()=>{casque=c.checked;try{localStorage.setItem('gf-casque',JSON.stringify(casque))}catch(e){}regleCasque();maj()};
+regleCasque();
+Son.surParole=on=>{if(salon&&tient('oreille'))Reseau.envoie({t:'hp',on})};
+let retenu=false;Reseau.ecoute('retiens',m=>{if(retenu!==m.on){retenu=m.on;majMicro()}});
 const basculeMicro=async()=>{if(Reseau.micro){Reseau.fermeMicro();return}Son.session('play-and-record');try{await Reseau.ouvreMicro();microMsg='Micro ouvert. Votre voix partira en direct chez l\'ennemi.'}catch(e){Son.session('playback');microMsg=e.name==='NotFoundError'?'Aucun micro trouvé.':'Micro refusé. Autorisez-le dans les réglages du navigateur. Sans lui, l\'ennemi n\'entend pas vos caps.'}majMicro()};
 const majMicro=()=>{const m=Reseau.micro;$('micro').textContent=m?'Micro ouvert, toucher pour couper':'Autoriser le micro';$('micro').className=m?'':'fort';$('amicro').textContent=microMsg||'Votre voix part en direct dans le casque de l\'oreille d\'or adverse.';
-  $('microjeu').textContent=!m?'Micro coupé, toucher pour l\'ouvrir':coupure?'L\'ennemi ne vous entend pas. Rouvrir le micro':Reseau.voixOk()?'L\'ennemi vous entend. Couper un instant':'Micro ouvert, liaison vocale en cours…';$('microjeu').className=m&&!coupure?'':'fort'};
+  $('microjeu').textContent=!m?'Micro coupé, toucher pour l\'ouvrir':coupure?'L\'ennemi ne vous entend pas. Rouvrir le micro':retenu?'L\'ennemi parle : votre micro attend':Reseau.voixOk()?'L\'ennemi vous entend. Couper un instant':'Micro ouvert, liaison vocale en cours…';$('microjeu').className=m&&!coupure?'':'fort'};
 /* Coupure passagère, sans fermer le micro : pendant un silence, ou pour parler à son équipe seulement.
    Seul le capitaine le rouvre : une réouverture automatique pourrait trahir sa direction. */
 const coupeMicro=()=>{coupure=1;Reseau.muet(true);majMicro();maj()};
@@ -45,7 +51,8 @@ const rouvre=()=>{coupure=0;Reseau.muet(false);majMicro();maj()};
 $('micro').onclick=basculeMicro;$('microjeu').onclick=()=>Reseau.micro?(coupure?rouvre():coupeMicro()):basculeMicro();setInterval(()=>{if(tient('capitaine'))majMicro()},2000);
 Reseau.ecoute('microferme',()=>{microMsg='';coupure=0;Son.session('playback');majMicro()});
 $('six').onchange=()=>Reseau.six($('six').checked);
-for(const i of['gfreq','gexige'])$(i).onchange=()=>Reseau.general(+$('gfreq').value,$('gexige').value);
+for(const i of['gfreq','gexige','gbande'])$(i).onchange=()=>Reseau.surface(+$('gfreq').value,$('gexige').value,+$('gbande').value);
+const montreBande=()=>{$('vbande').innerHTML=Pupitres.apercu(+$('gbande').value)};$('gbande').oninput=montreBande;
 $('lancer').onclick=()=>Reseau.lance();
 const xy=(q,n)=>Array.isArray(q)&&q.length===n&&q.every(Number.isFinite);
 const valide=p=>{try{return p.v===3&&p.meca.z.every(z=>xy(z.p,2)&&z.p.every(k=>[0,1,2].includes(k)))&&['A','B','C'].every(c=>/^[MLHVCQ\d .,-]{1,400}$/.test(p.meca.voies[c].v)&&p.meca.voies[c].m.length<12&&p.meca.voies[c].m.every(q=>xy(q,3)))&&Object.keys(DIR).every(d=>xy(p.meca.noms[d],2))&&p.meca.z.length===24&&p.meca.z.every(z=>DIR[z.cap]&&TYPES[z.t]&&['','A','B','C'].includes(z.c))&&Object.keys(DIR).every(d=>p.meca.z.filter(z=>z.cap===d).length===6)&&['A','B','C'].every(c=>[0,4].includes(p.meca.z.filter(z=>z.c===c).length))
@@ -56,7 +63,7 @@ Reseau.ecoute('salon',m=>{const avant=salon;salon=m;
   for(const b of $('sieges').querySelectorAll('button')){const o=m.sieges[+b.dataset.e][b.dataset.r];b.setAttribute('aria-pressed',!!(o&&o.moi));b.disabled=!!(o&&!o.moi&&o.la);b.querySelector('small').textContent=o?(o.moi?'Vous':o.nom)+(o.la?'':', déconnecté')+(b.dataset.r==='capitaine'&&o.micro?', micro prêt':''):'Libre'}
   $('pmicro').hidden=!m.roles.includes('capitaine');$('pcasque').hidden=!m.roles.includes('oreille');$('phote').hidden=!m.hote;$('attentehote').hidden=m.hote;$('mfinir').hidden=!m.hote;
   if(!m.roles.includes('capitaine')&&Reseau.micro)Reseau.fermeMicro();
-  $('six').checked=m.six;$('gfreq').value=m.appel;$('gexige').value=m.oreille;$('aplanches').textContent=m.planches?'Disposition de votre boîte chargée. Les pupitres la suivent.':'Sans ce fichier, les symboles du mécano suivent une disposition d\'exemple.';
+  $('six').checked=m.six;$('gfreq').value=m.appel;$('gexige').value=m.oreille;$('gbande').value=m.bande;montreBande();$('aplanches').textContent=m.planches?'Disposition de votre boîte chargée. Les pupitres la suivent.':'Sans ce fichier, les symboles du mécano suivent une disposition d\'exemple.';
   const vides=[0,1].flatMap(e=>Reseau.ROLES.filter(r=>!m.sieges[e][r]).map(r=>`${NOMS[r].toLowerCase()} ${e+1}`));$('lancer').disabled=!!vides.length;const muets=[0,1].filter(e=>m.sieges[e].capitaine&&!m.sieges[e].capitaine.micro);
   $('manque').textContent=[vides.length?'Postes libres : '+vides.join(', ')+'.':'',muets.length?`Micro à autoriser par le capitaine ${muets.map(e=>e+1).join(' et le capitaine ')} : sinon, l'ennemi n'entend pas ses caps.`:''].filter(Boolean).join(' ');
   for(const d of document.querySelectorAll('.enceinte'))d.checked=enceinte();
@@ -125,14 +132,14 @@ function majMec(arret,verdict){if(V.du)gomme=false;
   const jeu=V.phase==='jeu'&&!V.secu&&!V.gel,n=4-V.secu;
   pose('omec',verdict||arret||(V.appel?'Le Général appelle. Tenez le téléphone au milieu de l\'équipage.':V.secu?`Section ${n+1} sur 4. Un tour complet au doigt, sans toucher les bords, puis passez le téléphone.`:!jeu?'On attend le départ.':V.du?'Cochez une radiation.':gomme?'Touchez le bouton à rétablir.':'Barrez un bouton du cap annoncé.'),V.secu||gomme||V.du);
   $('pmec').hidden=!!V.secu;$('plongee').hidden=!V.secu||!!V.appel;$('p-mecano').querySelector('.gomme').hidden=!!V.secu;
-  if(V.secu&&$('plongee').dataset.n!==String(n)){$('plongee').dataset.n=n;$('plongee').innerHTML=Pupitres.surface(n);$('plongee').classList.remove('faux')}
+  if(V.secu&&$('plongee').dataset.n!==String(n)){$('plongee').dataset.n=n;$('plongee').innerHTML=Pupitres.surface(n,V.bande);$('plongee').classList.remove('faux')}
   const cle=JSON.stringify([V.cases,V.plan]);if(schema!==cle){schema=cle;$('pmec').innerHTML=Pupitres.mecano(V.cases,V.plan)}
   for(const b of $('pmec').querySelectorAll('.bouton')){const i=+b.dataset.i,z=V.cases[i],x=V.barre.includes(i);const ds=V.dose.includes(i);b.classList.toggle('x',x);b.classList.toggle('dose',ds);const duRad=!!V.du&&!V.secu&&z.t==='rad'&&!x;b.classList.toggle('choix',duRad);b.disabled=!jeu||x!==gomme||ds||(!!V.du&&!duRad);b.setAttribute('aria-label',`${DIR[z.cap][2]}, ${TYPES[z.t]}${ds?', dose reçue':x?', barré':''}`)}
   for(const p of $('pmec').querySelectorAll('[data-d]'))p.classList.toggle('danger',V.cases.filter((z,i)=>z.cap===p.dataset.d&&!V.barre.includes(i)).length===1);
   const r=V.cases.map((z,i)=>z.t==='rad'?i:-1).filter(i=>i>=0);
   for(const c of $('pmec').querySelectorAll('.coin')){const y=c.dataset.y,h=y==='rad'?Pupitres.compteur(r.filter(i=>V.barre.includes(i)).length,r.length):Pupitres.voyant(y,V.panne[y]);if(c.v!==h){c.v=h;c.innerHTML=h}}}
 function majOre(arret,verdict){
-  const s=liaison==='connected'?'Voix du capitaine ennemi en direct.':salon.microEnnemi?'Liaison vocale en cours…':'Le capitaine ennemi n\'a pas ouvert son micro : ses caps ne s\'entendent pas.';
+  const s=liaison==='connected'?casque?'Voix du capitaine ennemi en direct.':'Voix ennemie sur haut-parleur : le micro de votre capitaine attend pendant qu\'elle parle.':salon.microEnnemi?'Liaison vocale en cours…':'Le capitaine ennemi n\'a pas ouvert son micro : ses caps ne s\'entendent pas.';
   pose('oore',verdict||arret||(V.appel?'Le Général est en ligne : chantez avec l\'équipage. ':'')+s,false);dessineOreille()}
 function dessineOreille(){const l=[decal.slice()];const traits=[];for(const d of tracer){const p=l[l.length-1];if(d==='?'){traits.push(p);continue}l.push([p[0]+DIR[d][0],p[1]+DIR[d][1]])}
   const f=l[l.length-1];$('go').innerHTML=`<path d="${ligne(l)}" fill="none" stroke="#26070a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>`+l.map((p,i)=>`<circle cx="${p[0]*C+16}" cy="${p[1]*C+16}" r="5" fill="#26070a"/>`).join('')+traits.map(p=>`<circle cx="${p[0]*C+16}" cy="${p[1]*C+16}" r="15" fill="none" stroke="#b3111e" stroke-width="4" stroke-dasharray="7 5"/>`).join('')+`<circle cx="${l[0][0]*C+16}" cy="${l[0][1]*C+16}" r="8" fill="#fff" stroke="#26070a" stroke-width="3"/><circle cx="${f[0]*C+16}" cy="${f[1]*C+16}" r="9" fill="#b3111e"/>`;$('annule').disabled=!tracer.length}
@@ -188,7 +195,7 @@ $('senvoie').onclick=()=>{const l=listes.map(({k,v})=>({k:k.value,v:k.value==='c
 
 /* surface : tour de chaque section au doigt, dans le repère du dessin */
 let doigt=null;
-const aTracer=()=>tient('mecano')&&onglet==='mecano'&&V&&V.secu&&!V.appel&&!V.gel?Pupitres.SECTIONS[4-V.secu]:null;
+const aTracer=()=>tient('mecano')&&onglet==='mecano'&&V&&V.secu&&!V.appel&&!V.gel?Pupitres.section(4-V.secu,V.bande):null;
 const dans=(p,q)=>{let r=false;for(let i=0,j=q.length-1;i<q.length;j=i++){const a=q[i],b=q[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])r=!r}return r};
 /* Zéro tolérance : le trait, avec son épaisseur, ne doit jamais toucher un bord, et le tour doit se refermer. */
 const TRAIT=4.5,auBord=(p,q)=>q.some((b,i)=>{const a=q[i?i-1:q.length-1],dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l)):0;return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)<TRAIT});

@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
 <section id="accueil">
@@ -29,13 +29,14 @@
   <div id="sieges"></div>
   <div id="prep">
     <div id="pmicro" hidden><button id="micro">Autoriser le micro</button><p class="doux" id="amicro">Votre voix part en direct dans le casque de l'oreille d'or adverse.</p></div>
-    <p id="pcasque" hidden>Branchez un casque ou des écouteurs. Sur iPhone, coupez le mode silencieux.</p>
+    <div id="pcasque" hidden><label class="sw"><input type="checkbox" class="casque"> J'ai branché un casque ou des écouteurs</label><p class="doux">Conseillé. Sans casque, le micro de votre capitaine se coupe pendant que l'ennemi parle, pour éviter l'écho. Sur iPhone, coupez le mode silencieux.</p></div>
     <label class="sw"><input type="checkbox" class="enceinte"> Ce téléphone joue les bruits de la salle</label>
   </div>
   <div id="phote" hidden>
     <label class="sw"><input type="checkbox" id="six"> Jauge scénario à 6 cases</label>
     <div class="deux"><label>Appel surprise en surface<select id="gfreq"><option value="0.2">1 fois sur 5</option><option value="1">À chaque fois</option><option value="0">Jamais</option></select></label>
     <label>Oreille du Général<select id="gexige"><option value="indulgente">Indulgente</option><option value="normale">Normale</option><option value="severe">Sévère</option></select></label></div>
+    <div class="reglage"><label>Largeur de la bande à tracer<input type="range" id="gbande" min="14" max="44" step="2"></label><div id="vbande"></div></div>
     <label>Disposition de votre boîte (fichier mes-planches)<input type="file" id="fplanches" accept=".json,application/json"></label>
     <p class="doux" id="aplanches"></p>
     <button id="lancer" class="fort">Plonger</button><p id="manque" class="doux"></p>
@@ -64,7 +65,8 @@
       <div class="traits" id="traits"><button data-t="N">Nord</button><button data-t="E">Est</button><button data-t="S">Sud</button><button data-t="O">Ouest</button></div>
       <div class="ligne"><button id="annule">Effacer</button><button id="silent">Silence</button><button id="vide">Feuille vierge</button></div>
       <div class="bal"><label for="bal">Voix</label><input type="range" id="bal" min="0" max="100" value="45" aria-label="Équilibre entre voix et machines"><span>Machines</span></div>
-      <label class="sw"><input type="checkbox" id="brute"> Voix sans effet, si vous n'entendez pas le capitaine</label>
+      <label class="sw"><input type="checkbox" class="casque"> Casque branché</label>
+      <label class="sw" id="lbrute"><input type="checkbox" id="brute"> Voix sans effet, si vous n'entendez pas le capitaine</label>
     </section>
   </div>
 </section>
@@ -84,13 +86,13 @@
 <dialog id="dconf"><p id="cq"></p><button id="coui" class="fort">Oui</button><button id="cnon">Annuler</button></dialog>
 
 <script src="lib/peerjs.min.js"></script>
-<script src="voix.js?v=11"></script>
-<script src="moteur.js?v=11"></script>
-<script src="son.js?v=11"></script>
-<script src="reseau.js?v=11"></script>
-<script src="pupitres.js?v=11"></script>
-<script src="marseillaise.js?v=11"></script>
-<script src="appel.js?v=11"></script>
-<script src="app.js?v=11"></script>
+<script src="voix.js?v=12"></script>
+<script src="moteur.js?v=12"></script>
+<script src="son.js?v=12"></script>
+<script src="reseau.js?v=12"></script>
+<script src="pupitres.js?v=12"></script>
+<script src="marseillaise.js?v=12"></script>
+<script src="appel.js?v=12"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>
