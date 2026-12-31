@@ -63,7 +63,9 @@ majCompte();synchro();
 const lien=()=>location.href.split('#')[0]+'#'+Reseau.code;
 $('partage').onclick=async()=>{const u=lien();try{if(navigator.share)await navigator.share({title:'Grand-Fond',text:'Rejoins la partie '+Reseau.code,url:u});else{await navigator.clipboard.writeText(u);$('partage').textContent='Lien copié'}}catch(e){if(e.name!=='AbortError')$('partage').textContent=u}};
 $('sieges').innerHTML=[0,1].map(e=>`<div class="eq"><h2>Équipe ${e+1}</h2><label class="sans-auto">Carte du capitaine<select data-num="${e}"><option value="">Sur papier</option><option value="1">À l'écran</option></select></label>${Reseau.ROLES.map(r=>`<button data-e="${e}" data-r="${r}">${NOMS[r]}<small></small></button>`).join('')}</div>`).join('');
-$('sieges').onclick=e=>{const b=e.target.closest('button');if(b)Reseau.envoie({t:'siege',eq:+b.dataset.e,role:b.dataset.r})};
+/* Le son d'un poste ne part que sur le téléphone de qui vient de le toucher, une fois le poste obtenu. */
+let touche='';
+$('sieges').onclick=e=>{const b=e.target.closest('button');if(!b)return;touche=b.dataset.e+b.dataset.r;Reseau.envoie({t:'siege',eq:+b.dataset.e,role:b.dataset.r})};
 $('sieges').onchange=e=>Reseau.envoie({t:'num',on:!!e.target.value});
 for(const c of document.querySelectorAll('.enceinte'))c.onchange=()=>{cEnceinte=c.checked;regleSon();for(const d of document.querySelectorAll('.enceinte'))d.checked=enceinte();if(c.checked)Son.enSalle('pret')};
 let casque=!!Reseau.lis('gf-casque');
@@ -99,6 +101,7 @@ const majMer=m=>{const c=m.mer;$('pmer').hidden=!c;for(const l of $('sieges').qu
 /* Les anciens liens personnels (#p=…) ouvrent le jeu normalement : la carte du mécano est la même pour tout le monde. */
 if(/^#p=/.test(location.hash))history.replaceState(null,'',location.pathname+location.search);
 Reseau.ecoute('salon',m=>{const avant=salon;salon=m;
+  if(m.lance)Son.coupePoste();else if(touche&&avant){const e=+touche[0],r=touche.slice(1),a=s=>!!(s.sieges[e][r]&&s.sieges[e][r].moi);if(a(m)!==a(avant)){touche='';if(a(m))Son.prisePoste(r);else Son.coupePoste()}}
   $('lecode').textContent=$('mcode').textContent=m.code;
   for(const b of $('sieges').querySelectorAll('button')){const o=m.sieges[+b.dataset.e][b.dataset.r];b.setAttribute('aria-pressed',!!(o&&o.moi));b.disabled=!!(o&&!o.moi&&o.la);b.querySelector('small').textContent=o?(o.moi?'Vous':o.nom)+(o.la?'':', déconnecté')+(b.dataset.r==='capitaine'&&o.micro?', micro prêt':''):'Libre'}
   document.body.classList.toggle('auto',!!m.ia);$('avecia').checked=!!m.ia;$('pia').hidden=!m.ia;if(m.ia){$('ianiveau').value=m.ia.niveau;$('iarythme').value=m.ia.rythme;$('iamer').value=m.ia.mer;$('iacarte').innerHTML=svg('Carte marine','gx',IA.MERS[m.ia.mer].iles)}

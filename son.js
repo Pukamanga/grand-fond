@@ -30,7 +30,7 @@ const ton=(o,f,t,d,g,type='sine',f2)=>{const s=ac.createOscillator(),e=ac.create
 const souf=(o,t,d,g,type,f,q=1,f2,att=.02)=>{const s=ac.createBufferSource(),b=ac.createBiquadFilter(),e=ac.createGain();s.buffer=bruit;s.loop=true;b.type=type;b.Q.value=q;b.frequency.setValueAtTime(f,t);if(f2)b.frequency.exponentialRampToValueAtTime(f2,t+d);e.gain.setValueAtTime(.0001,t);e.gain.exponentialRampToValueAtTime(g,t+att);e.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(b);b.connect(e);e.connect(o);s.start(t,Math.random()*2);s.stop(t+d+.05)};
 const parle=(o,k,t)=>{if(!voix[k])return;const s=ac.createBufferSource();s.buffer=voix[k];s.connect(o);s.start(t)};
 /* Sons enregistrés du dossier voix, avec un bruit synthétisé en secours s'ils ne sont pas chargés. */
-const CAPS=['N','E','S','O'],FICHIERS=['sonar','pot','paspot','inepties','alerte','torpille','approche',...CAPS.map(d=>'cap-'+d),...CAPS.map(d=>'auto-'+d),...['mine','torpille','drone','sonar','silence'].map(k=>'pret-'+k)];
+const CAPS=['N','E','S','O'],FICHIERS=['poste-mecano','poste-second','sonar','pot','paspot','inepties','alerte','torpille','approche',...CAPS.map(d=>'cap-'+d),...CAPS.map(d=>'auto-'+d),...['mine','torpille','drone','sonar','silence'].map(k=>'pret-'+k)];
 const extrait=(n,g,sinon)=>(o,t)=>{const b=repliques[n];if(!b||b==='attend'){charge(n);if(sinon)S[sinon](o,t);return}const s=ac.createBufferSource(),e=ac.createGain();e.gain.value=g;s.buffer=b;s.connect(e);e.connect(o);s.start(t)};
 /* Sons longs : un seul de chaque par sortie, qu'on peut baisser ou couper en route. */
 const longs=new Map(),PINGS=10,PAS=3.5;
@@ -103,6 +103,10 @@ const murmure=d=>{if(!ac)return;const o=ouvreFil();let t=ac.currentTime+.1;const
 const repliques={};
 const charge=n=>{if(!ac||repliques[n])return;repliques[n]='attend';fetch(`voix/${n}.mp3?v=6`).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((ok,ko)=>ac.decodeAudioData(b,ok,ko))).then(b=>repliques[n]=b).catch(()=>delete repliques[n])};
 const replique=(n,seule)=>{const b=repliques[n];if(!ac||!b||b==='attend')return false;const s=ac.createBufferSource(),g=ac.createGain();g.gain.value=1.1;s.buffer=b;s.connect(g);g.connect(seule?salle:ouvreFil());s.start();return true};
+/* Son d'un poste qu'on vient de prendre dans le salon : un seul à la fois, coupé si on rend le poste ou si on plonge. */
+let poste=null;
+const coupePoste=()=>{if(!poste)return;const p=poste;poste=null;p.e.gain.setTargetAtTime(0,ac.currentTime,.03);setTimeout(()=>{try{p.s.stop()}catch(x){}p.e.disconnect()},250)};
+const prisePoste=r=>{coupePoste();const n='poste-'+r,b=repliques[n];if(!ac||!FICHIERS.includes(n))return;if(!b||b==='attend'){charge(n);return}const s=ac.createBufferSource(),e=ac.createGain(),p={s,e};s.buffer=b;s.connect(e);e.connect(salle);s.onended=()=>{if(poste===p)poste=null};poste=p;s.start()};
 const battue=fort=>{if(ac)souf(salle,ac.currentTime+.01,.05,fort?.4:.1,'highpass',1800,.7,null,.003)};
 /* Micro branché sur une oreille mécanique, jamais sur les haut-parleurs. */
 const ligne=flux=>{const src=ac.createMediaStreamSource(flux),h=ac.createBiquadFilter(),an=ac.createAnalyser(),piste=flux.getAudioTracks()[0];h.type='highpass';h.frequency.value=85;an.fftSize=4096;src.connect(h);h.connect(an);const buf=new Float32Array(an.fftSize);
@@ -139,5 +143,5 @@ function emission(brut){
   return{flux:dest.stream,muet(v){coupee=v},retient(v){retenue=v;if(v)g.gain.setTargetAtTime(0,ac.currentTime,.012)},coupe(){clearInterval(b);try{src.disconnect();g.disconnect()}catch(e){}}}}
 function coupeFlux(){if(!fluxActif)return;clearInterval(guet);guet=null;if(fluxActif.fin)fluxActif.fin.disconnect();if(surParole)surParole(false);try{fluxActif.src.disconnect()}catch(e){}fluxActif.el.pause();fluxActif.el.srcObject=null;fluxActif=null}
 function voixBrute(on){brute=on;branche()}
-return{coupeLongs,baissePings,emission,avecCasque,charge,replique,set surParole(f){surParole=f},air,murmure,battue,coupeFil,ligne,ouvre,session,balance,ambiance,enSalle,enOreille,secours,flux,coupeFlux,voixBrute,get contexte(){return ac},noms:Object.keys(S)}
+return{prisePoste,coupePoste,coupeLongs,baissePings,emission,avecCasque,charge,replique,set surParole(f){surParole=f},air,murmure,battue,coupeFil,ligne,ouvre,session,balance,ambiance,enSalle,enOreille,secours,flux,coupeFlux,voixBrute,get contexte(){return ac},noms:Object.keys(S)}
 })();
