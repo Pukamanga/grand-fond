@@ -32,6 +32,14 @@ function partie(n0,n1,mer,vois,pas=1e9){const g=M.nouvelle({appel:0,mer:IA.MERS[
     const x=pense(e);ok(g,e,x.role,x.a);if(x.a.t==='cap'){caps++;if(vois&&caps%pas===0)vois(g)}
     if(!g.gel&&!g.eq[e].ordre&&['barre','surface','secu'].includes(x.a.t))e=1-e}
   return g}
+T('oreille d\'or de l\'automate : elle se trompe parfois, de moins en moins selon le grade',()=>{const{apprenti:a,titulaire:t,redoutable:r}=IA.NIVEAUX;A(a.erreur>t.erreur&&t.erreur>r.erreur&&r.erreur>0&&a.erreur<=.2);
+  let n=0;for(let i=0;i<20000;i++){const d=IA.malEntendu('N',t.erreur);A(M.DIR[d]);if(d!=='N')n++}A(Math.abs(n/20000-t.erreur)<.015,n/20000)});
+T('il doute au lieu de se perdre : des caps mal entendus n\'excluent pas la vraie case',()=>{let exclu=0,naif=0,vus=0;for(let p=0;p<12;p++){const h=[],oreille=()=>{let c=0;return d=>{if(h[c]===undefined)h[c]=IA.malEntendu(d,.15);return h[c++]}};let s,n;
+  partie('titulaire','titulaire',p%3,g=>{s=s||IA.piste(g,0,.15,oreille());n=n||IA.piste(g,0,0,oreille());const v=q=>!q.suis().cases().some(([x])=>String(x)===String(g.eq[0].pos));vus++;if(v(s))exclu++;if(v(n))naif++},6)}
+  A(exclu<=vus*.02,exclu+' sur '+vus);A(naif>vus*.1,'le témoin naïf devrait se perdre : '+naif+' sur '+vus)});
+T('un cap mal entendu est rattrapé par les indices suivants',()=>{const g=deb([0,14],[10,10]),j=g.ia.journal,c=d=>j.push({t:'cap',e:0,d}),s=IA.piste(g,0,.07,(k=>d=>k++===3?'S':d)(0)),proba=p=>(s.suis().cases().find(([q])=>String(q)===String(p))||[0,0])[1];
+  j.push({t:'surface',e:0,s:7});for(let i=0;i<4;i++)c('N');const doute=proba([0,10]);A(doute>0&&doute<.1);j.push({t:'vudrone',e:0,s:4,oui:false},{t:'vudrone',e:0,s:7,oui:true});for(let i=0;i<3;i++)c('E');j.push({t:'vudrone',e:0,s:7,oui:true});const avant=s.suis().perdu;A.equal(avant,0);
+  j.push({t:'vusonar',e:0,infos:[{k:'ligne',v:11},{k:'colonne',v:'N'}]});A(proba([3,10])>doute*3,'il devrait remonter : '+doute+' puis '+proba([3,10]))});
 T('système chargé : l\'oreille ennemie l\'entend une fois, sans rien d\'écrit, et aucun cap ne le couvre',()=>{const g=deb([2,12],[12,9],IA.MERS[2],12000);let t=Date.now()+1e4,fin=0,n=0;
   for(let i=0;i<4000&&g.phase==='jeu'&&n<4;i++){t+=250;const x=IA.pense(g,t);if(g.gel&&g.gel.t==='sonar')g.gel=null;if(!x)continue;const plein=x.a.t==='jauge'&&g.eq[x.e].jauge[x.a.k]+1===g.tailles[x.a.k],r=ok(g,x.e,x.role,x.a),l=r.fx.filter(f=>/^pret-/.test(f.voix||''));if(x.a.t==='cap')A(t>=fin);
     A.equal(l.length,plein?1:0);if(plein){n++;fin=t+6200;A.deepEqual([l[0].e,l[0].a,l[0].voix],[0,'oreille','pret-'+x.a.k]);A(!r.fx.some(f=>f.e===0&&f.texte))}}
