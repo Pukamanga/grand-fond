@@ -199,10 +199,11 @@ function majOre(arret,verdict){
   pose('oore',verdict||arret||(V.appel?'Le Général est en ligne : chantez avec l\'équipage. ':'')+s,false);dessineEtat();dessineOreille()}
 /* ---------- feuille de l'oreille d'or ----------
    tracer : la suite des caps entendus ('N'…) et des repères ({k…}) posés entre eux. L'appli pose les repères toute seule, au bout de la route ;
-   l'oreille d'or peut les avancer ou les reculer d'un cap. Un silence est un repère qui déplace la route : d (direction) et n (cases). */
+   l'oreille d'or peut les avancer ou les reculer d'un cap. Un silence porte des balises b, une par arrivée possible : {k (branche d'origine + déplacement), c (couleur)}.
+   Chaque balise fait partir sa copie de la route, et tous les caps suivants s'ajoutent à toutes les copies. */
 const REPERES={sonar:['S','#2f8558','Sonar'],drone:['D','#2f8558','Drone'],torpille:['T','#b3281d','Torpille ennemie'],mine:['M','#b3281d','Mine ennemie'],boum:['X','#1c2426','Explosion'],silence:['?','#8a5d06','Silence'],surface:['F','#1d5c80','Surface']};
 const court=m=>m.k==='sonar'?m.infos.map(i=>i.k==='secteur'?'s'+i.v:i.v).join(' · '):m.k==='drone'?`s${m.s} ${m.oui?'oui':'non'}`:m.k==='surface'?'s'+m.s:m.k==='torpille'?M.nom(m.p):m.k==='boum'?`${M.nom(m.p)} −${m.n}`:'';
-const long=m=>m.k==='sonar'?`Sonar : ${m.infos.map(i=>`${i.k} ${i.v}`).join(', ')}. L'une des deux est fausse.`:m.k==='drone'?`Drone : l'ennemi ${m.oui?'était':'n\'était pas'} dans le secteur ${m.s}.`:m.k==='torpille'?`Torpille ennemie tirée d'ici vers ${M.nom(m.p)}, à 4 cases au plus.`:m.k==='mine'?'Mine ennemie larguée sur une case voisine.':m.k==='surface'?`L'ennemi a fait surface ici, dans le secteur ${m.s}.`:m.k==='boum'?`Explosion en ${M.nom(m.p)} : ${m.n?`l'ennemi a pris ${m.n} dégât${m.n>1?'s':''}, il était ${m.n>1?'dessus':'juste à côté'}`:'l\'ennemi n\'a rien, il était plus loin'}.`:`Silence : ${m.n?`${m.n} case${m.n>1?'s':''} ${M.VERS[m.d]}`:'sur place, ou pas encore deviné'}.`;
+const long=m=>m.k==='sonar'?`Sonar : ${m.infos.map(i=>`${i.k} ${i.v}`).join(', ')}. L'une des deux est fausse.`:m.k==='drone'?`Drone : l'ennemi ${m.oui?'était':'n\'était pas'} dans le secteur ${m.s}.`:m.k==='torpille'?`Torpille ennemie tirée d'ici vers ${M.nom(m.p)}, à 4 cases au plus.`:m.k==='mine'?'Mine ennemie larguée sur une case voisine.':m.k==='surface'?`L'ennemi a fait surface ici, dans le secteur ${m.s}.`:m.k==='boum'?`Explosion en ${M.nom(m.p)} : ${m.n?`l'ennemi a pris ${m.n} dégât${m.n>1?'s':''}, il était ${m.n>1?'dessus':'juste à côté'}`:'l\'ennemi n\'a rien, il était plus loin'}.`:'Silence : touchez sur la carte chaque arrivée possible. Chaque balise a sa copie de la route, et les caps suivants s\'y ajoutent.';
 let choisi=null;
 /* Systèmes ennemis chargés : l'oreille d'or les entend, puis coche et décoche elle-même. */
 const prets=new Set();
@@ -225,28 +226,63 @@ const zone=m=>{const r=(x,y,l,h,c)=>`<rect x="${x*C}" y="${y*C}" width="${l*C}" 
   if(m.k==='torpille')return M.portee(V.mer?{mer:V.mer}:{},m.p).map(p=>r(p[0],p[1],1,1,v)).join('')+r(m.p[0],m.p[1],1,1,n);
   if(m.k==='boum'){let s='';for(let x=-1;x<2;x++)for(let y=-1;y<2;y++){const c=!x&&!y,X=m.p[0]+x,Y=m.p[1]+y;if(X<0||Y<0||X>=NB||Y>=NB||(m.n===2?!c:m.n===1&&c))continue;s+=r(X,Y,1,1,m.n?v:n)}return s}
   return''};
+/* Couleurs des copies, lisibles sur le sable et sur le papier. */
+const TEINTES=['#c3161c','#1766b0','#1f8a43','#8b2fa8','#d96a00','#00838a','#d12b86','#6d4a1a'];
+const pasDe=k=>k.split('/').pop().split(',').map(Number),mere=k=>k.slice(0,k.lastIndexOf('/'));
+const nomPas=k=>{const[x,y]=pasDe(k),n=Math.abs(x+y),d=x>0?'E':x<0?'O':y>0?'S':'N';return n?`${n} ${{N:'nord',E:'est',S:'sud',O:'ouest'}[d]}`:'sur place'};
+/* Déroule la feuille : les branches encore vivantes, leurs traits, et les points où se posent les repères. */
+function deroule(){
+  let br=[{k:'',c:null,p:decal.slice()}];const traits=[],points=[{p:br[0].p,i:-1}],ancres=new Map(),departs=new Map();
+  tracer.forEach((x,i)=>{
+    const va=(b,d,muet)=>{const q=M.pas(b.p,d);traits.push({a:b.p,b:q,c:b.c,i,muet});b.p=q;points.push({p:q,i,c:b.c})};
+    if(typeof x==='string'){for(const b of br)va(b,x);return}
+    if(x.k==='silence'){departs.set(x,br.map(b=>({k:b.k,c:b.c,p:b.p})));ancres.set(x,br.map(b=>({p:b.p,c:b.c})));
+      br=br.flatMap(b=>{const l=x.b.filter(q=>mere(q.k)===b.k);if(!l.length)return[{...b,k:b.k+'/-'}];
+        return l.map(q=>{const[u,v]=pasDe(q.k),n={k:q.k,c:q.c,p:b.p},d=u>0?'E':u<0?'O':v>0?'S':'N';for(let e=Math.abs(u+v);e--;)va(n,d,true);return n})});return}
+    ancres.set(x,br.map(b=>({p:b.p,c:b.c})))});
+  return{br,traits,points,ancres,departs}}
+/* Les copies qui se longent sont décalées de quelques points pour rester toutes visibles. */
+const ecarts=l=>{const u=[...new Set(l.map(t=>t.c).filter(c=>c!==null))].sort((a,b)=>a-b),e=Math.min(5,18/Math.max(1,u.length));return c=>c===null?0:(u.indexOf(c)-(u.length-1)/2)*e};
+/* Balises proposées autour de chaque branche quand un silence est choisi : quatre cases au plus, tout droit. */
+const balises=(m,dep)=>{const pris=new Set();let s='';
+  for(const b of dep)for(const[u,v]of[[0,0],...[1,2,3,4].flatMap(n=>[[0,-n],[n,0],[0,n],[-n,0]])]){const p=[b.p[0]+u,b.p[1]+v],k=`${b.k}/${u},${v}`,on=m.b.find(q=>q.k===k);
+    if(p[0]<0||p[1]<0||p[0]>=NB||p[1]>=NB||pris.has(String(p))&&!on)continue;pris.add(String(p));
+    let mur=false;if(V.mer)for(let n=1;n<=Math.abs(u+v);n++)if(!M.enMer(V,[b.p[0]+Math.sign(u)*n,b.p[1]+Math.sign(v)*n]))mur=true;
+    const x=p[0]*C+16,y=p[1]*C+16;
+    s+=`<g data-b="${k}" role="checkbox" aria-checked="${!!on}" aria-label="${M.nom(p)}, ${nomPas(k)}" style="cursor:pointer" ${mur&&!on?'opacity=".35"':''}><rect x="${p[0]*C}" y="${p[1]*C}" width="${C}" height="${C}" fill="#fff" fill-opacity="${on?0:.01}"/><circle cx="${x}" cy="${y}" r="11" fill="${on?TEINTES[on.c]:'#fbf5e4'}" stroke="${on?'#fbf5e4':'#8a5d06'}" stroke-width="2.5" ${on?'':'stroke-dasharray="4 3"'}/>${on?`<path d="M${x-5} ${y}l4 4 7-8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`:''}</g>`}
+  return s};
+const EFFACE=.28;
 function dessineOreille(){
   if(choisi&&!tracer.includes(choisi))choisi=null;
-  const l=[decal.slice()],pts=[],bouts=[];let traits='';
-  const va=(d,muet)=>{const p=l[l.length-1],q=M.pas(p,d);l.push(q);traits+=`<path d="M${px(p)}L${px(q)}" stroke="${muet?'#b3111e':'#26070a'}" stroke-width="5" stroke-linecap="round" ${muet?'stroke-dasharray="2 9"':''}/>`};
-  for(const x of tracer){if(typeof x==='string'){va(x);continue}if(x.k==='silence')for(let i=0;i<x.n;i++)va(x.d,true);pts.push([x,l[l.length-1]])}
-  const poses=[],fils=[];
-  for(const[m,p]of pts){const[lettre,c]=REPERES[m.k],t=court(m),b=placeBulle(p,t.length*8.5,poses,l),{g}=b,x=b.x.toFixed(1),y=b.y.toFixed(1),yt=(b.y+6).toFixed(1),o=`M${px(p)}L${x} ${y}`,sel=m===choisi;poses.push(b);
-    fils.push(`<path d="${o}" stroke="#fbf5e4" stroke-width="${sel?8:6}"/><path d="${o}" stroke="${sel?'#e8ad2b':c}" stroke-width="${sel?4:2.5}"/><circle cx="${b.o[0]}" cy="${b.o[1]}" r="4" fill="${c}" stroke="#fbf5e4" stroke-width="1.5"/>`);
-    bouts.push(`<g data-m="${tracer.indexOf(m)}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="12" fill="${c}" stroke="${m===choisi?'#e8ad2b':'#fbf5e4'}" stroke-width="${m===choisi?4:2}"/><text x="${x}" y="${yt}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${lettre}</text>${t?`<text x="${(b.x+(g?-16:16)).toFixed(1)}" y="${yt}" text-anchor="${g?'end':'start'}" font-size="18" font-weight="700" fill="${c}" stroke="#f1e7cf" stroke-width="5" paint-order="stroke" stroke-linejoin="round">${t}</text>`:''}</g>`)}
-  const f=l[l.length-1];$('go').innerHTML=(choisi?zone(choisi):'')+`<g fill="none">${traits}</g>`+l.map(p=>rond(p,5,'fill="#26070a"')).join('')+rond(l[0],8,'fill="#fff" stroke="#26070a" stroke-width="3"')+rond(f,9,'fill="#b3111e"')+fils.join('')+bouts.join('');
+  const{br,traits,points,ancres,departs}=deroule(),surf=tracer.findLastIndex(x=>x.k==='surface'),vieux=i=>i<surf,dec=ecarts(traits),l=points.filter(q=>!vieux(q.i)).map(q=>q.p);
+  const trait=t=>{const e=dec(t.c);return`<path d="M${px(t.a)}L${px(t.b)}" transform="translate(${e} ${e})" stroke="${t.c===null?t.muet?'#b3111e':'#26070a':TEINTES[t.c]}" stroke-width="${t.c===null?5:4}" stroke-linecap="round" ${t.muet?'stroke-dasharray="2 8"':''}/>`},point=q=>{const e=q.c===undefined?0:dec(q.c);return`<g transform="translate(${e} ${e})">${rond(q.p,q.c===undefined||q.c===null?5:3.5,`fill="${q.c===undefined||q.c===null?'#26070a':TEINTES[q.c]}"`)}</g>`};
+  const dessin=(f)=>`<g fill="none">${traits.filter(t=>f(t.i)).map(trait).join('')}</g>${points.filter(q=>f(q.i)).map(point).join('')}`;
+  const poses=[],bulles=[[],[]];
+  const ordre=[...ancres].filter(([m])=>m===choisi||!vieux(tracer.indexOf(m))).concat([...ancres].filter(([m])=>m!==choisi&&vieux(tracer.indexOf(m))));
+  for(const[m,tous]of ordre){const i=tracer.indexOf(m),pale=vieux(i)&&m!==choisi,p=tous[0].p,[lettre,c]=REPERES[m.k],t=court(m),b=placeBulle(p,t.length*8.5,poses,l),{g}=b,x=b.x.toFixed(1),y=b.y.toFixed(1),yt=(b.y+6).toFixed(1),sel=m===choisi;poses.push(b);
+    /* Un fil vers le point d'origine ; choisi, le repère montre son point sur chaque copie. */
+    const fils=(sel?tous:[tous[0]]).map(q=>{const e=dec(q.c),o=`M${q.p[0]*C+16+e} ${q.p[1]*C+16+e}L${x} ${y}`;return`<path d="${o}" stroke="#fbf5e4" stroke-width="${sel?8:6}"/><path d="${o}" stroke="${sel?'#e8ad2b':c}" stroke-width="${sel?4:2.5}"/>`}).join('')+tous.map(q=>{const e=dec(q.c);return`<circle cx="${q.p[0]*C+16+e}" cy="${q.p[1]*C+16+e}" r="4" fill="${c}" stroke="#fbf5e4" stroke-width="1.5"/>`}).join('');
+    bulles[pale?0:1].push([fils,`<g data-m="${i}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="12" fill="${c}" stroke="${sel?'#e8ad2b':'#fbf5e4'}" stroke-width="${sel?4:2}"/><text x="${x}" y="${yt}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${lettre}</text>${t?`<text x="${(b.x+(g?-16:16)).toFixed(1)}" y="${yt}" text-anchor="${g?'end':'start'}" font-size="18" font-weight="700" fill="${c}" stroke="#f1e7cf" stroke-width="5" paint-order="stroke" stroke-linejoin="round">${t}</text>`:''}</g>`])}
+  const tas=l=>l.map(x=>x[0]).join('')+l.map(x=>x[1]).join(''),depart=rond(decal,8,'fill="#fff" stroke="#26070a" stroke-width="3"');
+  $('go').innerHTML=(choisi?zone(choisi):'')+`<g class="ancien" opacity="${EFFACE}">${surf<0?'':dessin(vieux)+depart+tas(bulles[0])}</g>`+dessin(i=>!vieux(i))+(surf<0?depart:'')
+    +br.map(b=>{const e=dec(b.c);return`<g transform="translate(${e} ${e})">${rond(b.p,b.c===null?9:7,`fill="${b.c===null?'#b3111e':TEINTES[b.c]}" stroke="#fbf5e4" stroke-width="2"`)}</g>`}).join('')+tas(bulles[1])+(choisi&&choisi.k==='silence'?balises(choisi,departs.get(choisi)):'');
   $('annule').disabled=!tracer.some(x=>typeof x==='string');
-  $('reperes').innerHTML=tracer.map((m,i)=>typeof m==='string'?'':`<button data-m="${i}" aria-pressed="${m===choisi}"><span class="puce" style="background:${REPERES[m.k][1]}">${REPERES[m.k][0]}</span>${court(m)||REPERES[m.k][2]}</button>`).reverse().join('');
-  $('repere').hidden=!choisi;if(choisi){const i=tracer.indexOf(choisi);
-    $('repere').innerHTML=`<p>${long(choisi)}</p>${choisi.k==='silence'?`<div class="fleches">${[['N','↑'],['E','→'],['S','↓'],['O','←']].map(([d,t])=>`<button data-f="${d}" aria-label="Une case ${M.VERS[d]}" aria-pressed="${choisi.n>0&&choisi.d===d}">${t}</button>`).join('')}<button data-f="0" class="zero">Sur place</button></div><p class="doux">Une touche par case, 4 au plus. La suite de la route se décale avec.</p>`:''}<div><button data-r="-1" ${tracer.slice(0,i).some(avanceDe)?'':'disabled'}>Un cap avant</button><button data-r="1" ${tracer.slice(i+1).some(avanceDe)?'':'disabled'}>Un cap après</button><button data-r="0">Retirer</button></div>`}}
-const poseRepere=f=>{const m={k:f.k};for(const c of['infos','s','oui','p','n'])if(f[c]!==undefined)m[c]=f[c];if(m.k==='silence'){m.d='';m.n=0;choisi=m}tracer.push(m);dessineOreille()};
-const choisis=e=>{const b=e.target.closest('[data-m]');if(b){const m=tracer[+b.dataset.m];choisi=choisi===m?null:m;dessineOreille()}};
+  $('reperes').innerHTML=tracer.map((m,i)=>typeof m==='string'?'':`<button data-m="${i}" aria-pressed="${m===choisi}" ${vieux(i)&&m!==choisi?'class="ancien"':''}><span class="puce" style="background:${REPERES[m.k][1]}">${REPERES[m.k][0]}</span>${court(m)||REPERES[m.k][2]}${m.k==='silence'&&m.b.length?` (${m.b.length})`:''}</button>`).reverse().join('');
+  $('repere').hidden=!choisi;if(choisi){const i=tracer.indexOf(choisi),sil=choisi.k==='silence',vives=sil?choisi.b.filter(q=>departs.get(choisi).some(b=>b.k===mere(q.k))):[];
+    $('repere').innerHTML=`<p>${long(choisi)}</p>${vives.length?`<div class="copies">${vives.map(q=>`<button data-b="${q.k}" style="background:${TEINTES[q.c]}" aria-label="Décocher ${nomPas(q.k)}">${nomPas(q.k)} ✕</button>`).join('')}</div>`:''}<div class="${sil?'quatre':''}"><button data-r="-1" ${tracer.slice(0,i).some(avanceDe)?'':'disabled'}>Un cap avant</button><button data-r="1" ${tracer.slice(i+1).some(avanceDe)?'':'disabled'}>Un cap après</button><button data-r="0">Retirer</button>${sil?'<button data-r="ok">Terminé</button>':''}</div>`}}
+/* Une balise dont la copie d'origine a disparu s'en va avec elle. */
+const purge=()=>{for(let encore=true;encore;){encore=false;const{departs}=deroule();for(const[m,l]of departs){const b=m.b.filter(q=>l.some(x=>x.k===mere(q.k)));if(b.length<m.b.length){m.b=b;encore=true}}}};
+/* Coche ou décoche une balise. Une nouvelle copie prend la première couleur libre. */
+const coche=k=>{const m=choisi,i=m.b.findIndex(q=>q.k===k);if(i>=0)m.b.splice(i,1);else{const pris=tracer.flatMap(x=>x.b||[]).map(q=>q.c);let c=TEINTES.findIndex((_,n)=>!pris.includes(n));if(c<0){dis(`${TEINTES.length} balises au plus : décochez-en une d'abord.`,'oreille');return}m.b.push({k,c})}purge();dessineOreille()};
+const poseRepere=f=>{const m={k:f.k};for(const c of['infos','s','oui','p','n'])if(f[c]!==undefined)m[c]=f[c];if(m.k==='silence'){m.b=[];choisi=m}tracer.push(m);dessineOreille()};
+const choisis=e=>{const q=e.target.closest('[data-b]');if(q){coche(q.dataset.b);return}const b=e.target.closest('[data-m]');if(b){const m=tracer[+b.dataset.m];choisi=choisi===m?null:m;dessineOreille()}};
 $('reperes').onclick=choisis;$('calque').onclick=choisis;
-$('repere').onclick=e=>{const b=e.target.closest('button');if(!b||!choisi)return;const m=choisi,d=b.dataset.f,r=b.dataset.r;
-  if(d==='0'){m.n=0;m.d=''}else if(d){if(m.d===d)m.n=Math.min(4,m.n+1);else{m.d=d;m.n=1}}
+$('repere').onclick=e=>{const b=e.target.closest('button');if(!b||!choisi)return;const m=choisi,r=b.dataset.r;
+  if(b.dataset.b){coche(b.dataset.b);return}
+  if(r==='ok')choisi=null;
   else if(r==='0')tracer.splice(tracer.indexOf(m),1);
   else{const s=+r;let i=tracer.indexOf(m),j=i+s;while(tracer[j]!==undefined&&!avanceDe(tracer[j]))j+=s;if(tracer[j]!==undefined){tracer.splice(i,1);tracer.splice(j,0,m)}}
-  dessineOreille()};
+  purge();dessineOreille()};
 
 /* ---------- commandes ---------- */
 /* Un double toucher involontaire ne doit pas cocher deux fois. */
