@@ -96,7 +96,7 @@ function joue(g,e,role,act){
   const pot=(q,ret,r)=>{if(g.phase==='jeu')fx.push(Object.assign({e:q,a:'salle',son:'pot',ret},r&&{r}))};
   /* « Y'a pas pot ! » : mauvaise nouvelle sans dégât. Un dégât déclenche directement l'alarme générale, ou l'aquarium si on a coulé.
      Le Général au téléphone écoute le chant : dans ce cas, l'alarme est la courte. */
-  const pasPot=(q,ret)=>{if(g.gagnant!==q)fx.push({e:q,a:'salle',son:'paspot',ret})};
+  const pasPot=(q,ret,son='paspot')=>{if(g.gagnant!==q)fx.push({e:q,a:'salle',son,ret})};
   const alerte=(q,ret)=>{if(g.phase==='jeu')fx.push({e:q,a:'salle',son:g.eq[q].appel?'alarme':'alerte',ret})};
   /* Le sous-marin avance sur la carte ; si toutes les jauges sont pleines, le second n'a rien à faire. */
   const avanceVers=(d,n)=>{for(let i=0;i<n;i++){t.pos=pas(t.pos,d);t.route.push(t.pos);t.trace.push(t.pos)}if(!dur)return;t.fait={};t.suit={s:Object.keys(SYS).every(k=>k==='scenario'||t.jauge[k]>=g.tailles[k]),m:false}};
@@ -199,7 +199,7 @@ function joue(g,e,role,act){
     for(const q of[0,1])if(mine[q]){g.eq[q].mines--;if(numerique(g,q))g.eq[q].mouille=g.eq[q].mouille.filter(m=>!memes(m,p));fx.push({e:q,a:'texte',texte:`Votre mine en ${nom(p)} est détruite.${numerique(g,q)?'':' Rayez-la de votre carte.'}`,r:'capitaine'})}
     for(const q of[0,1])if(par===q||rep[1-q])marque(q,{k:'boum',p,n:rep[1-q]});
     bilan();
-    for(const q of[0,1])if(rep[q])alerte(q,2.3);else if(par===q&&!rep[1-q])pasPot(q,2.3);else if(rep[1-q]||par===1-q)pot(q,2); // touché, ou tir perdu ; sinon l'ennemi est touché ou nous a ratés
+    for(const q of[0,1])if(rep[q])alerte(q,2.3);else if(par===q&&!rep[1-q])pasPot(q,2.3,quoi==='Torpille'?'tirperdu':'paspot');else if(rep[1-q]||par===1-q)pot(q,2); // touché, ou tir perdu ; sinon l'ennemi est touché ou nous a ratés
     break}
   case'drone':{
     if(role!=='capitaine'||!g.gel||g.gel.t!=='drone'||!attendu(g,e))return non('Aucun drone en attente.');

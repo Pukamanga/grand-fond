@@ -46,19 +46,21 @@ T('« Y\'a pot ! » pour les bonnes nouvelles, sauf la victoire',()=>{const pots
  g.eq[0].barre=[0,1,2,3,4];A.deepEqual(pots(ok(g,0,'mecano',{t:'barre',i:5})),[1]);
  const l=g.cases.map((z,i)=>z.c==='A'?i:-1).filter(i=>i>=0);g.eq[0].barre=l.slice(1);A(ok(g,0,'mecano',{t:'barre',i:l[0]}).fx.filter(f=>f.son==='pot').every(f=>f.e===0&&f.r==='mecano'))});
 T('« Y\'a pas pot ! » pour les mauvaises nouvelles, jamais pour un dégât',()=>{const pas=x=>x.fx.filter(f=>f.son==='paspot').map(f=>f.e);
- const tir=(n0,n1,c=4)=>{const g=deb();g.eq[0].jauge.torpille=3;g.eq[1].coque=c;ok(g,0,'capitaine',{t:'systeme',k:'torpille',p:[1,1]});ok(g,0,'capitaine',{t:'degats',n:n0});return pas(ok(g,1,'capitaine',{t:'degats',n:n1}))};
- A.deepEqual(tir(0,0),[0]);for(const x of[[0,1],[1,1],[0,2,2],[1,2,2]])A.deepEqual(tir(...x),[]);
+ const tir=(n0,n1,c=4)=>{const g=deb();g.eq[0].jauge.torpille=3;g.eq[1].coque=c;ok(g,0,'capitaine',{t:'systeme',k:'torpille',p:[1,1]});ok(g,0,'capitaine',{t:'degats',n:n0});const x=ok(g,1,'capitaine',{t:'degats',n:n1});A.deepEqual(pas(x),[]);return x.fx.filter(f=>f.son==='tirperdu').map(f=>f.e)};
+ A.deepEqual(tir(0,0),[0]); // une torpille perdue a sa propre réplique
+ {const m=deb();m.eq[0].mines=1;ok(m,0,'capitaine',{t:'saute',p:[1,1]});ok(m,0,'capitaine',{t:'degats',n:0});A.deepEqual(pas(ok(m,1,'capitaine',{t:'degats',n:0})),[0])} // une mine perdue garde l'ancienne
+ for(const x of[[0,1],[1,1],[0,2,2],[1,2,2]])A.deepEqual(tir(...x),[]);
  for(const oui of[true,false]){const g=deb();g.eq[0].jauge.drone=4;ok(g,0,'capitaine',{t:'systeme',k:'drone',s:2});A.deepEqual(pas(ok(g,1,'capitaine',{t:'drone',oui})),[oui?1:0])}
  const g=deb();A.deepEqual(pas(ok(g,0,'capitaine',{t:'systeme',k:'mine'})),[0]);const h=deb();h.eq[0].jauge.mine=3;h.eq[0].barre=[h.cases.findIndex(z=>z.t==='arme')];A.deepEqual(pas(ok(h,0,'capitaine',{t:'systeme',k:'mine'})),[0]);
  const s=deb();ok(s,0,'capitaine',{t:'surface',s:1});A.deepEqual(pas(ok(s,0,'mecano',{t:'echec'})),[]);ok(s,0,'mecano',{t:'secu'});A.deepEqual(pas(ok(s,0,'mecano',{t:'echec'})),[]);
  const p=deb();p.eq[0].barre=[0,1,2,3,4];A.deepEqual(pas(ok(p,0,'mecano',{t:'barre',i:5})),[])});
 T('alarme générale à chaque dégât, juste après l\'explosion',()=>{const al=x=>x.fx.filter(f=>/^al(erte|arme)$/.test(f.son)).map(f=>[f.e,f.son]);
  const tir=(n0,n1,c=4,appel)=>{const g=deb();g.eq[0].jauge.torpille=3;g.eq[1].coque=c;ok(g,0,'capitaine',{t:'systeme',k:'torpille',p:[1,1]});ok(g,0,'capitaine',{t:'degats',n:n0});if(appel)g.eq[1].appel={etape:3,b:0,s:0,d:0};const x=ok(g,1,'capitaine',{t:'degats',n:n1});
-  for(const q of[0,1]){const f=k=>x.fx.find(y=>y.e===q&&y.son===k),a=f('alerte');if(a)A(a.ret<=2.3&&!f('paspot'))}return al(x)};
+  for(const q of[0,1]){const f=k=>x.fx.find(y=>y.e===q&&y.son===k),a=f('alerte');if(a)A(a.ret<=2.3&&!f('paspot')&&!f('tirperdu'))}return al(x)};
  A.deepEqual(tir(0,1),[[1,'alerte']]);A.deepEqual(tir(0,0),[]);A.deepEqual(tir(1,2),[[0,'alerte'],[1,'alerte']]);A.deepEqual(tir(1,2,2),[]);A.deepEqual(tir(0,1,4,true),[[1,'alarme']]);
  const p=deb();p.eq[0].barre=[0,1,2,3,4];A.deepEqual(al(ok(p,0,'mecano',{t:'barre',i:5})),[[0,'alerte']])});
 T('fanfare au vainqueur, aquarium aux coulés, rien avant la fin',()=>{const fin=(n0,n1,c0,c1)=>{const g=deb();g.eq[0].jauge.torpille=3;g.eq[0].coque=c0;g.eq[1].coque=c1;ok(g,0,'capitaine',{t:'systeme',k:'torpille',p:[1,1]});ok(g,0,'capitaine',{t:'degats',n:n0});const x=ok(g,1,'capitaine',{t:'degats',n:n1});
-  for(const q of[0,1]){const f=k=>x.fx.find(y=>y.e===q&&y.son===k),a=f('aquarium');if(a)A(!f('paspot'))}return x.fx.filter(f=>/fanfare|aquarium/.test(f.son)).map(f=>[f.e,f.a,f.son])};
+  for(const q of[0,1]){const f=k=>x.fx.find(y=>y.e===q&&y.son===k),a=f('aquarium');if(a)A(!f('paspot')&&!f('tirperdu'))}return x.fx.filter(f=>/fanfare|aquarium/.test(f.son)).map(f=>[f.e,f.a,f.son])};
  A.deepEqual(fin(0,1,4,4),[]);A.deepEqual(fin(1,2,4,2),[[0,'salle','fanfare'],[1,'salle','aquarium']]);A.deepEqual(fin(2,0,1,4),[[0,'salle','aquarium'],[1,'salle','fanfare']]);A.deepEqual(fin(2,2,1,1),[[0,'salle','aquarium'],[1,'salle','aquarium']]);
  const p=deb();p.eq[0].coque=1;p.eq[0].barre=[0,1,2,3,4];A.deepEqual(ok(p,0,'mecano',{t:'barre',i:5}).fx.filter(f=>/fanfare|aquarium/.test(f.son)).map(f=>f.e),[0,1])});
 T('torpille : le tireur entend son lancement, l\'équipe visée l\'approche, son oreille l\'ancien bruit',()=>{const g=deb();g.eq[0].jauge.torpille=3;const x=ok(g,0,'capitaine',{t:'systeme',k:'torpille',p:[1,1]});A.deepEqual([sons(x,0,'salle'),sons(x,1,'salle'),sons(x,1,'oreille')],[['torpille'],['approche'],['torpille']])});
