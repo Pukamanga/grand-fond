@@ -30,7 +30,7 @@ const ton=(o,f,t,d,g,type='sine',f2)=>{const s=ac.createOscillator(),e=ac.create
 const souf=(o,t,d,g,type,f,q=1,f2,att=.02)=>{const s=ac.createBufferSource(),b=ac.createBiquadFilter(),e=ac.createGain();s.buffer=bruit;s.loop=true;b.type=type;b.Q.value=q;b.frequency.setValueAtTime(f,t);if(f2)b.frequency.exponentialRampToValueAtTime(f2,t+d);e.gain.setValueAtTime(.0001,t);e.gain.exponentialRampToValueAtTime(g,t+att);e.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(b);b.connect(e);e.connect(o);s.start(t,Math.random()*2);s.stop(t+d+.05)};
 const parle=(o,k,t)=>{if(!voix[k])return;const s=ac.createBufferSource();s.buffer=voix[k];s.connect(o);s.start(t)};
 /* Sons enregistrés du dossier voix, avec un bruit synthétisé en secours s'ils ne sont pas chargés. */
-const CAPS=['N','E','S','O'],FICHIERS=['poste-mecano','poste-second','poste-oreille','mine','tirperdu','sonar','pot','paspot','inepties','alerte','torpille','approche',...CAPS.map(d=>'cap-'+d),...CAPS.map(d=>'auto-'+d),...['mine','torpille','drone','sonar','silence'].map(k=>'pret-'+k)];
+const CAPS=['N','E','S','O'],FICHIERS=['poste-mecano','poste-second','poste-oreille','mine','tirperdu','dronevu','sonar','pot','paspot','inepties','alerte','torpille','approche',...CAPS.map(d=>'cap-'+d),...CAPS.map(d=>'auto-'+d),...['mine','torpille','drone','sonar','silence'].map(k=>'pret-'+k)];
 const extrait=(n,g,sinon)=>(o,t)=>{const b=repliques[n];if(!b||b==='attend'){charge(n);if(sinon)S[sinon](o,t);return}const s=ac.createBufferSource(),e=ac.createGain();e.gain.value=g;s.buffer=b;s.connect(e);e.connect(o);s.start(t)};
 /* Sons longs : un seul de chaque par sortie, qu'on peut baisser ou couper en route. */
 const longs=new Map(),PINGS=10,PAS=3.5;
@@ -44,7 +44,7 @@ const long=(n,g,fois,sinon)=>(o,t)=>{const k=cle(n,o),b=repliques[n],pret=b&&b!=
 /* La réponse au sonar est arrivée : les pings restants passent au second plan. */
 const baissePings=()=>{for(const[k,l]of longs)if(k.startsWith('sonar')&&!l.bas){l.bas=true;l.e.gain.setTargetAtTime(l.g*.25,ac.currentTime,.15)}};
 const S={
-  sonar:long('sonar',.8,PINGS,'ping'),alerte:long('alerte',.8,1,'alarme'),pot:extrait('pot',1,'pret'),paspot:(o,t)=>{coupeLong(cle('alerte',o));extrait('paspot',1,'rate')(o,t)},tirperdu:(o,t)=>{coupeLong(cle('alerte',o));extrait('tirperdu',1,'paspot')(o,t)},inepties:extrait('inepties',1),
+  sonar:long('sonar',.8,PINGS,'ping'),alerte:long('alerte',.8,1,'alarme'),pot:extrait('pot',1,'pret'),dronevu:long('dronevu',1,1,'pot'),paspot:(o,t)=>{coupeLong(cle('alerte',o));extrait('paspot',1,'rate')(o,t)},tirperdu:(o,t)=>{coupeLong(cle('alerte',o));extrait('tirperdu',1,'paspot')(o,t)},inepties:extrait('inepties',1),
   bip:(o,t)=>{ton(o,1650,t,.09,.12);ton(o,2200,t+.08,.1,.1)},
   oks:(o,t,v)=>{S.bip(o,t);parle(v,'oks',t+.2)},okm:(o,t,v)=>{S.bip(o,t);parle(v,'okm',t+.2)},
   sonnerie:(o,t)=>{[0,.16].forEach(x=>{ton(o,1240,t+x,.9,.16);ton(o,2790,t+x,.5,.06);ton(o,3890,t+x,.25,.03)})},
@@ -60,11 +60,11 @@ const S={
   cle:(o,t)=>{[0,.42,.8,1.05].forEach((x,i)=>{[523,1187,1873].forEach((f,j)=>ton(o,f*(1+i*.02),t+x,.35/(j+1),.2/(j+1),'triangle'));souf(o,t+x,.04,.4,'highpass',900)})},
   /* Chez le tireur : la chasse du tube, puis le son enregistré (7 s). L'oreille ennemie n'entend que la torpille. L'explosion coupe le son si elle arrive avant la fin. */
   torpille:(o,t)=>{const b=repliques.torpille;if(o!==salle||!b||b==='attend'){if(o===salle)charge('torpille');S.sillage(o,t);return}
-    coupeLong(cle('alerte',o));souf(o,t,.5,.9,'lowpass',900,1,200);long('torpille',1,1,'sillage')(o,t+.45)},
+    for(const n of['alerte','dronevu'])coupeLong(cle(n,o));souf(o,t,.5,.9,'lowpass',900,1,200);long('torpille',1,1,'sillage')(o,t+.45)},
   sillage:(o,t)=>{souf(o,t,.5,.9,'lowpass',900,1,200);souf(o,t+.2,2.6,.35,'bandpass',700,5,1500,.3);ton(o,340,t+.2,2.6,.1,'sawtooth',760)},
   /* Chez l'équipe visée (8 s) : fait taire l'alarme, et l'explosion le coupe aussi. */
-  approche:(o,t)=>{coupeLong(cle('alerte',o));long('approche',1,1,'alarme')(o,t)},
-  boum:(o,t)=>{for(const n of['torpille','approche'])coupeLong(cle(n,o));ton(o,170,t,1.8,1,'sine',38);souf(o,t,2.2,1,'lowpass',1100,1,90);souf(o,t+.5,1.8,.2,'bandpass',500,2,250)},
+  approche:(o,t)=>{for(const n of['alerte','dronevu'])coupeLong(cle(n,o));long('approche',1,1,'alarme')(o,t)},
+  boum:(o,t)=>{for(const n of['torpille','approche','dronevu'])coupeLong(cle(n,o));ton(o,170,t,1.8,1,'sine',38);souf(o,t,2.2,1,'lowpass',1100,1,90);souf(o,t+.5,1.8,.2,'bandpass',500,2,250)},
   /* Mine larguée : la chaîne, puis la réplique dans la salle de l'équipe seulement. L'oreille d'or ennemie n'entend que la chaîne. */
   chaine:(o,t)=>{if(o===salle){const b=repliques.mine;if(b&&b!=='attend')long('mine',1,1,'silence')(o,t+1.3);else charge('mine')}for(let i=0;i<10;i++){ton(o,900+(i%3)*170,t+i*.07,.07,.1,'square');souf(o,t+i*.07,.05,.25,'bandpass',1400,4)}souf(o,t+.8,.7,.6,'lowpass',700,1,200)},
   ping:(o,t)=>{ton(o,1180,t,1.9,.4);ton(o,1180,t+.75,1.4,.12);ton(o,1180,t+1.4,1.1,.05)},

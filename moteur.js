@@ -93,7 +93,7 @@ function joue(g,e,role,act){
   /* Le second et le mécano ont tous deux joué : le sous-marin avance. */
   const avance=q=>{t.suit[q]=true;if(t.suit.s&&t.suit.m){t.suit={s:false,m:false};if(g.mer)t.ordre=null;public_({t:'avance'});note(e,'caps');if(t.bloque)t.bloque--;salle('helice',.9);oreille('helice',{ret:.9})}};
   /* « Y'a pot ! » : bonne nouvelle pour l'équipe q, une fois les autres bruits passés. Jamais quand la partie est finie. */
-  const pot=(q,ret,r)=>{if(g.phase==='jeu')fx.push(Object.assign({e:q,a:'salle',son:'pot',ret},r&&{r}))};
+  const pot=(q,ret,r,son='pot')=>{if(g.phase==='jeu')fx.push(Object.assign({e:q,a:'salle',son,ret},r&&{r}))};
   /* « Y'a pas pot ! » : mauvaise nouvelle sans dégât. Un dégât déclenche directement l'alarme générale, ou l'aquarium si on a coulé.
      Le Général au téléphone écoute le chant : dans ce cas, l'alarme est la courte. */
   const pasPot=(q,ret,son='paspot')=>{if(g.gagnant!==q)fx.push({e:q,a:'salle',son,ret})};
@@ -204,7 +204,7 @@ function joue(g,e,role,act){
   case'drone':{
     if(role!=='capitaine'||!g.gel||g.gel.t!=='drone'||!attendu(g,e))return non('Aucun drone en attente.');
     const s=g.gel.s,oui=carte?secteur(t.pos)===s:act.oui===true;g.gel=null;public_({t:'vudrone',s,oui});marque(a,{k:'drone',s,oui});if(oui)note(a,'vus');
-    dit(a,`Drone : l'ennemi ${oui?'est bien':'n\'est pas'} dans le secteur ${s}.`);dit(e,`Réponse au drone envoyée : ${oui?'oui':'non'}.`);pot(oui?a:e,.2);pasPot(oui?e:a,.2);break}
+    dit(a,`Drone : l'ennemi ${oui?'est bien':'n\'est pas'} dans le secteur ${s}.`);dit(e,`Réponse au drone envoyée : ${oui?'oui':'non'}.`);pot(oui?a:e,.2,null,oui?'dronevu':'pot');pasPot(oui?e:a,.2);break}
   case'sonar':{
     if(role!=='capitaine'||!g.gel||g.gel.t!=='sonar'||!attendu(g,e))return non('Aucun sonar en attente.');
     const r=act.infos,bon=i=>i&&(i.k==='ligne'?Number.isInteger(i.v)&&i.v>=1&&i.v<=NB:i.k==='colonne'?typeof i.v==='string'&&i.v.length===1&&LET.includes(i.v):i.k==='secteur'&&unSecteur(i.v));
