@@ -121,7 +121,7 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:6px;font-wei
 /* contre l'automate */
 .auto .sans-auto,.auto #microjeu,.auto #sys [data-k=scenario]{display:none!important}
 #pia{display:grid;gap:10px}#iacarte{max-width:220px;margin-inline:0}
-.auto #carte{max-width:min(100%,46dvh)}.auto #carte rect[data-v]{fill-opacity:.55}
+.num #carte{max-width:min(100%,46dvh)}.num #carte rect[data-v]{fill-opacity:.55}
 #caps button{background:var(--signal);color:var(--encre)}#caps button:disabled{background:var(--tole);color:inherit}
 .panneau.vise{box-shadow:inset 0 0 0 3px #e2d6b8,0 0 0 4px var(--signal)}.vain{filter:grayscale(1)}.rang button.vain{opacity:.55}
 
@@ -135,5 +135,7 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:6px;font-wei
 
 #etat{display:grid;gap:5px}#etat p{font-size:15px}#etat div{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px}#etat button{position:relative;display:grid;justify-items:center;gap:2px;min-height:62px;padding:6px 1px 5px;font-size:13px;line-height:1.1}#etat .ico{width:26px;height:26px}
 #etat i{position:absolute;top:4px;right:4px;width:16px;height:16px;border-radius:4px;border:2px solid currentColor;font:700 13px/12px sans-serif;text-align:center}#etat [aria-checked=true]{background:var(--signal);color:var(--encre)}#etat [aria-checked=true] i::before{content:"✓"}
-.auto #carte .marque rect[data-v]{fill-opacity:0;stroke-opacity:0}
+.num #carte .marque rect[data-v]{fill-opacity:0;stroke-opacity:0}
 #rcarte svg{touch-action:none;cursor:grab}#rcalque{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;margin:8px 0}#rcalque[hidden]{display:none}#rcalque p{margin:0;font-size:15px}#rcalque button{font-size:15px;padding:6px 12px}
+/* carte à l'écran entre deux équipes */
+#pmer:not([hidden]){display:grid;gap:10px}#mercarte{margin-inline:0}

@@ -172,6 +172,11 @@ function pense(g,t){
   if(r.a.t==='systeme'&&r.a.k==='silence'&&tour)a.credit--;
   if(r.a.t==='surface')a.quand=t+(tour?1500:6000);
   return Object.assign({e:1},r)}
-const X={MERS,NIVEAUX,RYTHMES,decide,pense,piste,malEntendu,doute};
+/* Entre deux équipes, l'appli répond aux explosions et aux drones à la place des équipes qui ont la carte à l'écran. */
+function repond(g,t){const l=g.gel;if(!l||g.phase!=='jeu'||l.t==='sonar')return null;
+  const e=l.t==='drone'?l.cible:[0,1].find(q=>l.rep[q]===null&&M.numerique(g,q));if(e===undefined||!M.numerique(g,e))return null;
+  if(!l.des){l.des=t+(l.t==='drone'?VOL_DRONE:l.quoi==='Torpille'?VOL:MECHE);return null}
+  return t<l.des?null:{e,role:'capitaine',a:{t:l.t==='drone'?'drone':'degats'}}}
+const X={repond,MERS,NIVEAUX,RYTHMES,decide,pense,piste,malEntendu,doute};
 if(typeof module!=='undefined')module.exports=X;else racine.IA=X;
 })(typeof window!=='undefined'?window:globalThis);

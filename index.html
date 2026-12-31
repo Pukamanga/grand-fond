@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=38">
+<link rel="stylesheet" href="style.css?v=39">
 </head>
 <body>
 <section id="accueil">
@@ -27,7 +27,7 @@
     pose();document.fonts.load('17px Machine').catch(()=>{}).then(()=>{if(n<t.length)h=setTimeout(frappe,500)});
   }}
   </script>
-  <p class="doux">Deux équipes, deux salles, à jouer avec la carte de votre boîte posée sur la table. Sans adversaire, l'automate se dévoue.</p>
+  <p class="doux">Deux équipes, deux salles, à jouer avec la carte de votre boîte, sur la table ou à l'écran. Sans adversaire, l'automate se dévoue.</p>
   <label>Votre nom<input id="nom" maxlength="16" autocomplete="nickname"></label>
   <label id="lcode">Code de la partie<input id="code" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Si on vous en a donné un"></label>
   <button id="rejoindre" class="fort">Rejoindre</button>
@@ -42,6 +42,7 @@
   <p id="salcoupe" role="status" hidden>Liaison coupée. Nouvelle tentative…</p>
   <p class="doux" id="aidesalon">Touchez un poste pour le prendre. À moins de huit, prenez-en plusieurs dans la même équipe.</p>
   <div id="sieges"></div>
+  <div id="pmer" class="sans-auto" hidden><label id="lmer">Carte marine commune<select id="lamer"></select></label><p class="doux" id="amer"></p><div class="carte" id="mercarte"></div><button id="mervide" hidden>Effacer les îles</button></div>
   <div id="prep">
     <div id="pmicro" hidden><button id="micro">Autoriser le micro</button><p class="doux" id="amicro">Votre voix part en direct dans le casque de l'oreille d'or adverse.</p></div>
     <div id="pcasque" hidden><label class="sw"><input type="checkbox" class="casque"> J'ai branché un casque ou des écouteurs</label><p class="doux">Conseillé. Sans casque, le micro de votre capitaine se coupe pendant que l'ennemi parle, pour éviter l'écho. Sur iPhone, coupez le mode silencieux.</p></div>
@@ -73,7 +74,7 @@
       <button id="pret" class="fort">Nous sommes prêts</button>
       <div class="carte" id="carte" hidden></div>
       <button id="minecap" hidden>Marquer une mine ennemie</button>
-      <div class="traits" id="caps" hidden><button data-d="N">Nord</button><button data-d="E">Est</button><button data-d="S">Sud</button><button data-d="O">Ouest</button></div><button id="laisse" hidden>Annuler</button>
+      <div class="traits" id="caps" hidden><button data-d="N">Nord</button><button data-d="E">Est</button><button data-d="S">Sud</button><button data-d="O">Ouest</button></div><button id="capfaux" hidden>Corriger le dernier cap</button><button id="laisse" hidden>Annuler</button>
       <button id="microjeu"></button>
       <div class="sys" id="sys"></div>
     </section>
@@ -114,15 +115,15 @@
 <dialog id="dconf"><p id="cq"></p><button id="coui" class="fort">Oui</button><button id="cnon">Annuler</button></dialog>
 
 <script src="lib/peerjs.min.js"></script>
-<script src="voix.js?v=38"></script>
-<script src="moteur.js?v=38"></script>
-<script src="son.js?v=38"></script>
-<script src="ia.js?v=38"></script>
-<script src="reseau.js?v=38"></script>
-<script src="pupitres.js?v=38"></script>
-<script src="marseillaise.js?v=38"></script>
-<script src="appel.js?v=38"></script>
-<script src="fin.js?v=38"></script>
-<script src="app.js?v=38"></script>
+<script src="voix.js?v=39"></script>
+<script src="moteur.js?v=39"></script>
+<script src="son.js?v=39"></script>
+<script src="ia.js?v=39"></script>
+<script src="reseau.js?v=39"></script>
+<script src="pupitres.js?v=39"></script>
+<script src="marseillaise.js?v=39"></script>
+<script src="appel.js?v=39"></script>
+<script src="fin.js?v=39"></script>
+<script src="app.js?v=39"></script>
 </body>
 </html>

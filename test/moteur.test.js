@@ -93,4 +93,23 @@ T('5000 parties au hasard',()=>{let s=7;const al=n=>{s=(s*48271)%2147483647;retu
    A(t.coque>=0&&t.coque<=4&&t.barre.length<24)}if(g.phase==='fin')fins++;
   for(const q of[0,1]){const x=g.stat[q],y=g.stat[1-q];A.equal(4-g.eq[q].coque,x.soi+x.avaries+y.infliges);A.equal(4-g.eq[q].coque,g.degats.reduce((n,d)=>n+d.n[q],0));A.equal(x.mine,x.saute+g.eq[q].mines);A(Object.values(x).every(v=>v>=0))}}
  console.log('   ',coups,'coups,',fins,'parties finies')});
+/* ---------- entre deux équipes, une sur écran et l'autre sur papier ---------- */
+const IA=require('../ia.js'),MER={nom:'Essai',iles:Array(15).fill('.'.repeat(15)).map((l,y)=>y===3?'.....#.........':l)};
+const mixte=(num=[true,false])=>{const g=M.nouvelle({appel:0,mer:MER,num});[0,1].forEach(e=>ok(g,e,'capitaine',{t:'pret',p:num[e]?[4,4]:undefined}));return g};
+T('mixte : l\'équipe sur écran suit sa route, l\'autre reste sur papier',()=>{const g=M.nouvelle({mer:MER,num:[true,false]});ko(g,0,'capitaine',{t:'pret'});ko(g,0,'capitaine',{t:'pret',p:[5,3]});ok(g,0,'capitaine',{t:'pret',p:[4,4]});ok(g,1,'capitaine',{t:'pret'});
+ ko(g,1,'capitaine',{t:'cap',d:'N'});const x=ok(g,0,'capitaine',{t:'cap',d:'N'});A.equal(x.fx.length,0);ko(g,0,'capitaine',{t:'cap',d:'E'});ko(g,0,'capitaine',{t:'cap',d:'S'});ok(g,0,'capitaine',{t:'cap',d:'N'});A.deepEqual(g.eq[0].pos,[4,2]);
+ ok(g,0,'capitaine',{t:'retour'});ok(g,0,'capitaine',{t:'retour'});ko(g,0,'capitaine',{t:'retour'});A.deepEqual([g.eq[0].pos,g.eq[0].route,g.eq[0].trace],[[4,4],[[4,4]],[[4,4]]]);
+ const v=M.vue(g,0,['capitaine']),w=M.vue(g,1,['capitaine','second','mecano','oreille']);A(v.mer&&v.pos&&!v.reste&&!v.ordre);A(!w.mer&&!w.pos&&!w.cibles&&!w.route)});
+T('mixte : planches libres et jauge scénario pour tous, aucune annonce de système chargé',()=>{const g=mixte();for(const e of[0,1]){for(let i=0;i<3;i++)A(!ok(g,e,'second',{t:'jauge',k:'mine'}).fx.some(f=>f.voix||f.son==='charge'));ok(g,e,'second',{t:'jauge',k:'scenario'});ok(g,e,'mecano',{t:'barre',i:0});ok(g,e,'mecano',{t:'gomme',i:0});ok(g,e,'second',{t:'gomme',k:'mine'})}});
+T('mixte : torpilles, chacun répond avec sa carte',()=>{const g=mixte();g.eq[0].jauge.torpille=3;ko(g,0,'capitaine',{t:'systeme',k:'torpille',p:[4,9]});ok(g,0,'capitaine',{t:'cap',d:'S'});ok(g,0,'capitaine',{t:'systeme',k:'torpille',p:[4,8]});ko(g,0,'capitaine',{t:'cap',d:'S'});ko(g,0,'capitaine',{t:'retour'});
+ A.equal(M.vue(g,0,['capitaine']).gel.moi,false);A.equal(M.vue(g,1,['capitaine']).gel.moi,true);A.equal(IA.repond(g,1000),null);A.equal(IA.repond(g,2000),null);const r=IA.repond(g,9000);A.deepEqual(r,{e:0,role:'capitaine',a:{t:'degats'}});ok(g,r.e,r.role,r.a);A.equal(IA.repond(g,9999),null);ok(g,1,'capitaine',{t:'degats',n:1});A.deepEqual(g.eq.map(t=>t.coque),[4,3]);ko(g,0,'capitaine',{t:'retour'});
+ g.eq[1].jauge.torpille=3;g.eq[1].bloque=0;ok(g,1,'capitaine',{t:'systeme',k:'torpille',p:[4,5]});ok(g,1,'capitaine',{t:'degats',n:0});IA.repond(g,1);const q=IA.repond(g,9e3);ok(g,q.e,q.role,q.a);A.equal(g.eq[0].coque,2)});
+T('mixte : drone, sonar, mine, silence et surface',()=>{const g=mixte(),h=g.eq[0];g.eq[1].jauge.drone=4;ok(g,1,'second',{t:'systeme',k:'drone',s:1});IA.repond(g,1);let r=IA.repond(g,9e3),x=ok(g,r.e,r.role,r.a);A(x.fx.some(f=>f.e===1&&/est bien/.test(f.texte||'')));
+ h.jauge.drone=4;ok(g,0,'capitaine',{t:'systeme',k:'drone',s:1});IA.repond(g,1);A.equal(IA.repond(g,9e9),null);ok(g,1,'capitaine',{t:'drone',oui:false});
+ g.eq[1].bloque=0;g.eq[1].jauge.sonar=3;ok(g,1,'second',{t:'systeme',k:'sonar'});A.equal(IA.repond(g,9e9),null);A.equal(M.vue(g,0,['capitaine']).gel.moi,true);ko(g,0,'capitaine',{t:'sonar',infos:[{k:'ligne',v:5},{k:'colonne',v:'E'}]});ok(g,0,'capitaine',{t:'sonar',infos:[{k:'ligne',v:5},{k:'colonne',v:'F'}]});
+ h.bloque=0;h.jauge.mine=3;ko(g,0,'capitaine',{t:'systeme',k:'mine',p:[8,8]});ok(g,0,'capitaine',{t:'systeme',k:'mine',p:[5,5]});A.deepEqual(M.vue(g,0,['capitaine']).mouille,[[5,5]]);
+ h.bloque=0;h.jauge.silence=6;x=ok(g,0,'capitaine',{t:'systeme',k:'silence',p:[7,4]});A.deepEqual(h.pos,[7,4]);A(!x.fx.some(f=>f.e===1&&/est|sud|nord/.test((f.texte||'').replace('en ligne',''))&&/case[s]? [aà]/.test(f.texte)));ok(g,0,'capitaine',{t:'cap',d:'E'});ko(g,0,'capitaine',{t:'cap',d:'O'});
+ x=ok(g,0,'capitaine',{t:'surface'});A(x.fx.some(f=>f.e===1&&/secteur 2/.test(f.texte||'')));A.deepEqual(h.route,[[8,4]]);
+ g.phase='fin';const v=M.vue(g,1,['second']);A(v.eux&&!v.nous&&v.fond);const w=M.vue(g,0,['second']);A(w.nous&&!w.eux)});
+T('mixte : sans carte à l\'écran, l\'appli ne répond jamais',()=>{const g=deb();g.eq[0].jauge.torpille=3;ok(g,0,'capitaine',{t:'systeme',k:'torpille',p:[1,1]});A.equal(IA.repond(g,1),null);A.equal(IA.repond(g,9e9),null)});
 console.log(n,'tests passés');
