@@ -153,10 +153,11 @@ function pense(g,t){
     if(l.t==='drone')return{e:l.cible,role:'capitaine',a:{t:'drone'}};
     const r=decide(g,1,a.niveau);return r&&Object.assign({e:1},r)}
   if(t<a.quand)return null;
-  const tour=!a.rythme,libre=tour?a.credit>0:t>=a.cap;
+  const tour=!a.rythme,libre=(tour?a.credit>0:t>=a.cap)&&t>=(a.annonce||0); // pas de cap par-dessus l'annonce d'un système chargé
   if(moi.secu&&tour&&!libre)return null; // en surface, il laisse passer trois caps
   const r=decide(g,1,a.niveau,libre);if(!r)return null;
   a.quand=t+GESTE*(.8+Math.random()*.5)+(moi.secu&&!tour?5000:0);
+  if(r.a.t==='jauge'&&moi.jauge[r.a.k]+1===g.tailles[r.a.k]){a.quand=t+2600;a.annonce=t+6500}
   if(r.a.t==='cap'){a.quand=t+3300;if(tour)a.credit--;else a.cap=t+a.rythme*(.8+Math.random()*.4)}
   if(r.a.t==='systeme'&&r.a.k==='silence'&&tour)a.credit--;
   if(r.a.t==='surface')a.quand=t+(tour?1500:6000);

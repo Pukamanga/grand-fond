@@ -82,7 +82,7 @@ Reseau.ecoute('salon',m=>{const avant=salon;salon=m;
   $('manque').textContent=[vides.length?m.ia?`Vous tiendrez aussi : ${vides.map(v=>v.slice(0,-2)).join(', ')}.`:'Postes libres : '+vides.join(', ')+'.':'',muets.length?`Micro à autoriser par le capitaine ${muets.map(e=>e+1).join(' et le capitaine ')} : sinon, l'ennemi n'entend pas ses caps.`:''].filter(Boolean).join(' ');
   for(const d of document.querySelectorAll('.enceinte'))d.checked=enceinte();
   if(!m.lance){V=null;clearTimeout(tFin);Son.coupeLongs();Appel.montre(null);vise=null;ecran('salon')}
-  else if(!avant||!avant.lance||avant.roles.join()!==m.roles.join()){if(!avant||!avant.lance){journal=[];tracer=[];gomme=false;depart=null;onglet=etape=''}if(!m.roles.length)ecran('salon');else{construit();ecran('jeu');montreMsg()}}
+  else if(!avant||!avant.lance||avant.roles.join()!==m.roles.join()){if(!avant||!avant.lance){journal=[];tracer=[];prets.clear();gomme=false;depart=null;onglet=etape=''}if(!m.roles.length)ecran('salon');else{construit();ecran('jeu');montreMsg()}}
   regleSon();majMicro()});
 Reseau.ecoute('etat',e=>{coupe=e==='coupe';montreMsg()});
 Reseau.ecoute('ailleurs',()=>{encours('');salon=V=null;Son.coupeLongs();ecran('accueil');$('erreur').textContent='Cette partie continue dans une autre page ouverte sur ce téléphone.'});
@@ -93,7 +93,7 @@ Reseau.ecoute('fx',m=>{for(const f of m.fx){
   if(f.a==='texte')dis(f.texte,f.r);
   else if(f.a==='marque')poseRepere(f);
   else if(f.a==='salle'){if(f.r||enceinte())Son.enSalle(f.son,f.ret);if(f.son==='silence'&&Reseau.micro)coupeMicro()}
-  else{Son.enOreille(f.son,f.ret);if(f.voix)Son.secours(f.voix)}}});
+  else{Son.enOreille(f.son,f.ret);if(f.voix)Son.secours(f.voix,f.ret)}}});
 Reseau.ecoute('voix',s=>{Son.flux(s);liaison='connected';maj()});
 Reseau.ecoute('liaison',e=>{liaison=e;if(e==='closed')Son.coupeFlux();maj()});
 let telephone=false; // pendant l'appel, le ronflement de la salle se tait
@@ -196,7 +196,7 @@ function majMec(arret,verdict){if(V.du)gomme=false;
   for(const c of $('pmec').querySelectorAll('.coin')){const y=c.dataset.y,h=y==='rad'?Pupitres.compteur(r.filter(i=>V.barre.includes(i)).length,r.length):Pupitres.voyant(y,V.panne[y]);if(c.v!==h){c.v=h;c.innerHTML=h}}}
 function majOre(arret,verdict){
   const s=V.mer?'Écoutez les caps de l\'automate et notez-les : ils ne s\'affichent jamais. La route glisse au doigt sur la carte.':liaison==='connected'?casque?'Voix du capitaine ennemi en direct.':'Voix ennemie sur haut-parleur : le micro de votre capitaine attend pendant qu\'elle parle.':salon.microEnnemi?'Liaison vocale en cours…':'Le capitaine ennemi n\'a pas ouvert son micro : ses caps ne s\'entendent pas.';
-  pose('oore',verdict||arret||(V.appel?'Le Général est en ligne : chantez avec l\'équipage. ':'')+s,false);dessineOreille()}
+  pose('oore',verdict||arret||(V.appel?'Le Général est en ligne : chantez avec l\'équipage. ':'')+s,false);dessineEtat();dessineOreille()}
 /* ---------- feuille de l'oreille d'or ----------
    tracer : la suite des caps entendus ('N'…) et des repères ({k…}) posés entre eux. L'appli pose les repères toute seule, au bout de la route ;
    l'oreille d'or peut les avancer ou les reculer d'un cap. Un silence est un repère qui déplace la route : d (direction) et n (cases). */
@@ -204,6 +204,19 @@ const REPERES={sonar:['S','#2f8558','Sonar'],drone:['D','#2f8558','Drone'],torpi
 const court=m=>m.k==='sonar'?m.infos.map(i=>i.k==='secteur'?'s'+i.v:i.v).join(' · '):m.k==='drone'?`s${m.s} ${m.oui?'oui':'non'}`:m.k==='surface'?'s'+m.s:m.k==='torpille'?M.nom(m.p):m.k==='boum'?`${M.nom(m.p)} −${m.n}`:'';
 const long=m=>m.k==='sonar'?`Sonar : ${m.infos.map(i=>`${i.k} ${i.v}`).join(', ')}. L'une des deux est fausse.`:m.k==='drone'?`Drone : l'ennemi ${m.oui?'était':'n\'était pas'} dans le secteur ${m.s}.`:m.k==='torpille'?`Torpille ennemie tirée d'ici vers ${M.nom(m.p)}, à 4 cases au plus.`:m.k==='mine'?'Mine ennemie larguée sur une case voisine.':m.k==='surface'?`L'ennemi a fait surface ici, dans le secteur ${m.s}.`:m.k==='boum'?`Explosion en ${M.nom(m.p)} : ${m.n?`l'ennemi a pris ${m.n} dégât${m.n>1?'s':''}, il était ${m.n>1?'dessus':'juste à côté'}`:'l\'ennemi n\'a rien, il était plus loin'}.`:`Silence : ${m.n?`${m.n} case${m.n>1?'s':''} ${M.VERS[m.d]}`:'sur place, ou pas encore deviné'}.`;
 let choisi=null;
+/* Systèmes ennemis chargés : l'oreille d'or les entend, puis coche et décoche elle-même. */
+const prets=new Set();
+const dessineEtat=()=>{const cle=(V&&V.mer?'m':'')+[...prets];if($('etat').dataset.c===cle)return;$('etat').dataset.c=cle;$('etat').innerHTML='<p>Systèmes ennemis prêts</p><div>'+Object.keys(SYS).filter(k=>!V||!V.mer||k!=='scenario').map(k=>`<button role="checkbox" aria-checked="${prets.has(k)}" data-k="${k}">${Pupitres.ico(k)}<span>${SYS[k].nom}</span><i></i></button>`).join('')+'</div>'};
+$('etat').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;if(!prets.delete(k))prets.add(k);dessineEtat();$('etat').querySelector(`[data-k=${k}]`).focus()};
+/* Place d'une bulle : assez loin de son point pour voir le trait, sans couvrir une autre bulle, une étiquette ou la route. */
+const placeBulle=(p,larg,boites,route)=>{const ox=p[0]*C+16,oy=p[1]*C+16;let mieux=null;
+  for(const r of[30,42,56,72,90])for(let a=0;a<16;a++){const x=ox+r*Math.cos(a*Math.PI/8+.2),y=oy+r*Math.sin(a*Math.PI/8+.2);
+    for(const g of larg?[false,true]:[false]){const b=[g?x-16-larg:x-15,y-15,g?x+15:x+16+larg,y+15];if(b[0]<0||b[1]<0||b[2]>L||b[3]>L)continue;
+      let c=r+(g?3:0)+(y>oy?2:0);
+      for(const q of boites){if(b[0]<q.b[2]&&b[2]>q.b[0]&&b[1]<q.b[3]&&b[3]>q.b[1])c+=900;for(let i=1;i<8;i++){const u=ox+(x-ox)*i/8,v=oy+(y-oy)*i/8;if(u>q.b[0]&&u<q.b[2]&&v>q.b[1]&&v<q.b[3])c+=60;const s=q.o[0]+(q.x-q.o[0])*i/8,t=q.o[1]+(q.y-q.o[1])*i/8;if(s>b[0]&&s<b[2]&&t>b[1]&&t<b[3])c+=60}}
+      for(const q of route){const u=q[0]*C+16,v=q[1]*C+16;if(u>b[0]-4&&u<b[2]+4&&v>b[1]-4&&v<b[3]+4)c+=22}
+      if(!mieux||c<mieux.c)mieux={c,x,y,g,b,o:[ox,oy]}}}
+  return mieux||{x:ox,y:oy,g:false,b:[ox-15,oy-15,ox+15,oy+15],o:[ox,oy]}};
 const avanceDe=x=>typeof x==='string'||x.k==='silence';
 /* Zone de la carte où l'ennemi pouvait se trouver au moment du repère. */
 const zone=m=>{const r=(x,y,l,h,c)=>`<rect x="${x*C}" y="${y*C}" width="${l*C}" height="${h*C}" fill="${c}" fill-opacity=".3"/>`,sec=(s,c)=>r((s-1)%3*5,Math.floor((s-1)/3)*5,5,5,c),v='#2f8558',n='#b3281d';
@@ -217,10 +230,11 @@ function dessineOreille(){
   const l=[decal.slice()],pts=[],bouts=[];let traits='';
   const va=(d,muet)=>{const p=l[l.length-1],q=M.pas(p,d);l.push(q);traits+=`<path d="M${px(p)}L${px(q)}" stroke="${muet?'#b3111e':'#26070a'}" stroke-width="5" stroke-linecap="round" ${muet?'stroke-dasharray="2 9"':''}/>`};
   for(const x of tracer){if(typeof x==='string'){va(x);continue}if(x.k==='silence')for(let i=0;i<x.n;i++)va(x.d,true);pts.push([x,l[l.length-1]])}
-  const poses=[];
-  for(const[m,p]of pts){const g=p[0]>10,x=p[0]*C+16+(g?-20:20);let y=p[1]*C-2;while(poses.some(q=>Math.abs(q[0]-x)<26&&Math.abs(q[1]-y)<26))y+=2;poses.push([x,y]);const[lettre,c]=REPERES[m.k],t=court(m);
-    bouts.push(`<g data-m="${tracer.indexOf(m)}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="12" fill="${c}" stroke="${m===choisi?'#e8ad2b':'#fbf5e4'}" stroke-width="${m===choisi?4:2}"/><text x="${x}" y="${y+6}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${lettre}</text>${t?`<text x="${x+(g?-16:16)}" y="${y+6}" text-anchor="${g?'end':'start'}" font-size="18" font-weight="700" fill="${c}" stroke="#f1e7cf" stroke-width="5" paint-order="stroke" stroke-linejoin="round">${t}</text>`:''}</g>`)}
-  const f=l[l.length-1];$('go').innerHTML=(choisi?zone(choisi):'')+`<g fill="none">${traits}</g>`+l.map(p=>rond(p,5,'fill="#26070a"')).join('')+rond(l[0],8,'fill="#fff" stroke="#26070a" stroke-width="3"')+rond(f,9,'fill="#b3111e"')+bouts.join('');
+  const poses=[],fils=[];
+  for(const[m,p]of pts){const[lettre,c]=REPERES[m.k],t=court(m),b=placeBulle(p,t.length*8.5,poses,l),{g}=b,x=b.x.toFixed(1),y=b.y.toFixed(1),yt=(b.y+6).toFixed(1),o=`M${px(p)}L${x} ${y}`,sel=m===choisi;poses.push(b);
+    fils.push(`<path d="${o}" stroke="#fbf5e4" stroke-width="${sel?8:6}"/><path d="${o}" stroke="${sel?'#e8ad2b':c}" stroke-width="${sel?4:2.5}"/><circle cx="${b.o[0]}" cy="${b.o[1]}" r="4" fill="${c}" stroke="#fbf5e4" stroke-width="1.5"/>`);
+    bouts.push(`<g data-m="${tracer.indexOf(m)}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="12" fill="${c}" stroke="${m===choisi?'#e8ad2b':'#fbf5e4'}" stroke-width="${m===choisi?4:2}"/><text x="${x}" y="${yt}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${lettre}</text>${t?`<text x="${(b.x+(g?-16:16)).toFixed(1)}" y="${yt}" text-anchor="${g?'end':'start'}" font-size="18" font-weight="700" fill="${c}" stroke="#f1e7cf" stroke-width="5" paint-order="stroke" stroke-linejoin="round">${t}</text>`:''}</g>`)}
+  const f=l[l.length-1];$('go').innerHTML=(choisi?zone(choisi):'')+`<g fill="none">${traits}</g>`+l.map(p=>rond(p,5,'fill="#26070a"')).join('')+rond(l[0],8,'fill="#fff" stroke="#26070a" stroke-width="3"')+rond(f,9,'fill="#b3111e"')+fils.join('')+bouts.join('');
   $('annule').disabled=!tracer.some(x=>typeof x==='string');
   $('reperes').innerHTML=tracer.map((m,i)=>typeof m==='string'?'':`<button data-m="${i}" aria-pressed="${m===choisi}"><span class="puce" style="background:${REPERES[m.k][1]}">${REPERES[m.k][0]}</span>${court(m)||REPERES[m.k][2]}</button>`).reverse().join('');
   $('repere').hidden=!choisi;if(choisi){const i=tracer.indexOf(choisi);

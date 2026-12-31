@@ -30,7 +30,7 @@ const ton=(o,f,t,d,g,type='sine',f2)=>{const s=ac.createOscillator(),e=ac.create
 const souf=(o,t,d,g,type,f,q=1,f2,att=.02)=>{const s=ac.createBufferSource(),b=ac.createBiquadFilter(),e=ac.createGain();s.buffer=bruit;s.loop=true;b.type=type;b.Q.value=q;b.frequency.setValueAtTime(f,t);if(f2)b.frequency.exponentialRampToValueAtTime(f2,t+d);e.gain.setValueAtTime(.0001,t);e.gain.exponentialRampToValueAtTime(g,t+att);e.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(b);b.connect(e);e.connect(o);s.start(t,Math.random()*2);s.stop(t+d+.05)};
 const parle=(o,k,t)=>{if(!voix[k])return;const s=ac.createBufferSource();s.buffer=voix[k];s.connect(o);s.start(t)};
 /* Sons enregistrés du dossier voix, avec un bruit synthétisé en secours s'ils ne sont pas chargés. */
-const CAPS=['N','E','S','O'],FICHIERS=['sonar','pot','paspot','inepties','alerte','torpille','approche',...CAPS.map(d=>'cap-'+d),...CAPS.map(d=>'auto-'+d)];
+const CAPS=['N','E','S','O'],FICHIERS=['sonar','pot','paspot','inepties','alerte','torpille','approche',...CAPS.map(d=>'cap-'+d),...CAPS.map(d=>'auto-'+d),...['mine','torpille','drone','sonar','silence'].map(k=>'pret-'+k)];
 const extrait=(n,g,sinon)=>(o,t)=>{const b=repliques[n];if(!b||b==='attend'){charge(n);if(sinon)S[sinon](o,t);return}const s=ac.createBufferSource(),e=ac.createGain();e.gain.value=g;s.buffer=b;s.connect(e);e.connect(o);s.start(t)};
 /* Sons longs : un seul de chaque par sortie, qu'on peut baisser ou couper en route. */
 const longs=new Map(),PINGS=10,PAS=3.5;
@@ -51,6 +51,8 @@ const S={
   helice:(o,t)=>{for(let i=0;i<8;i++){souf(o,t+i*.2,.17,.5,'lowpass',480,1.5,190);ton(o,190,t+i*.2,.15,.16,'triangle',120)}},
   cran:(o,t)=>{souf(o,t,.05,.5,'bandpass',2600,3);ton(o,220,t,.08,.2,'square',150)},
   pret:(o,t)=>{ton(o,660,t,.18,.15,'triangle');ton(o,990,t+.16,.4,.15,'triangle')},
+  /* Chez l'oreille ennemie, juste avant la voix : un verrou qui claque, puis deux notes. */
+  charge:(o,t)=>{souf(o,t,.06,.7,'bandpass',1500,3);ton(o,180,t,.14,.3,'square',90);ton(o,587,t+.2,.2,.22,'triangle');ton(o,880,t+.38,.45,.22,'triangle')},
   rate:(o,t)=>{souf(o,t,.07,.6,'bandpass',1500,3);ton(o,150,t,.16,.35,'square',70);[.3,.55,.8].forEach(x=>ton(o,95,t+x,.16,.3,'sawtooth',55))},
   telephone:(o,t)=>{[0,.55].forEach(x=>{for(let i=0;i<9;i++){ton(o,1480,t+x+i*.045,.09,.13);ton(o,1870,t+x+i*.045,.09,.09)}})},
   geiger:(o,t)=>{for(let i=0;i<46;i++)souf(o,t+Math.pow(Math.random(),1.5)*2.4,.012,.7,'highpass',2200,1,null,.002)},

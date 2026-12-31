@@ -134,7 +134,9 @@ function joue(g,e,role,act){
     if(g.mer){if(act.k==='scenario')return non('Pas de scénario contre l\'automate.');if(!t.ordre)return non('Attendez le prochain cap.');if(t.suit.s)return non('Une seule jauge par cap.')}
     if(!SYS[act.k]||t.jauge[act.k]>=g.tailles[act.k])return non('Cette jauge est pleine.');
     t.jauge[act.k]++;if(g.mer)t.fait.s=act.k;note(e,'crans');salle('oks');oreille('oks');avance('s');
-    if(t.jauge[act.k]===g.tailles[act.k])fx.push({e,a:'texte',texte:`${SYS[act.k].nom} : prêt.`,r:'second'});break}
+    if(t.jauge[act.k]===g.tailles[act.k])fx.push({e,a:'texte',texte:`${SYS[act.k].nom} : prêt.`,r:'second'});
+    if(g.mer&&t.jauge[act.k]===g.tailles[act.k]){oreille('charge',{ret:1.2});oreille('',{voix:'pret-'+act.k,ret:2})} // contre l'automate, l'oreille ennemie l'entend et rien ne s'écrit ; entre joueurs, ça se dit de vive voix
+    break}
   case'barre':{
     if(role!=='mecano')return non('Seul le mécano barre un symbole.');
     if(t.secu)return non('En surface : sécurisez d\'abord les 4 sections.');
