@@ -153,7 +153,7 @@ function quitte(){arret=true;if(micro)fermeMicro();if(peer)peer.destroy();peer=c
 
 return{ROLES,cree,rejoint,envoie,ouvreMicro,fermeMicro,muet,voixOk,lis,
   ecoute:(k,f)=>on[k]=f,
-  lance(){if(!hote)return;if(hote.ia){const moi=hote.joueurs[cle];if(moi.eq){moi.eq=0;moi.roles=[]}for(const r of ROLES)if(!Object.values(hote.joueurs).some(j=>j.eq===0&&j.roles.includes(r)))moi.roles.push(r)}const o={six:hote.six,appel:hote.appel,oreille:hote.oreille,bande:hote.bande};o.tailles={scenario:hote.six?6:4};if(hote.ia){o.mer=IA.MERS[hote.ia.mer];o.ia=hote.ia}else{const c=mer();if(c){if(c.vide)return;o.mer={nom:c.nom,iles:c.iles.slice()};o.num=hote.num}}hote.g=Moteur.nouvelle(o);for(const j of Object.values(hote.joueurs))j.fx=[];publie()},
+  lance(){if(!hote)return;if(hote.ia){const moi=hote.joueurs[cle];if(moi.eq){moi.eq=0;moi.roles=[]}for(const r of ROLES)if(!Object.values(hote.joueurs).some(j=>j.eq===0&&j.roles.includes(r)))moi.roles.push(r)}const o={six:hote.six,appel:hote.appel,oreille:hote.oreille,bande:hote.bande};o.id=hasard(12);o.tailles={scenario:hote.six?6:4};if(hote.ia){o.mer=IA.MERS[hote.ia.mer];o.ia=hote.ia}else{const c=mer();if(c){if(c.vide)return;o.mer={nom:c.nom,iles:c.iles.slice()};o.num=hote.num}}hote.g=Moteur.nouvelle(o);for(const j of Object.values(hote.joueurs))j.fx=[];publie()},
   finit(){if(!hote)return;hote.g=null;publie()},
   /* x : {niveau, rythme, mer}, ou null pour jouer entre deux équipes. */
   automate(x){if(!hote||hote.g)return;hote.ia=bonneIA(x);if(hote.ia)for(const j of Object.values(hote.joueurs))if(j.eq){j.eq=0;j.roles=[]}publie()},

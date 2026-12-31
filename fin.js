@@ -51,5 +51,5 @@ const equipages=eq=>`<h3>Les équipages</h3><div class="equipages">${eq.map((l,i
 function rapport(V,issue,eq,routes=''){const v=VERDICTS[issue],b=V.bilan,mot=v.mots[b?Math.floor(b.temps/1000)%v.mots.length:0],fatal=b&&b.degats[b.degats.length-1];
   return`${SCENES[issue]}<div class="verdict ${issue}"><h1>${v.titre}</h1><p>${mot}</p>${['fin','encore'].slice(0,v.coups).map(Pupitres.tampon).join('')}</div>
   <div class="feuille"><h2>Rapport de mission</h2>${b?`<dl class="resume"><div><dt>Durée</dt><dd>${duree(b.temps)}</dd></div>${fatal?`<div><dt>Cause du naufrage</dt><dd>${cause(fatal)}</dd></div>`:''}</dl>${routes}${tableau(V,b)}${deroule(b)}`:'<p>Cette partie a commencé avant l\'ouverture du registre : pas de chiffres.</p>'}${equipages(eq)}</div>`}
-return{rapport}
+return{rapport,texte,duree}
 })();

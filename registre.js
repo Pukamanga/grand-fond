@@ -1,0 +1,41 @@
+/* Comptes, historique et statistiques. Tout reste sur le téléphone du joueur : rien n'est publié ni envoyé.
+   Chacun garde sa propre copie de chaque partie finie, avec les postes qu'il y tenait. */
+(function(racine){
+const POSTES=['capitaine','second','mecano','oreille'];
+/* Chiffres montrés pour chaque poste, tirés des compteurs du moteur. L'appli compte par équipage : une partie nourrit donc les postes que le joueur y tenait. */
+const CHIFFRES={
+  capitaine:[['infliges','Dégâts infligés'],['touches','Tirs et mines au but'],['torpille','Torpilles tirées'],['mine','Mines larguées'],['silence','Silences'],['surfaces','Passages en surface'],['tot','Lancements trop tôt'],['panne','Lancements en panne']],
+  second:[['crans','Crans de jauge cochés'],['drone','Drones lancés'],['vus','Drones au bon endroit'],['sonar','Sonars lancés']],
+  mecano:[['barres','Symboles barrés'],['pannes','Mises en panne'],['circuits','Circuits réparés'],['avaries','Dégâts par avarie'],['doses','Radiations de punition'],['rates','Tracés ratés'],['chant','Secondes chantées juste']],
+  oreille:[['vus','Drones au bon endroit'],['infliges','Dégâts infligés'],['touches','Tirs et mines au but']]};
+
+/* Résumé d'une partie finie pour ce joueur, ou null si elle n'a pas de rapport (commencée avant le registre) ou s'il n'y tenait aucun poste.
+   salon : {eq, roles, sieges, ia} ; vue : celle du moteur, partie finie. */
+function fiche(vue,salon){const b=vue&&vue.phase==='fin'&&vue.bilan;if(!b||!b.id||!salon||!salon.roles.length)return null;
+  const noms=e=>POSTES.map(r=>salon.sieges[e][r]?String(salon.sieges[e][r].nom).slice(0,16):''),s={};
+  for(const k in b.nous)if(b.nous[k])s[k]=Math.round(b.nous[k]);
+  return{id:b.id,quand:b.quand,duree:b.temps,issue:vue.gagnant===-1?'egalite':vue.gagnant===salon.eq?'victoire':'defaite',postes:POSTES.filter(r=>salon.roles.includes(r)),ia:salon.ia?salon.ia.niveau:null,coque:[vue.coque,vue.ennemi],s,nous:noms(salon.eq),eux:noms(1-salon.eq)}}
+/* Une partie déjà classée ne compte pas deux fois. La plus récente d'abord. */
+const ajoute=(l,f)=>!f||l.some(x=>x.id===f.id)?l:[f,...l].sort((a,b)=>b.quand-a.quand);
+const total=l=>({parties:l.length,victoires:l.filter(f=>f.issue==='victoire').length,duree:l.reduce((n,f)=>n+f.duree,0)});
+/* Par poste : parties, victoires, durée et cumul des chiffres. */
+const parPoste=l=>Object.fromEntries(POSTES.map(r=>{const m=l.filter(f=>f.postes.includes(r));return[r,Object.assign(total(m),{chiffres:CHIFFRES[r].map(([k,nom])=>[nom,m.reduce((n,f)=>n+(f.s[k]||0),0)])})]}));
+/* contre : '' pour tout, 'equipe' ou 'ia'. */
+const filtre=(l,contre)=>contre==='ia'?l.filter(f=>f.ia):contre==='equipe'?l.filter(f=>!f.ia):l;
+
+/* ---------- rangement : plusieurs joueurs peuvent partager un téléphone ---------- */
+function range(stock){
+  const lis=k=>{try{return JSON.parse(stock.getItem(k))}catch(e){return null}},ecris=(k,v)=>{try{stock.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+  const lu=lis('gf-comptes'),etat=lu&&Array.isArray(lu.l)?lu:{actif:null,l:[]},garde=()=>ecris('gf-comptes',etat),propre=n=>String(n).trim().replace(/\s+/g,' ').slice(0,16),pareil=(a,b)=>a.toLocaleLowerCase('fr')===b.toLocaleLowerCase('fr');
+  const actif=()=>etat.l.find(c=>c.id===etat.actif)||null,parties=()=>{const c=actif(),l=c&&lis('gf-parties-'+c.id);return Array.isArray(l)?l:[]};
+  return{actif,parties,comptes:()=>etat.l.slice(),
+    /* Rouvre le compte de ce pseudo sur ce téléphone, ou le crée. */
+    ouvre(n){n=propre(n);if(!n)return null;let c=etat.l.find(x=>pareil(x.pseudo,n));if(!c){c={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),pseudo:n,cree:Date.now()};etat.l.push(c)}etat.actif=c.id;garde();return c},
+    renomme(n){n=propre(n);const c=actif();if(!c||!n)return'Donnez un pseudo.';if(etat.l.some(x=>x!==c&&pareil(x.pseudo,n)))return'Ce pseudo est déjà pris sur ce téléphone.';c.pseudo=n;garde();return''},
+    ferme(){etat.actif=null;garde()},
+    /* Rend 'classee', 'deja', 'refus' (le navigateur ne garde rien) ou '' s'il n'y a rien à classer. */
+    classe(f){const c=actif();if(!c||!f)return'';const l=parties(),n=ajoute(l,f);return n===l?'deja':ecris('gf-parties-'+c.id,n)?'classee':'refus'}}}
+
+const R={POSTES,CHIFFRES,fiche,ajoute,total,parPoste,filtre,range};
+if(typeof module!=='undefined')module.exports=R;else racine.Registre=R;
+})(typeof window!=='undefined'?window:globalThis);

@@ -14,8 +14,9 @@ Site statique : ouvrir `index.html` derrière une adresse HTTPS (le micro l'exig
 - `voix/cap-*.mp3`, `voix/auto-*.mp3` : caps parlés contre l'automate, voix de synthèse Piper « siwis » (corpus SIWIS, CC BY 4.0), modifiée
 - `voix/pret-*.mp3` : annonces des systèmes chargés de l'automate, voix de synthèse féminine Supertonic 3 (Supertone, modèle sous licence OpenRAIL-M)
 - `fin.js` : écrans de victoire, de défaite et de naufrage commun, avec le rapport de la partie
+- `registre.js`, `dossier.js` : comptes, parties finies et statistiques par poste, gardés sur le téléphone de chaque joueur
 - `app.js`, `style.css` : écrans des quatre postes
 - `lib/polices` : Bowlby One, Barlow Condensed, Special Elite (licences jointes)
 
 La carte du mécano est intégrée au jeu (`CARTE` et `PLAN` dans `moteur.js`) : personne n'a de fichier à charger.
-Tests : `node test/moteur.test.js`, `node test/ia.test.js` et `node test/marseillaise.test.js`
+Tests : `node test/moteur.test.js`, `node test/ia.test.js`, `node test/registre.test.js` et `node test/marseillaise.test.js`

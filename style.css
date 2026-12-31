@@ -139,3 +139,11 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:6px;font-wei
 #rcarte svg{touch-action:none;cursor:grab}#rcalque{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;margin:8px 0}#rcalque[hidden]{display:none}#rcalque p{margin:0;font-size:15px}#rcalque button{font-size:15px;padding:6px 12px}
 /* carte à l'écran entre deux équipes */
 #pmer:not([hidden]){display:grid;gap:10px}#mercarte{margin-inline:0}
+
+/* comptes et dossier du joueur */
+#connu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#connu p{grid-column:1/-1;background:var(--creux);border-radius:8px;padding:10px 12px}#connu small{display:block;font-size:14px;color:var(--doux)}#connu b{font:400 24px/1.15 Titre,var(--plaque);overflow-wrap:anywhere}
+#inconnu{display:grid;gap:8px}#comptes{display:flex;flex-wrap:wrap;gap:8px}
+#ddossier{width:min(560px,calc(100vw - 16px));padding:14px;max-height:94dvh}#ddossier header h2{overflow-wrap:anywhere}#drenomme{display:grid;gap:8px}#derreur{color:var(--signal);min-height:22px}
+#dpage small{color:#5d5a4b;font-size:14px}.fposte{border-top:1px solid #1c242640;padding-top:4px}.fposte b,.fparties b{font-size:18px}.fposte small,.fparties small{display:block}
+#dpage summary{min-height:44px;padding:4px 0;cursor:pointer}#dpage .fposte th{text-align:left}#dpage .fposte td{text-align:right;white-space:nowrap}
+.fparties{list-style:none;margin:0;padding:0}.fparties li{border-top:1px solid #1c242640;padding:4px 0}.fparties time{margin-left:10px}.fparties .defaite{color:#b3281d}.fparties .victoire{color:#2b6145}.fparties p{margin:4px 0 10px;font-size:16px}

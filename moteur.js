@@ -51,7 +51,7 @@ const COMPTES=['caps','torpille','mine','saute','drone','sonar','silence','scena
 const compteurs=()=>Object.fromEntries(COMPTES.map(k=>[k,0]));
 /* Entre deux actions, on ne compte pas plus de dix minutes : une partie reprise plus tard ne dure pas toute la nuit. */
 const PAUSE=6e5;
-const nouvelle=(o={})=>{const g=({v:5,phase:'depart',cases:o.cases||CARTE,plan:o.plan||PLAN,tailles:Object.assign({},TAILLES,o.tailles),eq:[equipe(),equipe()],gel:null,gagnant:null,temps:0,vu:0,stat:[compteurs(),compteurs()],degats:[],appel:o.appel===undefined?APPEL:o.appel,oreille:o.oreille||'normale',bande:o.bande||BANDE});
+const nouvelle=(o={})=>{const g=({v:5,id:o.id,phase:'depart',cases:o.cases||CARTE,plan:o.plan||PLAN,tailles:Object.assign({},TAILLES,o.tailles),eq:[equipe(),equipe()],gel:null,gagnant:null,temps:0,vu:0,stat:[compteurs(),compteurs()],degats:[],appel:o.appel===undefined?APPEL:o.appel,oreille:o.oreille||'normale',bande:o.bande||BANDE});
   if(o.mer){g.mer=o.mer;if(o.num&&!o.ia)g.num=o.num.map(Boolean);for(const t of g.eq)Object.assign(t,{pos:null,route:[],trace:[],muets:[],mouille:[],ordre:null,fait:{},retour:0})}
   /* journal : ce que tout le monde entend. L'automate ne joue qu'avec ça. credit : caps qu'il doit encore à sa montre, au tour par tour. */
   if(o.ia)g.ia={niveau:o.ia.niveau,rythme:o.ia.rythme,journal:[],credit:0,quand:0,cap:0};
@@ -273,7 +273,7 @@ function vue(g,e,roles){
     if(roles.includes('capitaine')){v.pos=t.pos;v.route=t.route;v.mouille=t.mouille;v.tourIA=tourIA(g,e);v.caps=t.ordre||v.tourIA?[]:caps(g,t);v.retour=!!g.num&&!!t.retour&&!t.secu&&!l;v.bouche=!!t.pos&&!caps(g,t).length;v.cibles={};if(!t.pos)v.cibles.depart=cibles(g,t,'depart');else for(const k of['torpille','mine','silence','saute'])v.cibles[k]=cibles(g,t,k)}}
   /* Au rapport, on montre la route de chaque équipe qui avait la carte à l'écran. */
   if(g.mer&&g.phase==='fin'){v.fond=g.mer;[v.nous,v.eux]=[e,1-e].map(q=>[g.eq[q],numerique(g,q)]).map(([x,oui])=>!oui?null:({pos:x.pos,trace:x.trace,muets:x.muets||[],mouille:x.mouille}))}
-  if(g.phase==='fin'&&g.stat)v.bilan={temps:g.temps,nous:g.stat[e],eux:g.stat[1-e],degats:g.degats.map(d=>({m:d.m,quoi:d.quoi,p:d.p,nous:d.n[e],eux:d.n[1-e]}))};
+  if(g.phase==='fin'&&g.stat)v.bilan={id:g.id,quand:g.vu,temps:g.temps,nous:g.stat[e],eux:g.stat[1-e],degats:g.degats.map(d=>({m:d.m,quoi:d.quoi,p:d.p,nous:d.n[e],eux:d.n[1-e]}))};
   return v}
 
 const M={NB,LET,DIR,SYS,TYPES,CARTE,PLAN,TAILLES,COQUE,CHANT,BANDE,nom,numerique,strict,nouvelle,joue,vue,dispo,peut,complete,enPanne,enMer,secteur,ecart,trajet,portee,souffle,pas,cibles,caps,vrai,VERS};
