@@ -1,5 +1,5 @@
-/* Comptes, historique et statistiques. Tout reste sur le téléphone du joueur : rien n'est publié ni envoyé.
-   Chacun garde sa propre copie de chaque partie finie, avec les postes qu'il y tenait. */
+/* Comptes, historique et statistiques. Chacun garde sur son téléphone sa propre copie de chaque partie finie, avec les postes qu'il y tenait.
+   Un compte relié en ligne (uid, jeton) est aussi copié dans son dossier privé par nuage.js. */
 (function(racine){
 const POSTES=['capitaine','second','mecano','oreille'];
 /* Chiffres montrés pour chaque poste, tirés des compteurs du moteur. L'appli compte par équipage : une partie nourrit donc les postes que le joueur y tenait. */
@@ -15,6 +15,8 @@ function fiche(vue,salon){const b=vue&&vue.phase==='fin'&&vue.bilan;if(!b||!b.id
   const noms=e=>POSTES.map(r=>salon.sieges[e][r]?String(salon.sieges[e][r].nom).slice(0,16):''),s={};
   for(const k in b.nous)if(b.nous[k])s[k]=Math.round(b.nous[k]);
   return{id:b.id,quand:b.quand,duree:b.temps,issue:vue.gagnant===-1?'egalite':vue.gagnant===salon.eq?'victoire':'defaite',postes:POSTES.filter(r=>salon.roles.includes(r)),ia:salon.ia?salon.ia.niveau:null,coque:[vue.coque,vue.ennemi],s,nous:noms(salon.eq),eux:noms(1-salon.eq)}}
+/* Une fiche relue en ligne doit avoir la bonne forme avant d'être affichée. */
+const bonne=f=>!!f&&/^[A-Z0-9]{12}$/.test(f.id)&&[f.quand,f.duree].every(Number.isFinite)&&['victoire','defaite','egalite'].includes(f.issue)&&Array.isArray(f.postes)&&f.postes.every(r=>POSTES.includes(r))&&Array.isArray(f.coque)&&f.coque.length===2&&f.coque.every(Number.isInteger)&&!!f.s&&Object.values(f.s).every(Number.isFinite)&&[f.nous,f.eux].every(l=>Array.isArray(l)&&l.length===4&&l.every(x=>typeof x==='string'));
 /* Une partie déjà classée ne compte pas deux fois. La plus récente d'abord. */
 const ajoute=(l,f)=>!f||l.some(x=>x.id===f.id)?l:[f,...l].sort((a,b)=>b.quand-a.quand);
 const total=l=>({parties:l.length,victoires:l.filter(f=>f.issue==='victoire').length,duree:l.reduce((n,f)=>n+f.duree,0)});
@@ -27,15 +29,24 @@ const filtre=(l,contre)=>contre==='ia'?l.filter(f=>f.ia):contre==='equipe'?l.fil
 function range(stock){
   const lis=k=>{try{return JSON.parse(stock.getItem(k))}catch(e){return null}},ecris=(k,v)=>{try{stock.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
   const lu=lis('gf-comptes'),etat=lu&&Array.isArray(lu.l)?lu:{actif:null,l:[]},garde=()=>ecris('gf-comptes',etat),propre=n=>String(n).trim().replace(/\s+/g,' ').slice(0,16),pareil=(a,b)=>a.toLocaleLowerCase('fr')===b.toLocaleLowerCase('fr');
-  const actif=()=>etat.l.find(c=>c.id===etat.actif)||null,parties=()=>{const c=actif(),l=c&&lis('gf-parties-'+c.id);return Array.isArray(l)?l:[]};
+  const actif=()=>etat.l.find(c=>c.id===etat.actif)||null,de=id=>{const l=lis('gf-parties-'+id);return Array.isArray(l)?l:[]},neuf=n=>{const c={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),pseudo:n,cree:Date.now()};etat.l.push(c);return c},parties=()=>{const c=actif();return c?de(c.id):[]};
   return{actif,parties,comptes:()=>etat.l.slice(),
     /* Rouvre le compte de ce pseudo sur ce téléphone, ou le crée. */
-    ouvre(n){n=propre(n);if(!n)return null;let c=etat.l.find(x=>pareil(x.pseudo,n));if(!c){c={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),pseudo:n,cree:Date.now()};etat.l.push(c)}etat.actif=c.id;garde();return c},
-    renomme(n){n=propre(n);const c=actif();if(!c||!n)return'Donnez un pseudo.';if(etat.l.some(x=>x!==c&&pareil(x.pseudo,n)))return'Ce pseudo est déjà pris sur ce téléphone.';c.pseudo=n;garde();return''},
+    ouvre(n){n=propre(n);if(!n)return null;let c=etat.l.find(x=>pareil(x.pseudo,n));if(!c)c=neuf(n);etat.actif=c.id;garde();return c},
+    renomme(n){n=propre(n);const c=actif();if(!c||!n)return'Donnez un pseudo.';if(c.uid)return'Un compte en ligne garde son pseudo.';if(etat.l.some(x=>x!==c&&pareil(x.pseudo,n)))return'Ce pseudo est déjà pris sur ce téléphone.';c.pseudo=n;garde();return''},
+    propre,
+    /* Relie un compte en ligne à celui de ce téléphone. Un compte qu'on vient de créer prend le dossier ouvert ; sinon, c'est le même pseudo qui compte. */
+    relie(n,{uid,jeton},nouveau){n=propre(n);const a=actif();let c=etat.l.find(x=>x.uid===uid)||(nouveau&&a&&(!a.uid||!a.jeton)?a:null)||etat.l.find(x=>pareil(x.pseudo,n))||neuf(n);
+      Object.assign(c,{pseudo:n,uid,jeton});etat.actif=c.id;garde();return c},
+    /* Le mot de passe est redemandé, le dossier reste. */
+    perime(id){const c=etat.l.find(x=>x.id===id);if(c){c.jeton=null;garde()}},
+    /* Ajoute les parties relues en ligne, et rend celles qui n'y sont pas encore. */
+    fusionne(id,loin){loin=loin.filter(bonne);const ici=de(id),l=loin.reduce(ajoute,ici);if(l!==ici)ecris('gf-parties-'+id,l);return ici.filter(f=>!loin.some(x=>x.id===f.id))},
+    retire(id){etat.l=etat.l.filter(c=>c.id!==id);if(etat.actif===id)etat.actif=null;garde();try{stock.removeItem('gf-parties-'+id)}catch(e){}},
     ferme(){etat.actif=null;garde()},
     /* Rend 'classee', 'deja', 'refus' (le navigateur ne garde rien) ou '' s'il n'y a rien à classer. */
     classe(f){const c=actif();if(!c||!f)return'';const l=parties(),n=ajoute(l,f);return n===l?'deja':ecris('gf-parties-'+c.id,n)?'classee':'refus'}}}
 
-const R={POSTES,CHIFFRES,fiche,ajoute,total,parPoste,filtre,range};
+const R={POSTES,CHIFFRES,fiche,bonne,ajoute,total,parPoste,filtre,range};
 if(typeof module!=='undefined')module.exports=R;else racine.Registre=R;
 })(typeof window!=='undefined'?window:globalThis);

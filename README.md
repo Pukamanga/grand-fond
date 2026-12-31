@@ -15,6 +15,7 @@ Site statique : ouvrir `index.html` derrière une adresse HTTPS (le micro l'exig
 - `voix/pret-*.mp3` : annonces des systèmes chargés de l'automate, voix de synthèse féminine Supertonic 3 (Supertone, modèle sous licence OpenRAIL-M)
 - `fin.js` : écrans de victoire, de défaite et de naufrage commun, avec le rapport de la partie
 - `registre.js`, `dossier.js` : comptes, parties finies et statistiques par poste, gardés sur le téléphone de chaque joueur
+- `nuage.js` : copie en ligne des dossiers (Firebase, projet « grand-fond »). La clé qu'il contient est publique ; les règles Firestore limitent chacun à son propre dossier
 - `app.js`, `style.css` : écrans des quatre postes
 - `lib/polices` : Bowlby One, Barlow Condensed, Special Elite (licences jointes)
 

@@ -23,15 +23,30 @@ addEventListener('pointerdown',()=>{if(Son.contexte&&Son.contexte.state!=='runni
 const ERR={'peer-unavailable':'Aucune partie avec ce code. Vérifiez-le, et que le créateur a bien sa page ouverte.','browser-incompatible':'Ce navigateur ne permet pas la liaison directe. Essayez Safari ou Chrome.'};
 /* Un téléphone à court de mémoire recharge la page tout seul : au retour, on reprend la partie sans rien demander. */
 const encours=v=>{try{if(v===undefined)return sessionStorage.getItem('gf-encours');if(v)sessionStorage.setItem('gf-encours',v);else sessionStorage.removeItem('gf-encours')}catch(e){}return null};
-/* Comptes : un pseudo par joueur, gardé sur ce téléphone. */
+/* Comptes : un pseudo par joueur, gardé sur ce téléphone et, avec un mot de passe, en ligne. */
 const registre=Registre.range((()=>{try{return localStorage}catch(e){return null}})());
-const majCompte=()=>{const c=registre.actif(),l=registre.comptes();$('connu').hidden=!c;$('inconnu').hidden=!!c;for(const b of document.querySelectorAll('.ouvredossier'))b.hidden=!c;if(c)$('nom').value=$('pseudo').textContent=c.pseudo;
+const majCompte=()=>{const c=registre.actif(),l=registre.comptes();$('connu').hidden=!c;$('inconnu').hidden=!!c;for(const b of document.querySelectorAll('.ouvredossier'))b.hidden=!c;if(c){$('nom').value=$('pseudo').textContent=c.pseudo;$('etatcompte').textContent=c.jeton?'Votre compte, en ligne':c.uid?'Votre compte, déconnecté':'Votre compte, sur ce téléphone seulement';$('enligne').hidden=!!c.jeton;$('enligne').textContent=c.uid?'Me reconnecter':'Mettre mon compte en ligne'}
   $('comptes').hidden=!l.length;$('comptes').replaceChildren(...l.map(x=>{const b=document.createElement('button');b.textContent=x.pseudo;b.onclick=()=>{registre.ouvre(x.pseudo);majCompte()};return b}))};
 $('autre').onclick=()=>{registre.ferme();$('nom').value='';majCompte();$('nom').focus()};
-const montreDossier=()=>{const c=registre.actif();if(!c)return;$('dpseudo').textContent=c.pseudo;$('dpage').innerHTML=Dossier.page(registre.parties(),$('dcontre').value);$('drenomme').hidden=!!salon;$('dnom').value=c.pseudo;$('derreur').textContent=''};
+const montreDossier=()=>{const c=registre.actif();if(!c)return;$('dpseudo').textContent=c.pseudo;$('dpage').innerHTML=Dossier.page(registre.parties(),$('dcontre').value);$('drenomme').hidden=!!salon||!!c.uid;$('dretire').hidden=!!salon||!c.jeton;$('dnom').value=c.pseudo;$('derreur').textContent=''};
 for(const b of document.querySelectorAll('.ouvredossier'))b.onclick=()=>{montreDossier();$('ddossier').showModal();$('ddossier').scrollTop=0};
 $('dcontre').onchange=montreDossier;$('dfermer').onclick=()=>$('ddossier').close();
 $('drenomme').onsubmit=e=>{e.preventDefault();const r=registre.renomme($('dnom').value);if(!r){montreDossier();majCompte()}$('derreur').textContent=r||'Pseudo enregistré.'};
+/* Copie en ligne. Un échec passe inaperçu : la partie reste sur le téléphone et repart à la prochaine ouverture du jeu. Rend vrai quand tout est à jour. */
+const synchro=async()=>{const c=registre.actif();if(!c||!c.jeton)return false;
+  try{const manque=registre.fusionne(c.id,await Nuage.lis(c));if(manque.length)await Nuage.ecris(c,manque);if($('ddossier').open)montreDossier();return true}
+  catch(e){if(Nuage.perime(e)){registre.perime(c.id);majCompte()}return false}};
+for(const b of document.querySelectorAll('.ouvreligne'))b.onclick=()=>{$('lnom').value=$('nom').value;$('lmdp').value=$('lerreur').textContent='';$('dligne').showModal()};
+$('lnon').onclick=()=>$('dligne').close();
+const passe=async nouveau=>{const n=registre.propre($('lnom').value),mdp=$('lmdp').value,b=['lconnecte','lcree'].map($);if(!n||mdp.length<6){$('lerreur').textContent=n?'Il faut au moins 6 caractères.':'Donnez votre pseudo.';return}
+  for(const x of b)x.disabled=true;$('lerreur').textContent='Connexion…';
+  try{const r=await(nouveau?Nuage.cree:Nuage.connecte)(n,mdp);registre.relie(n,r,nouveau);$('lmdp').value='';majCompte();$('dligne').close();$('erreur').textContent=await synchro()?'Votre dossier est à jour en ligne.':'Connecté. Votre dossier sera copié en ligne à la prochaine ouverture du jeu.'}
+  catch(e){$('lerreur').textContent=Nuage.explique(e)}
+  for(const x of b)x.disabled=false};
+$('lform').onsubmit=e=>{e.preventDefault();passe(false)};$('lcree').onclick=()=>passe(true);
+$('dretire').onclick=()=>demande('Retirer ce compte de ce téléphone ? Votre dossier reste en ligne : il reviendra avec votre mot de passe.',async()=>{const c=registre.actif();$('dretire').disabled=true;const a=await synchro();$('dretire').disabled=false;
+  if(!a){$('dretire').textContent='Pas de réseau : votre dossier n\'est pas encore copié. Réessayer';return}
+  registre.retire(c.id);$('dretire').textContent='Retirer ce compte de ce téléphone';$('nom').value='';$('ddossier').close();majCompte()});
 const entre=async f=>{const c=registre.ouvre($('nom').value),nom=c&&c.pseudo;if(!nom){$('erreur').textContent='Choisissez un pseudo d\'abord.';$('nom').focus();return}majCompte();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   Son.ouvre();eveille();for(const b of['rejoindre','creer','seul','reprendre'])$(b).disabled=true;$('erreur').textContent='Connexion…';
   try{await f(nom);$('erreur').textContent='';encours(Reseau.hote?'hote':'client')}catch(e){Reseau.quitte();$('erreur').textContent=ERR[e.type]||'La connexion a échoué. Vérifiez votre réseau et réessayez.'}
@@ -42,7 +57,7 @@ $('seul').onclick=()=>entre(n=>{Reseau.oublie();return Reseau.cree(n,false,true)
 {const c=Reseau.lis('gf-client'),h=Reseau.lis('gf-hote');if(c)$('nom').value=c.nom||'';
  if(h){const moi=(h.joueurs||[]).find(j=>j.cle===Reseau.lis('gf-cle'));if(moi)$('nom').value=moi.nom||$('nom').value;if(Date.now()-h.quand<8*36e5){$('reprendre').hidden=false;$('reprendre').textContent=`Reprendre ma partie ${h.code}`;$('reprendre').onclick=()=>entre(n=>Reseau.cree(n,true))}}
  const l=location.hash.slice(1).toUpperCase();if(/^[A-Z0-9]{4}$/.test(l))$('code').value=l;else if(c&&!h)$('code').value=c.code||''}
-majCompte();
+majCompte();synchro();
 
 /* ---------- salon ---------- */
 const lien=()=>location.href.split('#')[0]+'#'+Reseau.code;
@@ -102,7 +117,7 @@ Reseau.ecoute('etat',e=>{coupe=e==='coupe';montreMsg()});
 Reseau.ecoute('ailleurs',()=>{encours('');salon=V=null;Son.coupeLongs();ecran('accueil');$('erreur').textContent='Cette partie continue dans une autre page ouverte sur ce téléphone.'});
 Reseau.ecoute('non',m=>dis(m.m));
 Reseau.ecoute('vue',m=>{const avant=V&&V.phase;V=m.v;if(!V.gel)Son.baissePings();suitCap();if(vise&&!permis(vise))vise=null;maj();
-  if(V.phase!=='fin')clearTimeout(tFin);else if(avant!=='fin'){const r=registre.classe(Registre.fiche(V,salon));$('classee').textContent=r==='refus'?'Ce navigateur refuse de garder la partie dans votre dossier.':r?'Partie classée dans votre dossier.':'';clearTimeout(tFin);if(avant)tFin=setTimeout(rapport,2600);else rapport()}});
+  if(V.phase!=='fin')clearTimeout(tFin);else if(avant!=='fin'){const r=registre.classe(Registre.fiche(V,salon));$('classee').textContent=r==='refus'?'Ce navigateur refuse de garder la partie dans votre dossier.':r?'Partie classée dans votre dossier.':'';if(r==='classee')synchro();clearTimeout(tFin);if(avant)tFin=setTimeout(rapport,2600);else rapport()}});
 Reseau.ecoute('fx',m=>{for(const f of m.fx){
   if(f.a==='texte')dis(f.texte,f.r);
   else if(f.a==='marque')poseRepere(f);

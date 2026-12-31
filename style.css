@@ -142,7 +142,7 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:6px;font-wei
 
 /* comptes et dossier du joueur */
 #connu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#connu p{grid-column:1/-1;background:var(--creux);border-radius:8px;padding:10px 12px}#connu small{display:block;font-size:14px;color:var(--doux)}#connu b{font:400 24px/1.15 Titre,var(--plaque);overflow-wrap:anywhere}
-#inconnu{display:grid;gap:8px}#comptes{display:flex;flex-wrap:wrap;gap:8px}
+#enligne{grid-column:1/-1}#lform{display:grid;gap:12px}#lerreur{color:var(--signal);min-height:24px}#inconnu{display:grid;gap:8px}#comptes{display:flex;flex-wrap:wrap;gap:8px}
 #ddossier{width:min(560px,calc(100vw - 16px));padding:14px;max-height:94dvh}#ddossier header h2{overflow-wrap:anywhere}#drenomme{display:grid;gap:8px}#derreur{color:var(--signal);min-height:22px}
 #dpage small{color:#5d5a4b;font-size:14px}.fposte{border-top:1px solid #1c242640;padding-top:4px}.fposte b,.fparties b{font-size:18px}.fposte small,.fparties small{display:block}
 #dpage summary{min-height:44px;padding:4px 0;cursor:pointer}#dpage .fposte th{text-align:left}#dpage .fposte td{text-align:right;white-space:nowrap}
