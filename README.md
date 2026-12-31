@@ -13,6 +13,7 @@ Site statique : ouvrir `index.html` derrière une adresse HTTPS (le micro l'exig
 - `voix/` : répliques du Général, texte original enregistré par les joueurs, vieilli façon radio de 1940
 - `voix/cap-*.mp3`, `voix/auto-*.mp3` : caps parlés contre l'automate, voix de synthèse Piper « siwis » (corpus SIWIS, CC BY 4.0), modifiée
 - `voix/pret-*.mp3` : annonces des systèmes chargés de l'automate, voix de synthèse féminine Supertonic 3 (Supertone, modèle sous licence OpenRAIL-M)
+- `voix/poste-*.mp3`, `voix/mine.mp3`, `voix/tirperdu.mp3` : extraits de films, au choix d'un poste (22 variantes pour le capitaine, tirées au hasard), au largage d'une mine et pour une torpille perdue
 - « OK second » et « OK mécano » (dans `voix.js`) : enregistrés par les joueurs
 - `fin.js` : écrans de victoire, de défaite et de naufrage commun, avec le rapport de la partie
 - `registre.js`, `dossier.js` : comptes, parties finies et statistiques par poste, gardés sur le téléphone de chaque joueur

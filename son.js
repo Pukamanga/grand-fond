@@ -22,7 +22,7 @@ function ouvre(){
   const h=ac.createOscillator(),hg=ac.createGain();h.frequency.value=50;hg.gain.value=.12;h.connect(hg);hg.connect(ambS);h.start();
   balance(bal);
   for(const k in window.VOIX){const b=Uint8Array.from(atob(VOIX[k]),c=>c.charCodeAt(0));ac.decodeAudioData(b.buffer,x=>voix[k]=x,()=>{})}
-  FICHIERS.forEach(charge)
+  FICHIERS.forEach(charge);charge(salut)
 }
 const balance=v=>{bal=v;if(!ac)return;oreV.gain.value=.3+2.2*(1-v);oreHP.gain.value=.2+1.2*(1-v);oreM.gain.value=.15+1.5*v};
 const ambiance=(s,o)=>{if(!ac)return;const t=ac.currentTime;ambS.gain.setTargetAtTime(s?.4:0,t,.4);ambO.gain.setTargetAtTime(o?.07:0,t,.4)};
@@ -107,7 +107,11 @@ const replique=(n,seule)=>{const b=repliques[n];if(!ac||!b||b==='attend')return 
 /* Son d'un poste qu'on vient de prendre dans le salon : un seul à la fois, coupé si on rend le poste ou si on plonge. */
 let poste=null;
 const coupePoste=()=>{if(!poste)return;const p=poste;poste=null;p.e.gain.setTargetAtTime(0,ac.currentTime,.03);setTimeout(()=>{try{p.s.stop()}catch(x){}p.e.disconnect()},250)};
-const prisePoste=r=>{coupePoste();const n='poste-'+r,b=repliques[n];if(!ac||!FICHIERS.includes(n))return;if(!b||b==='attend'){charge(n);return}const s=ac.createBufferSource(),e=ac.createGain(),p={s,e};s.buffer=b;s.connect(e);e.connect(salle);s.onended=()=>{if(poste===p)poste=null};poste=p;s.start()};
+/* Capitaine : « Bonjour bonjour » et un nom au hasard. Les 22 passent tous avant qu'un nom revienne ; seul le prochain est chargé d'avance. */
+const SALUTS=22;let chapeau=[],salut='';
+const tireSalut=()=>{if(!chapeau.length)for(let i=1;i<=SALUTS;i++)chapeau.push('poste-capitaine-'+i);const i=Math.floor(Math.random()*chapeau.length),n=chapeau.splice(i,1)[0];if(n===salut&&chapeau.length){tireSalut();chapeau.push(n)}else salut=n};
+tireSalut();
+const prisePoste=r=>{coupePoste();const cap=r==='capitaine',n=cap?salut:'poste-'+r,b=repliques[n];if(!ac||!cap&&!FICHIERS.includes(n))return;if(!b||b==='attend'){charge(n);return}const s=ac.createBufferSource(),e=ac.createGain(),p={s,e};s.buffer=b;s.connect(e);e.connect(salle);s.onended=()=>{if(poste===p)poste=null};poste=p;s.start();if(cap){tireSalut();charge(salut)}};
 const battue=fort=>{if(ac)souf(salle,ac.currentTime+.01,.05,fort?.4:.1,'highpass',1800,.7,null,.003)};
 /* Micro branché sur une oreille mécanique, jamais sur les haut-parleurs. */
 const ligne=flux=>{const src=ac.createMediaStreamSource(flux),h=ac.createBiquadFilter(),an=ac.createAnalyser(),piste=flux.getAudioTracks()[0];h.type='highpass';h.frequency.value=85;an.fftSize=4096;src.connect(h);h.connect(an);const buf=new Float32Array(an.fftSize);
