@@ -60,15 +60,8 @@ const montreBande=()=>{$('vbande').innerHTML=Pupitres.apercu(+$('gbande').value)
 $('ianiveau').innerHTML=Object.entries(IA.NIVEAUX).map(([k,n])=>`<option value="${k}">${n.nom}</option>`).join('');$('iamer').innerHTML=IA.MERS.map((m,i)=>`<option value="${i}">${m.nom}</option>`).join('');
 for(const i of['avecia','ianiveau','iarythme','iamer'])$(i).onchange=()=>Reseau.automate($('avecia').checked?{niveau:$('ianiveau').value,rythme:+$('iarythme').value,mer:+$('iamer').value}:null);
 $('lancer').onclick=()=>Reseau.lance();
-const xy=(q,n)=>Array.isArray(q)&&q.length===n&&q.every(Number.isFinite);
-const valide=p=>{try{return p.v===3&&p.meca.z.every(z=>xy(z.p,2)&&z.p.every(k=>[0,1,2].includes(k)))&&['A','B','C'].every(c=>/^[MLHVCQ\d .,-]{1,400}$/.test(p.meca.voies[c].v)&&p.meca.voies[c].m.length<12&&p.meca.voies[c].m.every(q=>xy(q,3)))&&Object.keys(DIR).every(d=>xy(p.meca.noms[d],2))&&p.meca.z.length===24&&p.meca.z.every(z=>DIR[z.cap]&&TYPES[z.t]&&['','A','B','C'].includes(z.c))&&Object.keys(DIR).every(d=>p.meca.z.filter(z=>z.cap===d).length===6)&&['A','B','C'].every(c=>[0,4].includes(p.meca.z.filter(z=>z.c===c).length))
-  &&p.sec.z.length<=60&&p.sec.z.every(z=>SYS[z.s]||z.s==='coque')&&Object.keys(SYS).every(k=>{const n=p.sec.z.filter(z=>z.s===k).length;return n>0&&n<=8})}catch(e){return false}};
-$('fplanches').onchange=async e=>{const f=e.target.files[0];if(!f)return;let p=null;try{if(f.size<6e6)p=JSON.parse(await f.text())}catch(x){}e.target.value='';if(!p||!valide(p)){$('aplanches').textContent='Ce fichier ne convient pas : il faut la version mes-planches-2.';return}Reseau.planches(p)};
-/* Lien personnel : la disposition voyage après le # (#p=, JSON compressé en base64url), que le navigateur n'envoie jamais au site. */
-const planchesDuLien=async()=>{const m=/^#p=([\w-]{1,8000})$/.exec(location.hash);if(!m)return;let p=null;
-  try{const o=Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));p=JSON.parse(await new Response(new Blob([o]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text())}catch(e){}
-  $('planlien').hidden=false;$('planlien').textContent=p&&valide(p)&&Reseau.planches(p)?'Disposition de votre boîte chargée. Elle servira pour les parties créées sur ce téléphone.':'Ce lien n\'a pas pu charger la disposition de votre boîte. Chargez le fichier dans le salon.'};
-planchesDuLien();addEventListener('hashchange',planchesDuLien);
+/* Les anciens liens personnels (#p=…) ouvrent le jeu normalement : la carte du mécano est la même pour tout le monde. */
+if(/^#p=/.test(location.hash))history.replaceState(null,'',location.pathname+location.search);
 Reseau.ecoute('salon',m=>{const avant=salon;salon=m;
   $('lecode').textContent=$('mcode').textContent=m.code;
   for(const b of $('sieges').querySelectorAll('button')){const o=m.sieges[+b.dataset.e][b.dataset.r];b.setAttribute('aria-pressed',!!(o&&o.moi));b.disabled=!!(o&&!o.moi&&o.la);b.querySelector('small').textContent=o?(o.moi?'Vous':o.nom)+(o.la?'':', déconnecté')+(b.dataset.r==='capitaine'&&o.micro?', micro prêt':''):'Libre'}
@@ -77,7 +70,7 @@ Reseau.ecoute('salon',m=>{const avant=salon;salon=m;
   $('attentehote').textContent=m.ia?'La personne qui a créé la partie lance la plongée.':'La personne qui a créé la partie lance la plongée quand tous les postes sont pris.';
   $('pmicro').hidden=!!m.ia||!m.roles.includes('capitaine');$('pcasque').hidden=!!m.ia||!m.roles.includes('oreille');$('phote').hidden=!m.hote;$('attentehote').hidden=m.hote;$('mfinir').hidden=!m.hote;
   if((m.ia||!m.roles.includes('capitaine'))&&Reseau.micro)Reseau.fermeMicro();
-  $('six').checked=m.six;$('gfreq').value=m.appel;$('gexige').value=m.oreille;$('gbande').value=m.bande;montreBande();$('aplanches').textContent=m.planches?'Disposition de votre boîte chargée. Les pupitres la suivent.':'Sans ce fichier, les symboles du mécano suivent une disposition d\'exemple.';
+  $('six').checked=m.six;$('gfreq').value=m.appel;$('gexige').value=m.oreille;$('gbande').value=m.bande;montreBande();
   const vides=[0,1].flatMap(e=>Reseau.ROLES.filter(r=>!m.sieges[e][r]).map(r=>`${NOMS[r].toLowerCase()} ${e+1}`));$('lancer').disabled=!m.ia&&!!vides.length;const muets=(m.ia?[]:[0,1]).filter(e=>m.sieges[e].capitaine&&!m.sieges[e].capitaine.micro);
   $('manque').textContent=[vides.length?m.ia?`Vous tiendrez aussi : ${vides.map(v=>v.slice(0,-2)).join(', ')}.`:'Postes libres : '+vides.join(', ')+'.':'',muets.length?`Micro à autoriser par le capitaine ${muets.map(e=>e+1).join(' et le capitaine ')} : sinon, l'ennemi n'entend pas ses caps.`:''].filter(Boolean).join(' ');
   for(const d of document.querySelectorAll('.enceinte'))d.checked=enceinte();

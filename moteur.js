@@ -8,14 +8,14 @@ const BANDE=28;
 const DIR={N:[0,-1,'nord'],E:[1,0,'est'],S:[0,1,'sud'],O:[-1,0,'ouest']};
 const SYS={mine:{nom:'Mine',type:'arme',qui:'capitaine'},torpille:{nom:'Torpille',type:'arme',qui:'capitaine'},drone:{nom:'Drone',type:'detec',qui:'second'},sonar:{nom:'Sonar',type:'detec',qui:'second'},silence:{nom:'Silence',type:'spec',qui:'capitaine'},scenario:{nom:'Scénario',type:'spec',qui:'capitaine'}};
 const TYPES={arme:'Mine et torpille',detec:'Drone et sonar',spec:'Silence et scénario',rad:'Radiation'};
-/* Disposition d'exemple, inventée. La vraie vient du fichier de planches chargé par les joueurs. */
-const EXEMPLE=[['N','arme','A',0,0],['N','spec','A',2,0],['N','detec','C',0,1],['N','rad','',0,2],['N','detec','',1,2],['N','rad','',2,2],['E','detec','A',2,0],['E','arme','A',2,1],['E','spec','C',0,1],['E','rad','',0,2],['E','rad','',1,2],['E','arme','',2,2],['S','arme','B',2,0],['S','detec','B',2,1],['S','spec','B',0,1],['S','rad','',0,2],['S','spec','',1,2],['S','detec','',2,2],['O','detec','C',0,0],['O','arme','C',2,0],['O','spec','B',0,1],['O','arme','',0,2],['O','rad','',1,2],['O','detec','',2,2]].map(([cap,t,c,x,y])=>({cap,t,c,p:[x,y]}));
-/* Conduits (v), manchons (m : x, y, angle) et plaques de cet exemple, dans un cadre de 340 sur 491. */
+/* Carte du mécano, la même pour toutes les parties : cap, type, circuit, colonne et rangée dans le panneau. */
+const CARTE=[['O','arme','A',0,0],['O','spec','A',2,0],['O','detec','A',2,1],['O','detec','',0,2],['O','rad','',1,2],['O','rad','',2,2],['N','spec','B',0,0],['N','arme','B',0,1],['N','spec','B',2,1],['N','detec','',0,2],['N','arme','',1,2],['N','rad','',2,2],['S','detec','C',0,0],['S','spec','C',0,1],['S','arme','C',2,1],['S','arme','',0,2],['S','rad','',1,2],['S','spec','',2,2],['E','detec','B',0,0],['E','spec','C',0,1],['E','arme','A',2,1],['E','rad','',0,2],['E','detec','',1,2],['E','rad','',2,2]].map(([cap,t,c,x,y])=>({cap,t,c,p:[x,y]}));
+/* Conduits (v), manchons (m : x, y, angle) et plaques, dans un cadre de 340 sur 491. */
 const PLAN={voies:{
-  A:{v:'M120 36H236Q252 36 252 52V146C252 174 300 158 300 193V243',m:[[170,36,0],[252,100,90]]},
-  B:{v:'M40 243V262Q40 277 55 277H155Q170 277 170 292V332C170 352 220 340 220 367V417H120',m:[[100,277,0],[170,417,0]]},
-  C:{v:'M120 86C96 86 92 96 92 112V146C92 176 40 160 40 193H140V228Q140 243 155 243H200',m:[[92,122,90],[90,193,0]]}},
-  noms:{N:[190,86],O:[90,243],E:[242,193],S:[150,366]}};
+  A:{v:'M40 193H140V243M40 193C18 193 8 200 8 220V262Q8 277 23 277H317Q332 277 332 262V260C332 248 322 243 300 243',m:[[90,193,0],[8,236,90],[84,277,0],[262,277,0]]},
+  B:{v:'M220 86H120V36C126 12 142 10 160 10H234Q252 10 252 28V146C252 174 200 158 200 193',m:[[170,86,0],[205,10,0],[252,118,90]]},
+  C:{v:'M120 367V417H220V366C220 330 170 344 170 312V268C170 250 182 243 200 243',m:[[170,417,0],[220,378,90]]}},
+  noms:{N:[196,38],O:[62,243],E:[268,193],S:[168,364]}};
 const TAILLES={mine:3,torpille:3,drone:4,sonar:3,silence:6,scenario:4};
 
 const nom=p=>LET[p[0]]+(p[1]+1);
@@ -48,7 +48,7 @@ const COMPTES=['caps','torpille','mine','saute','drone','sonar','silence','scena
 const compteurs=()=>Object.fromEntries(COMPTES.map(k=>[k,0]));
 /* Entre deux actions, on ne compte pas plus de dix minutes : une partie reprise plus tard ne dure pas toute la nuit. */
 const PAUSE=6e5;
-const nouvelle=(o={})=>{const g=({v:5,phase:'depart',cases:o.cases||EXEMPLE,plan:o.plan||PLAN,tailles:Object.assign({},TAILLES,o.tailles),eq:[equipe(),equipe()],gel:null,gagnant:null,temps:0,vu:0,stat:[compteurs(),compteurs()],degats:[],appel:o.appel===undefined?APPEL:o.appel,oreille:o.oreille||'normale',bande:o.bande||BANDE});
+const nouvelle=(o={})=>{const g=({v:5,phase:'depart',cases:o.cases||CARTE,plan:o.plan||PLAN,tailles:Object.assign({},TAILLES,o.tailles),eq:[equipe(),equipe()],gel:null,gagnant:null,temps:0,vu:0,stat:[compteurs(),compteurs()],degats:[],appel:o.appel===undefined?APPEL:o.appel,oreille:o.oreille||'normale',bande:o.bande||BANDE});
   if(o.mer){g.mer=o.mer;for(const t of g.eq)Object.assign(t,{pos:null,route:[],trace:[],muets:[],mouille:[],ordre:null,fait:{}})}
   /* journal : ce que tout le monde entend. L'automate ne joue qu'avec ça. credit : caps qu'il doit encore à sa montre, au tour par tour. */
   if(o.ia)g.ia={niveau:o.ia.niveau,rythme:o.ia.rythme,journal:[],credit:0,quand:0,cap:0};
@@ -268,6 +268,6 @@ function vue(g,e,roles){
   if(g.phase==='fin'&&g.stat)v.bilan={temps:g.temps,nous:g.stat[e],eux:g.stat[1-e],degats:g.degats.map(d=>({m:d.m,quoi:d.quoi,p:d.p,nous:d.n[e],eux:d.n[1-e]}))};
   return v}
 
-const M={NB,LET,DIR,SYS,TYPES,EXEMPLE,PLAN,TAILLES,COQUE,CHANT,BANDE,nom,nouvelle,joue,vue,dispo,peut,complete,enPanne,enMer,secteur,ecart,trajet,portee,souffle,pas,cibles,caps,vrai,VERS};
+const M={NB,LET,DIR,SYS,TYPES,CARTE,PLAN,TAILLES,COQUE,CHANT,BANDE,nom,nouvelle,joue,vue,dispo,peut,complete,enPanne,enMer,secteur,ecart,trajet,portee,souffle,pas,cibles,caps,vrai,VERS};
 if(typeof module!=='undefined')module.exports=M;else racine.Moteur=M;
 })(typeof window!=='undefined'?window:globalThis);

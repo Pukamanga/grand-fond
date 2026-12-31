@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=37">
+<link rel="stylesheet" href="style.css?v=38">
 </head>
 <body>
 <section id="accueil">
@@ -30,7 +30,6 @@
   <p class="doux">Deux équipes, deux salles, à jouer avec la carte de votre boîte posée sur la table. Sans adversaire, l'automate se dévoue.</p>
   <label>Votre nom<input id="nom" maxlength="16" autocomplete="nickname"></label>
   <label id="lcode">Code de la partie<input id="code" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Si on vous en a donné un"></label>
-  <p id="planlien" class="doux" role="status" hidden></p>
   <button id="rejoindre" class="fort">Rejoindre</button>
   <button id="creer">Créer une partie</button>
   <button id="seul">Affronter l'automate</button>
@@ -57,8 +56,6 @@
     <div class="deux"><label>Appel surprise en surface<select id="gfreq"><option value="0.2">1 fois sur 5</option><option value="1">À chaque fois</option><option value="0">Jamais</option></select></label>
     <label>Oreille du Général<select id="gexige"><option value="indulgente">Indulgente</option><option value="normale">Normale</option><option value="severe">Sévère</option></select></label></div>
     <div class="reglage"><label>Largeur de la bande à tracer<input type="range" id="gbande" min="14" max="44" step="2"></label><div id="vbande"></div></div>
-    <label>Disposition de votre boîte (fichier mes-planches)<input type="file" id="fplanches" accept=".json,application/json"></label>
-    <p class="doux" id="aplanches"></p>
     <button id="lancer" class="fort">Plonger</button><p id="manque" class="doux"></p>
   </div>
   <p id="attentehote" class="doux">La personne qui a créé la partie lance la plongée quand tous les postes sont pris.</p>
@@ -117,15 +114,15 @@
 <dialog id="dconf"><p id="cq"></p><button id="coui" class="fort">Oui</button><button id="cnon">Annuler</button></dialog>
 
 <script src="lib/peerjs.min.js"></script>
-<script src="voix.js?v=37"></script>
-<script src="moteur.js?v=37"></script>
-<script src="son.js?v=37"></script>
-<script src="ia.js?v=37"></script>
-<script src="reseau.js?v=37"></script>
-<script src="pupitres.js?v=37"></script>
-<script src="marseillaise.js?v=37"></script>
-<script src="appel.js?v=37"></script>
-<script src="fin.js?v=37"></script>
-<script src="app.js?v=37"></script>
+<script src="voix.js?v=38"></script>
+<script src="moteur.js?v=38"></script>
+<script src="son.js?v=38"></script>
+<script src="ia.js?v=38"></script>
+<script src="reseau.js?v=38"></script>
+<script src="pupitres.js?v=38"></script>
+<script src="marseillaise.js?v=38"></script>
+<script src="appel.js?v=38"></script>
+<script src="fin.js?v=38"></script>
+<script src="app.js?v=38"></script>
 </body>
 </html>
