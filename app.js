@@ -217,8 +217,8 @@ function dessineOreille(){
   const l=[decal.slice()],pts=[],bouts=[];let traits='';
   const va=(d,muet)=>{const p=l[l.length-1],q=M.pas(p,d);l.push(q);traits+=`<path d="M${px(p)}L${px(q)}" stroke="${muet?'#b3111e':'#26070a'}" stroke-width="5" stroke-linecap="round" ${muet?'stroke-dasharray="2 9"':''}/>`};
   for(const x of tracer){if(typeof x==='string'){va(x);continue}if(x.k==='silence')for(let i=0;i<x.n;i++)va(x.d,true);pts.push([x,l[l.length-1]])}
-  const pile={};
-  for(const[m,p]of pts){const k=String(p),n=pile[k]=(pile[k]||0)+1,g=p[0]>10,x=p[0]*C+16+(g?-20:20),y=p[1]*C+16-18+(n-1)*26,[lettre,c]=REPERES[m.k],t=court(m);
+  const poses=[];
+  for(const[m,p]of pts){const g=p[0]>10,x=p[0]*C+16+(g?-20:20);let y=p[1]*C-2;while(poses.some(q=>Math.abs(q[0]-x)<26&&Math.abs(q[1]-y)<26))y+=2;poses.push([x,y]);const[lettre,c]=REPERES[m.k],t=court(m);
     bouts.push(`<g data-m="${tracer.indexOf(m)}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="12" fill="${c}" stroke="${m===choisi?'#e8ad2b':'#fbf5e4'}" stroke-width="${m===choisi?4:2}"/><text x="${x}" y="${y+6}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${lettre}</text>${t?`<text x="${x+(g?-16:16)}" y="${y+6}" text-anchor="${g?'end':'start'}" font-size="18" font-weight="700" fill="${c}" stroke="#f1e7cf" stroke-width="5" paint-order="stroke" stroke-linejoin="round">${t}</text>`:''}</g>`)}
   const f=l[l.length-1];$('go').innerHTML=(choisi?zone(choisi):'')+`<g fill="none">${traits}</g>`+l.map(p=>rond(p,5,'fill="#26070a"')).join('')+rond(l[0],8,'fill="#fff" stroke="#26070a" stroke-width="3"')+rond(f,9,'fill="#b3111e"')+bouts.join('');
   $('annule').disabled=!tracer.some(x=>typeof x==='string');
