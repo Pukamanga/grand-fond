@@ -336,10 +336,19 @@ const juste=(l,x)=>!V.mer||M.vrai({k:l.k.value,v:x},V.pos)===(l===listes[0]);
 const valeurs=l=>l.v.innerHTML=(V.mer&&l===listes[0]?'':choix)+toutes[l.k.value].filter(x=>juste(l,x)).map(x=>`<option>${x}</option>`).join('');
 const verifie=()=>{const[a,b]=listes;$('senvoie').disabled=!a.v.value||!b.v.value||a.k.value===b.k.value;$('saide').textContent=a.k.value===b.k.value?'Les deux infos doivent être de types différents.':''};
 for(const l of listes){l.k.innerHTML=Object.keys(toutes).map(k=>`<option>${k}</option>`).join('');l.k.onchange=()=>{valeurs(l);verifie()};l.v.onchange=verifie}
+/* Sonar reçu, carte à l'écran : le capitaine fait glisser son tracé comme un calque, pour voir où l'ennemi peut le croire. Sa vraie place reste en pâle. */
+let glisse=[0,0];
+const dessineCalque=()=>{const[u,v]=glisse,d=p=>[p[0]+u,p[1]+v],b=u||v,q=d(V.pos);
+  $('rcarte').querySelector('.route').innerHTML=dessineMines(minesCap,'#b3281d')+(V.mouille||[]).map(p=>croix(p,'#1d5c80')).join('')+(b?`<g opacity=".28">${trace(V,'#26070a')}</g>`:'')+trace(b?{route:V.route.map(d),pos:q}:V,b?'#1766b0':'#26070a');
+  $('rcale').textContent=b?`Calque en ${M.nom(q)}, secteur ${M.secteur(q)}. Vous êtes en ${M.nom(V.pos)}.`:'Faites glisser votre tracé pour voir où l\'ennemi peut vous croire.';$('rplace').disabled=!b};
+{let g=null;const ou=e=>{const r=$('rcarte').firstChild.getBoundingClientRect();return[(e.clientX-r.left)/r.width*512/C,(e.clientY-r.top)/r.height*508/C]},borne=(n,p)=>Math.max(-p,Math.min(NB-1-p,n));
+ $('rcarte').onpointerdown=e=>{if(!V||!V.mer||!$('rcarte').firstChild)return;e.preventDefault();g={a:ou(e),d:glisse}};
+ addEventListener('pointermove',e=>{if(!g||!V||!V.pos)return;const p=ou(e),n=[0,1].map(i=>borne(g.d[i]+Math.round(p[i]-g.a[i]),V.pos[i]));if(String(n)!==String(glisse)){glisse=n;dessineCalque()}});for(const x of['pointerup','pointercancel'])addEventListener(x,()=>g=null)}
+$('rplace').onclick=()=>{glisse=[0,0];dessineCalque()};
 const prepareReponse=()=>{const g=V.gel;for(const t of['boum','drone','sonar'])$('r-'+t).hidden=g.t!==t;
   $('rt').textContent=g.t==='boum'?`${g.quoi} en ${M.nom(g.p)}`:g.t==='drone'?`Drone sur le secteur ${g.s}`:'Sonar ennemi';
   $('mminee').hidden=!(g.quoi==='Torpille'&&V.mines);$('minee').checked=false;
-  $('rcarte').hidden=!V.mer;if(g.t==='sonar'&&V.mer){$('rcarte').innerHTML=svg('Votre carte','gs',V.mer.iles);$('rcarte').querySelector('.route').innerHTML=dessineMines(minesCap,'#b3281d')+(V.mouille||[]).map(p=>croix(p,'#1d5c80')).join('')+trace(V,'#26070a')}
+  $('rcarte').hidden=$('rcalque').hidden=!V.mer;if(g.t==='sonar'&&V.mer){$('rcarte').innerHTML=svg('Votre carte','gs',V.mer.iles);glisse=[0,0];dessineCalque()}
   if(g.t==='sonar'){listes[0].k.value='ligne';listes[1].k.value='colonne';listes.forEach(valeurs);verifie()}
   for(const d of document.querySelectorAll('dialog[open]'))d.close();$('drep').showModal();if(navigator.vibrate)navigator.vibrate([200,80,200])};
 $('drep').oncancel=e=>e.preventDefault();
