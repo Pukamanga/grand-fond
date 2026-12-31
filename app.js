@@ -82,7 +82,7 @@ Reseau.ecoute('salon',m=>{const avant=salon;salon=m;
   $('manque').textContent=[vides.length?m.ia?`Vous tiendrez aussi : ${vides.map(v=>v.slice(0,-2)).join(', ')}.`:'Postes libres : '+vides.join(', ')+'.':'',muets.length?`Micro à autoriser par le capitaine ${muets.map(e=>e+1).join(' et le capitaine ')} : sinon, l'ennemi n'entend pas ses caps.`:''].filter(Boolean).join(' ');
   for(const d of document.querySelectorAll('.enceinte'))d.checked=enceinte();
   if(!m.lance){V=null;clearTimeout(tFin);Son.coupeLongs();Appel.montre(null);vise=null;ecran('salon')}
-  else if(!avant||!avant.lance||avant.roles.join()!==m.roles.join()){if(!avant||!avant.lance){journal=[];tracer=[];prets.clear();gomme=false;depart=null;onglet=etape=''}if(!m.roles.length)ecran('salon');else{construit();ecran('jeu');montreMsg()}}
+  else if(!avant||!avant.lance||avant.roles.join()!==m.roles.join()){if(!avant||!avant.lance){journal=[];tracer=[];prets.clear();minesCap.clear();minesOre.clear();marqueCap=marqueOre=false;gomme=false;depart=null;onglet=etape=''}if(!m.roles.length)ecran('salon');else{construit();ecran('jeu');montreMsg()}}
   regleSon();majMicro()});
 Reseau.ecoute('etat',e=>{coupe=e==='coupe';montreMsg()});
 Reseau.ecoute('ailleurs',()=>{encours('');salon=V=null;Son.coupeLongs();ecran('accueil');$('erreur').textContent='Cette partie continue dans une autre page ouverte sur ce téléphone.'});
@@ -149,7 +149,7 @@ const permis=k=>k==='depart'?V.phase==='depart'&&!V.pret:k==='saute'?V.calme&&V.
 const jeuVisees={depart:'Touchez votre case de départ, puis le bouton.',torpille:'Touchez la cible, à 4 cases au plus de vous.',mine:'Touchez la case voisine où larguer la mine.',silence:'Touchez votre case d\'arrivée, ou la vôtre pour ne pas bouger.',saute:'Touchez la mine à faire sauter.'};
 function majCap(arret,verdict){
   const dep=V.phase==='depart';if(V.mer){majCapAuto(arret,verdict,dep);return}
-  $('caps').hidden=true;for(const r of $('gc').children)r.style.display='';$('carte').querySelector('.route').innerHTML='';$('pret').disabled=false;
+  $('minecap').hidden=$('caps').hidden=true;for(const r of $('gc').children)r.style.display='';$('carte').querySelector('.route').innerHTML='';$('pret').disabled=false;
   pose('ocap',verdict||(dep?(V.pret?'On attend l\'autre équipe.':'Marquez votre départ sur la carte de la boîte, puis touchez le bouton.'):arret||(vise?{torpille:'Touchez la cible, à 4 cases au plus de vous.',saute:'Touchez la case de la mine à faire sauter.'}[vise]:V.appel?'En surface. Le Général est en ligne : tout l\'équipage chante.':V.secu?`En surface. Encore ${V.secu} section${V.secu>1?'s':''} à sécuriser.`:coupure&&Reseau.micro?'Micro coupé : rouvrez-le avant le prochain cap.':V.bloque?`Système lancé. ${V.bloque>1?'Le silence se joue, puis donnez un cap':'Attendez un cap et les deux OK'} avant le prochain.`:'Annoncez vos caps à voix haute.')),!verdict&&(dep?!V.pret:!!vise));
   $('pret').hidden=!dep||V.pret;$('sys').hidden=dep||!!V.appel;$('carte').hidden=$('laisse').hidden=!vise;
   for(const b of $('sys').querySelectorAll('[data-k]')){const k=b.dataset.k;b.disabled=!permis(k);b.setAttribute('aria-pressed',vise===k)}
@@ -164,13 +164,19 @@ const chemin=(o,c,nom,dx)=>{let s='';for(let i=1;i<o.trace.length;i++)s+=`<path 
   return`<g class="r-${nom}" transform="translate(${dx} ${dx})"><g fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round">${s}</g>${o.mouille.map(p=>croix(p,c)).join('')}${o.trace.length?rond(o.trace[0],8,`fill="#fff" stroke="${c}" stroke-width="4"`)+rond(o.pos,10,`fill="${c}" stroke="#fbf5e4" stroke-width="3"`):''}</g>`};
 const trajets=()=>chemin(V.eux,'#b3111e','eux',3)+chemin(V.nous,'#26070a','nous',-3);
 const cartesFin=()=>`<div class="routes"><h3>Les routes</h3><div class="carte">${svg('Routes des deux sous-marins','gf',V.mer.iles).replace('<g class="route"></g>',`<g class="route">${trajets()}</g>`)}</div><div class="cles">${[['nous','Nous'],['eux','Eux']].map(([k,n])=>`<label class="sw"><input type="checkbox" data-route="${k}" checked><span class="trait ${k}"></span>${n}</label>`).join('')}</div><small>Rond blanc : départ. Rond plein : fin. Pointillé : silence. Croix : mine restante.</small></div>`;
+/* Mines marquées à la main, chacun sur sa carte : l'oreille d'or prévient le capitaine d'une mine ennemie, le capitaine lui indique les nôtres.
+   L'appli n'y touche jamais et ne les transmet pas : ça se dit de vive voix. Le cadre pointillé est la zone de l'explosion. */
+const minesCap=new Set(),minesOre=new Set();let marqueCap=false,marqueOre=false;
+const dessineMines=(l,c)=>[...l].map(k=>{const p=k.split(',').map(Number),x=Math.max(0,p[0]-1),y=Math.max(0,p[1]-1),X=Math.min(NB,p[0]+2),Y=Math.min(NB,p[1]+2);return`<rect x="${x*C+2}" y="${y*C+2}" width="${(X-x)*C-4}" height="${(Y-y)*C-4}" rx="6" fill="${c}" fill-opacity=".08" stroke="${c}" stroke-width="2" stroke-dasharray="5 5"/>${croix(p,c)}`}).join('');
+const bascule=(l,k)=>{if(!l.delete(k))l.add(k)};
 function majCapAuto(arret,verdict,dep){
   if(dep&&!V.pret)vise='depart';else if(vise==='depart')vise=null;
   const surf=V.secu?(V.appel?'En surface. Le Général est en ligne : tout l\'équipage chante.':`En surface. Encore ${V.secu} section${V.secu>1?'s':''} à sécuriser.`):'';
   pose('ocap',verdict||(dep&&V.pret?'On attend l\'automate.':arret||(vise?jeuVisees[vise]:surf||(V.ordre?(V.reste.s?'Le second coche une jauge.':'Le mécano barre un symbole.'):!V.calme?'Un instant.':V.tourIA?'À l\'automate de donner son cap. Oreille d\'or, écoutez.':V.bouche?'Route bloquée : faites surface, ou passez en silence si vous pouvez.':V.bloque?'Système lancé. Donnez un cap avant le prochain.':'Donnez votre cap.'))),!verdict&&(!!vise||(!V.ordre&&V.calme&&!V.tourIA)));
   $('pret').hidden=!dep||V.pret;$('pret').disabled=!depart;$('carte').hidden=false;$('laisse').hidden=!vise||vise==='depart';
-  const permisIci=new Set(vise?(V.cibles[vise]||[]).map(String):[]);for(const r of $('gc').children)r.style.display=permisIci.has(r.dataset.v)?'':'none';
-  $('carte').querySelector('.route').innerHTML=(V.eux?trajets():(V.mouille||[]).map(p=>croix(p,'#1d5c80')).join('')+trace(V,'#26070a'))+(dep&&depart?rond(depart,10,'fill="#26070a" stroke="#fbf5e4" stroke-width="3"'):'');
+  if(dep||verdict||vise)marqueCap=false;$('minecap').hidden=dep||!!verdict;$('minecap').textContent=marqueCap?'Terminé':'Marquer une mine ennemie';$('minecap').setAttribute('aria-pressed',marqueCap);$('gc').classList.toggle('marque',marqueCap);if(marqueCap)pose('ocap','Touchez une case pour poser ou retirer une mine ennemie.',true);
+  const permisIci=new Set(vise?(V.cibles[vise]||[]).map(String):[]);for(const r of $('gc').children)r.style.display=permisIci.has(r.dataset.v)||marqueCap&&M.enMer(V,r.dataset.v.split(',').map(Number))?'':'none';
+  $('carte').querySelector('.route').innerHTML=(V.eux?trajets():dessineMines(minesCap,'#b3281d')+(V.mouille||[]).map(p=>croix(p,'#1d5c80')).join('')+trace(V,'#26070a'))+(dep&&depart?rond(depart,10,'fill="#26070a" stroke="#fbf5e4" stroke-width="3"'):'');
   $('caps').hidden=dep||!!verdict||!!V.secu||!!vise;for(const b of $('caps').children)b.disabled=!V.calme||!V.caps.includes(b.dataset.d);
   $('sys').hidden=dep||!!V.appel||!!verdict;
   for(const b of $('sys').querySelectorAll('[data-k]')){const k=b.dataset.k;b.disabled=!permis(k);b.setAttribute('aria-pressed',vise===k)}
@@ -196,7 +202,7 @@ function majMec(arret,verdict){if(V.du)gomme=false;
   for(const c of $('pmec').querySelectorAll('.coin')){const y=c.dataset.y,h=y==='rad'?Pupitres.compteur(r.filter(i=>V.barre.includes(i)).length,r.length):Pupitres.voyant(y,V.panne[y]);if(c.v!==h){c.v=h;c.innerHTML=h}}}
 function majOre(arret,verdict){
   const s=V.mer?'Écoutez les caps de l\'automate et notez-les : ils ne s\'affichent jamais. La route glisse au doigt sur la carte.':liaison==='connected'?casque?'Voix du capitaine ennemi en direct.':'Voix ennemie sur haut-parleur : le micro de votre capitaine attend pendant qu\'elle parle.':salon.microEnnemi?'Liaison vocale en cours…':'Le capitaine ennemi n\'a pas ouvert son micro : ses caps ne s\'entendent pas.';
-  pose('oore',verdict||arret||(V.appel?'Le Général est en ligne : chantez avec l\'équipage. ':'')+s,false);dessineEtat();dessineOreille()}
+  pose('oore',verdict||arret||(V.appel?'Le Général est en ligne : chantez avec l\'équipage. ':'')+s,false);if(marqueOre)pose('oore','Touchez une case pour poser ou retirer une de nos mines. La route ne bouge pas pendant ce temps.',true);$('mineore').textContent=marqueOre?'Terminé':'Marquer une de nos mines';$('mineore').setAttribute('aria-pressed',marqueOre);dessineEtat();dessineOreille()}
 /* ---------- feuille de l'oreille d'or ----------
    tracer : la suite des caps entendus ('N'…) et des repères ({k…}) posés entre eux. L'appli pose les repères toute seule, au bout de la route ;
    l'oreille d'or peut les avancer ou les reculer d'un cap. Un silence porte des balises b, une par arrivée possible : {k (branche d'origine + déplacement), c (couleur)}.
@@ -254,7 +260,7 @@ const balises=(m,dep)=>{const pris=new Set();let s='';
 const EFFACE=.28;
 function dessineOreille(){
   if(choisi&&!tracer.includes(choisi))choisi=null;
-  const{br,traits,points,ancres,departs}=deroule(),surf=tracer.findLastIndex(x=>x.k==='surface'),vieux=i=>i<surf,dec=ecarts(traits),l=points.filter(q=>!vieux(q.i)).map(q=>q.p);
+  const{br,traits,points,ancres,departs}=deroule(),surf=tracer.findLastIndex(x=>x.k==='surface'),vieux=i=>i<surf,dec=ecarts(traits),l=points.filter(q=>!vieux(q.i)).map(q=>q.p).concat([...minesOre].map(k=>k.split(',').map(Number)));
   const trait=t=>{const e=dec(t.c);return`<path d="M${px(t.a)}L${px(t.b)}" transform="translate(${e} ${e})" stroke="${t.c===null?t.muet?'#b3111e':'#26070a':TEINTES[t.c]}" stroke-width="${t.c===null?5:4}" stroke-linecap="round" ${t.muet?'stroke-dasharray="2 8"':''}/>`},point=q=>{const e=q.c===undefined?0:dec(q.c);return`<g transform="translate(${e} ${e})">${rond(q.p,q.c===undefined||q.c===null?5:3.5,`fill="${q.c===undefined||q.c===null?'#26070a':TEINTES[q.c]}"`)}</g>`};
   const dessin=(f)=>`<g fill="none">${traits.filter(t=>f(t.i)).map(trait).join('')}</g>${points.filter(q=>f(q.i)).map(point).join('')}`;
   const poses=[],bulles=[[],[]];
@@ -264,7 +270,7 @@ function dessineOreille(){
     const fils=(sel?tous:[tous[0]]).map(q=>{const e=dec(q.c),o=`M${q.p[0]*C+16+e} ${q.p[1]*C+16+e}L${x} ${y}`;return`<path d="${o}" stroke="#fbf5e4" stroke-width="${sel?8:6}"/><path d="${o}" stroke="${sel?'#e8ad2b':c}" stroke-width="${sel?4:2.5}"/>`}).join('')+tous.map(q=>{const e=dec(q.c);return`<circle cx="${q.p[0]*C+16+e}" cy="${q.p[1]*C+16+e}" r="4" fill="${c}" stroke="#fbf5e4" stroke-width="1.5"/>`}).join('');
     bulles[pale?0:1].push([fils,`<g data-m="${i}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="12" fill="${c}" stroke="${sel?'#e8ad2b':'#fbf5e4'}" stroke-width="${sel?4:2}"/><text x="${x}" y="${yt}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${lettre}</text>${t?`<text x="${(b.x+(g?-16:16)).toFixed(1)}" y="${yt}" text-anchor="${g?'end':'start'}" font-size="18" font-weight="700" fill="${c}" stroke="#f1e7cf" stroke-width="5" paint-order="stroke" stroke-linejoin="round">${t}</text>`:''}</g>`])}
   const tas=l=>l.map(x=>x[0]).join('')+l.map(x=>x[1]).join(''),depart=rond(decal,8,'fill="#fff" stroke="#26070a" stroke-width="3"');
-  $('go').innerHTML=(choisi?zone(choisi):'')+`<g class="ancien" opacity="${EFFACE}">${surf<0?'':dessin(vieux)+depart+tas(bulles[0])}</g>`+dessin(i=>!vieux(i))+(surf<0?depart:'')
+  $('go').innerHTML=(choisi?zone(choisi):'')+dessineMines(minesOre,'#1d5c80')+`<g class="ancien" opacity="${EFFACE}">${surf<0?'':dessin(vieux)+depart+tas(bulles[0])}</g>`+dessin(i=>!vieux(i))+(surf<0?depart:'')
     +br.map(b=>{const e=dec(b.c);return`<g transform="translate(${e} ${e})">${rond(b.p,b.c===null?9:7,`fill="${b.c===null?'#b3111e':TEINTES[b.c]}" stroke="#fbf5e4" stroke-width="2"`)}</g>`}).join('')+tas(bulles[1])+(choisi&&choisi.k==='silence'?balises(choisi,departs.get(choisi)):'');
   $('annule').disabled=!tracer.some(x=>typeof x==='string');
   $('reperes').innerHTML=tracer.map((m,i)=>typeof m==='string'?'':`<button data-m="${i}" aria-pressed="${m===choisi}" ${vieux(i)&&m!==choisi?'class="ancien"':''}><span class="puce" style="background:${REPERES[m.k][1]}">${REPERES[m.k][0]}</span>${court(m)||REPERES[m.k][2]}${m.k==='silence'&&m.b.length?` (${m.b.length})`:''}</button>`).reverse().join('');
@@ -274,8 +280,9 @@ function dessineOreille(){
 const purge=()=>{for(let encore=true;encore;){encore=false;const{departs}=deroule();for(const[m,l]of departs){const b=m.b.filter(q=>l.some(x=>x.k===mere(q.k)));if(b.length<m.b.length){m.b=b;encore=true}}}};
 /* Coche ou décoche une balise. Une nouvelle copie prend la première couleur libre. */
 const coche=k=>{const m=choisi,i=m.b.findIndex(q=>q.k===k);if(i>=0)m.b.splice(i,1);else{const pris=tracer.flatMap(x=>x.b||[]).map(q=>q.c);let c=TEINTES.findIndex((_,n)=>!pris.includes(n));if(c<0){dis(`${TEINTES.length} balises au plus : décochez-en une d'abord.`,'oreille');return}m.b.push({k,c})}purge();dessineOreille()};
-const poseRepere=f=>{const m={k:f.k};for(const c of['infos','s','oui','p','n'])if(f[c]!==undefined)m[c]=f[c];if(m.k==='silence'){m.b=[];choisi=m}tracer.push(m);dessineOreille()};
-const choisis=e=>{const q=e.target.closest('[data-b]');if(q){coche(q.dataset.b);return}const b=e.target.closest('[data-m]');if(b){const m=tracer[+b.dataset.m];choisi=choisi===m?null:m;dessineOreille()}};
+const poseRepere=f=>{const m={k:f.k};for(const c of['infos','s','oui','p','n'])if(f[c]!==undefined)m[c]=f[c];if(m.k==='silence'){m.b=[];choisi=m;if(marqueOre){marqueOre=false;tracer.push(m);maj();return}}tracer.push(m);dessineOreille()};
+const choisis=e=>{if(marqueOre&&e.currentTarget===$('calque')){const b=$('calque').firstChild.getBoundingClientRect(),x=Math.floor(((e.clientX-b.left)/b.width*512-28)/C),y=Math.floor(((e.clientY-b.top)/b.height*508-24)/C);if(x>=0&&y>=0&&x<NB&&y<NB&&(!V.mer||M.enMer(V,[x,y]))){bascule(minesOre,x+','+y);dessineOreille()}return}
+  const q=e.target.closest('[data-b]');if(q){coche(q.dataset.b);return}const b=e.target.closest('[data-m]');if(b){const m=tracer[+b.dataset.m];choisi=choisi===m?null:m;dessineOreille()}};
 $('reperes').onclick=choisis;$('calque').onclick=choisis;
 $('repere').onclick=e=>{const b=e.target.closest('button');if(!b||!choisi)return;const m=choisi,r=b.dataset.r;
   if(b.dataset.b){coche(b.dataset.b);return}
@@ -301,8 +308,9 @@ $('sys').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   const k=b.id==='saute'?'saute':b.dataset.k;if(k==='torpille'||k==='saute'||V.mer&&(k==='mine'||k==='silence')){vise=vise===k?null:k;maj();return}
   if(k==='drone'){lanceDrone('capitaine');return}
   demande({sonar:'Lancer le sonar ?',mine:'Larguer une mine sur une case voisine de la vôtre ?',silence:'Passer en silence ? Votre micro se coupe. Montrez votre direction du pouce à votre équipe, sans parler, puis rouvrez-le avant le prochain cap.',scenario:'Déclencher le système scénario ?'}[k],()=>acte('capitaine',{t:'systeme',k}))};
+$('minecap').onclick=()=>{marqueCap=!marqueCap;vise=null;maj()};$('mineore').onclick=()=>{marqueOre=!marqueOre;choisi=null;maj()};
 $('laisse').onclick=()=>{vise=null;maj()};
-const surCarte=e=>{const v=e.target.dataset.v;if(!v||!vise)return;const p=v.split(',').map(Number),k=vise;if(k==='depart'){depart=p;maj();return}demande(k==='mine'?`Larguer une mine en ${M.nom(p)} ?`:k==='silence'?(String(p)===String(V.pos)?'Passer en silence sans bouger ?':`Passer en silence jusqu'en ${M.nom(p)} ?`):k==='saute'?`Faire sauter la mine en ${M.nom(p)} ?`:`Tirer la torpille en ${M.nom(p)} ?`,()=>{vise=null;maj();acte('capitaine',k==='saute'?{t:'saute',p}:{t:'systeme',k,p})})};
+const surCarte=e=>{const v=e.target.dataset.v;if(v&&marqueCap){bascule(minesCap,v);maj();return}if(!v||!vise)return;const p=v.split(',').map(Number),k=vise;if(k==='depart'){depart=p;maj();return}demande(k==='mine'?`Larguer une mine en ${M.nom(p)} ?`:k==='silence'?(String(p)===String(V.pos)?'Passer en silence sans bouger ?':`Passer en silence jusqu'en ${M.nom(p)} ?`):k==='saute'?`Faire sauter la mine en ${M.nom(p)} ?`:`Tirer la torpille en ${M.nom(p)} ?`,()=>{vise=null;maj();acte('capitaine',k==='saute'?{t:'saute',p}:{t:'systeme',k,p})})};
 $('carte').onclick=surCarte;$('carte').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();surCarte(e)}};
 for(const b of document.querySelectorAll('.gomme'))b.onclick=()=>{gomme=!gomme;maj()};
 const surJauge=e=>{const b=e.target.closest('button');if(!b||!unCoup())return;const k=b.dataset.k;if(gomme){gomme=false;maj();acte('second',{t:'gomme',k});return}
@@ -318,7 +326,7 @@ $('traits').onclick=e=>{const t=e.target.dataset.t;if(t){tracer.push(t);dessineO
 $('annule').onclick=()=>{for(let i=tracer.length-1;i>=0;i--)if(typeof tracer[i]==='string'){tracer.splice(i,1);break}dessineOreille()};$('vide').onclick=()=>demande('Effacer tout le tracé et ses repères ?',()=>{tracer=[];decal=[7,7];dessineOreille()});
 $('bal').oninput=()=>Son.balance($('bal').value/100);$('brute').onchange=()=>Son.voixBrute($('brute').checked);
 {let g=null;const ou=e=>{const r=$('calque').firstChild.getBoundingClientRect();return[(e.clientX-r.left)/r.width*512/C,(e.clientY-r.top)/r.height*508/C]};
- $('calque').onpointerdown=e=>{e.preventDefault();g={a:ou(e),d:decal.slice()}};addEventListener('pointermove',e=>{if(!g)return;const p=ou(e),n=[g.d[0]+Math.round(p[0]-g.a[0]),g.d[1]+Math.round(p[1]-g.a[1])];if(n[0]!==decal[0]||n[1]!==decal[1]){decal=n;dessineOreille()}});for(const x of['pointerup','pointercancel'])addEventListener(x,()=>g=null)}
+ $('calque').onpointerdown=e=>{e.preventDefault();if(marqueOre)return;g={a:ou(e),d:decal.slice()}};addEventListener('pointermove',e=>{if(!g)return;const p=ou(e),n=[g.d[0]+Math.round(p[0]-g.a[0]),g.d[1]+Math.round(p[1]-g.a[1])];if(n[0]!==decal[0]||n[1]!==decal[1]){decal=n;dessineOreille()}});for(const x of['pointerup','pointercancel'])addEventListener(x,()=>g=null)}
 
 /* réponses du capitaine : l'appli ne connaît pas la position, il répond d'après sa carte */
 const toutes={ligne:Array.from({length:NB},(_,i)=>i+1),colonne:[...LET],secteur:[1,2,3,4,5,6,7,8,9]};
@@ -331,7 +339,7 @@ for(const l of listes){l.k.innerHTML=Object.keys(toutes).map(k=>`<option>${k}</o
 const prepareReponse=()=>{const g=V.gel;for(const t of['boum','drone','sonar'])$('r-'+t).hidden=g.t!==t;
   $('rt').textContent=g.t==='boum'?`${g.quoi} en ${M.nom(g.p)}`:g.t==='drone'?`Drone sur le secteur ${g.s}`:'Sonar ennemi';
   $('mminee').hidden=!(g.quoi==='Torpille'&&V.mines);$('minee').checked=false;
-  $('rcarte').hidden=!V.mer;if(g.t==='sonar'&&V.mer){$('rcarte').innerHTML=svg('Votre carte','gs',V.mer.iles);$('rcarte').querySelector('.route').innerHTML=(V.mouille||[]).map(p=>croix(p,'#1d5c80')).join('')+trace(V,'#26070a')}
+  $('rcarte').hidden=!V.mer;if(g.t==='sonar'&&V.mer){$('rcarte').innerHTML=svg('Votre carte','gs',V.mer.iles);$('rcarte').querySelector('.route').innerHTML=dessineMines(minesCap,'#b3281d')+(V.mouille||[]).map(p=>croix(p,'#1d5c80')).join('')+trace(V,'#26070a')}
   if(g.t==='sonar'){listes[0].k.value='ligne';listes[1].k.value='colonne';listes.forEach(valeurs);verifie()}
   for(const d of document.querySelectorAll('dialog[open]'))d.close();$('drep').showModal();if(navigator.vibrate)navigator.vibrate([200,80,200])};
 $('drep').oncancel=e=>e.preventDefault();

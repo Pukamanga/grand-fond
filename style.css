@@ -135,3 +135,4 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:6px;font-wei
 
 #etat{display:grid;gap:5px}#etat p{font-size:15px}#etat div{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px}#etat button{position:relative;display:grid;justify-items:center;gap:2px;min-height:62px;padding:6px 1px 5px;font-size:13px;line-height:1.1}#etat .ico{width:26px;height:26px}
 #etat i{position:absolute;top:4px;right:4px;width:16px;height:16px;border-radius:4px;border:2px solid currentColor;font:700 13px/12px sans-serif;text-align:center}#etat [aria-checked=true]{background:var(--signal);color:var(--encre)}#etat [aria-checked=true] i::before{content:"✓"}
+.auto #carte .marque rect[data-v]{fill-opacity:0;stroke-opacity:0}
