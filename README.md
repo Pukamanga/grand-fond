@@ -13,6 +13,7 @@ Site statique : ouvrir `index.html` derrière une adresse HTTPS (le micro l'exig
 - `voix/` : répliques du Général, texte original enregistré par les joueurs, vieilli façon radio de 1940
 - `voix/cap-*.mp3`, `voix/auto-*.mp3` : caps parlés contre l'automate, voix de synthèse Piper « siwis » (corpus SIWIS, CC BY 4.0), modifiée
 - `voix/pret-*.mp3` : annonces des systèmes chargés de l'automate, voix de synthèse féminine Supertonic 3 (Supertone, modèle sous licence OpenRAIL-M)
+- « OK second » et « OK mécano » (dans `voix.js`) : voix de synthèse Piper « siwis » (corpus SIWIS, CC BY 4.0)
 - `fin.js` : écrans de victoire, de défaite et de naufrage commun, avec le rapport de la partie
 - `registre.js`, `dossier.js` : comptes, parties finies et statistiques par poste, gardés sur le téléphone de chaque joueur
 - `nuage.js` : copie en ligne des dossiers (Firebase, projet « grand-fond »). La clé qu'il contient est publique ; les règles Firestore limitent chacun à son propre dossier
