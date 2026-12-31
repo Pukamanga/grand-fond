@@ -102,7 +102,7 @@ const air=(notes,sec)=>{if(!ac)return;const o=ouvreFil(),t=ac.currentTime+.05;fo
 const murmure=d=>{if(!ac)return;const o=ouvreFil();let t=ac.currentTime+.1;const f=t+Math.max(.6,d);while(t<f){const l=.11+Math.random()*.2;cuivre(o,92+Math.random()*50,t,l,.2,.8+Math.random()*.35);t+=l+(Math.random()<.2?.22:.03)}};
 /* Répliques enregistrées du Général, dans le dossier voix. */
 const repliques={};
-const charge=n=>{if(!ac||repliques[n])return;repliques[n]='attend';fetch(`voix/${n}.mp3?v=6`).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((ok,ko)=>ac.decodeAudioData(b,ok,ko))).then(b=>repliques[n]=b).catch(()=>delete repliques[n])};
+const charge=n=>{if(!ac||repliques[n])return;repliques[n]='attend';fetch(`voix/${n}.mp3?v=7`).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((ok,ko)=>ac.decodeAudioData(b,ok,ko))).then(b=>repliques[n]=b).catch(()=>delete repliques[n])};
 const replique=(n,seule)=>{const b=repliques[n];if(!ac||!b||b==='attend')return false;const s=ac.createBufferSource(),g=ac.createGain();g.gain.value=1.1;s.buffer=b;s.connect(g);g.connect(seule?salle:ouvreFil());s.start();return true};
 /* Son d'un poste qu'on vient de prendre dans le salon : un seul à la fois, coupé si on rend le poste ou si on plonge. */
 let poste=null;
