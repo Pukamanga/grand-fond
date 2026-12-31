@@ -1,0 +1,166 @@
+/* L'automate : un équipage entier tenu par une machine, et les cartes marines où l'affronter.
+   Il ne triche pas : il déduit la position ennemie du journal public (caps, STOP, explosions, réponses), jamais de l'état de l'autre équipe. */
+(function(racine){
+const M=typeof module!=='undefined'?require('./moteur.js'):racine.Moteur;
+const{NB,LET,DIR,SYS}=M,CASES=NB*NB,DIRS=Object.keys(DIR);
+/* Cartes originales, 15 cases sur 15. # : île. */
+const MERS=[
+ {nom:'Archipel des Formulaires',iles:[
+  '...............',
+  '..##.....#.....',
+  '..#......##..#.',
+  '......#......#.',
+  '......#........',
+  '.#.........##..',
+  '.##....#.......',
+  '......##....#..',
+  '...#........#..',
+  '...#.....#.....',
+  '.........#...#.',
+  '.##...#........',
+  '.#....##...##..',
+  '............#..',
+  '...............']},
+ {nom:'Passe du Trombone',iles:[
+  '...............',
+  '.....#.........',
+  '.##..#....###..',
+  '.#...#....#....',
+  '.#.............',
+  '......##.......',
+  '...#...##...#..',
+  '...##.......##.',
+  '....#...#......',
+  '........##.....',
+  '.#.............',
+  '.#....#.....#..',
+  '.##...#....##..',
+  '......#........',
+  '...............']},
+ {nom:'Grand Large du Service',iles:[
+  '...............',
+  '...............',
+  '...#.......##..',
+  '...##..........',
+  '...............',
+  '.......#.......',
+  '...............',
+  '.#..........#..',
+  '.#...##.....#..',
+  '...............',
+  '..........#....',
+  '...#......##...',
+  '...............',
+  '.......#.......',
+  '...............']}];
+/* oubli : part des caps qu'il entend mal ; seuil : dégâts espérés avant de tirer ; detec, silence : envie de s'en servir. */
+const NIVEAUX={
+ apprenti:{nom:'Apprenti',oubli:.35,seuil:.6,detec:.35,silence:.1,flair:.3},
+ titulaire:{nom:'Titulaire',oubli:.08,seuil:.85,detec:.8,silence:.6,flair:.8},
+ redoutable:{nom:'Redoutable',oubli:0,seuil:.95,detec:1,silence:1,flair:1}};
+/* 0 : l'automate joue après chaque cap de l'équipage ; sinon, millisecondes entre deux caps. */
+const RYTHMES=[0,20000,12000];
+
+const id=p=>p[1]*NB+p[0],de=i=>[i%NB,Math.floor(i/NB)],alea=n=>Math.floor(Math.random()*n),un=l=>l[alea(l.length)];
+
+/* ---------- pistage : toutes les positions encore possibles d'une équipe ----------
+   Une piste est une case et la route qui y mène : {i, avant}. */
+const LIMITE=2500;
+const passe=(k,i)=>{for(let x=k;x;x=x.avant)if(x.i===i)return true;return false};
+function piste(g,cible,oubli){
+  const mer=[];for(let i=0;i<CASES;i++)if(M.enMer(g,de(i)))mer.push(i);
+  let l=mer.map(i=>({i,avant:null})),lu=0,version=0;
+  const bouge=(k,d)=>{const p=M.pas(de(k.i),d);if(!M.enMer(g,p)||passe(k,id(p)))return null;return{i:id(p),avant:k}};
+  const garde=f=>l=l.filter(k=>f(de(k.i)));
+  const lis=x=>{
+    if(x.t==='boum'){garde(p=>M.souffle(p,x.p)===x.n[cible]);return}
+    if(x.e!==cible)return;
+    if(x.t==='cap'){const d=Math.random()<oubli?DIRS:[x.d];l=d.flatMap(y=>l.map(k=>bouge(k,y))).filter(Boolean)}
+    else if(x.t==='silence')l=l.concat(DIRS.flatMap(d=>l.flatMap(k=>{const r=[];for(let n=0,q=k;n<4;n++){q=bouge(q,d);if(!q)break;r.push(q)}return r})));
+    else if(x.t==='surface'){garde(p=>M.secteur(p)===x.s);l=[...new Set(l.map(k=>k.i))].map(i=>({i,avant:null}))}
+    else if(x.t==='torpille')garde(p=>M.trajet(p,x.p)<=4&&M.trajet(p,x.p)>0);
+    else if(x.t==='vudrone')garde(p=>(M.secteur(p)===x.s)===x.oui);
+    else if(x.t==='vusonar')garde(p=>x.infos.filter(i=>M.vrai(i,p)).length===1)};
+  return{suis(){const j=g.ia.journal;for(;lu<j.length;lu++){lis(j[lu]);version++;
+      if(!l.length)l=mer.map(i=>({i,avant:null})); // il s'est perdu : il reprend tout à zéro
+      while(l.length>LIMITE){const j=alea(l.length);l[j]=l[l.length-1];l.pop();if(l.length>LIMITE*2)l=l.filter(()=>Math.random()<.6)}}
+      return this},
+    get version(){return version},
+    /* [[case, probabilité]…] */
+    cases(){const n=new Map();for(const k of l)n.set(k.i,(n.get(k.i)||0)+1);return[...n].map(([i,x])=>[de(i),x/l.length])}}}
+const memoires=new WeakMap();
+/* Après un rechargement, les pistes se refont en relisant le journal. */
+const memoire=(g,m,niv)=>{let a=memoires.get(g);if(!a)memoires.set(g,a=[]);return a[m]||(a[m]={eux:piste(g,1-m,niv.oubli),moi:piste(g,m,0),vu:-1})};
+
+/* ---------- pannes ---------- */
+const cout=(g,t,i)=>{const z=g.cases[i],c=M.complete(g.cases,t.barre,i);if(c==='circuit')return-4;if(c)return 60;
+  if(z.t==='rad'){const r=g.cases.filter(q=>q.t==='rad').length,n=t.barre.filter(j=>g.cases[j].t==='rad').length;return 1+5*n/r}
+  let v=M.enPanne(g,t,z.t)?.4:{arme:5,detec:2.5,spec:2}[z.t];if(z.c)v-=.7*(1+t.barre.filter(j=>g.cases[j].c===z.c).length);return v};
+const symbole=(g,t,d)=>g.cases.map((z,i)=>i).filter(i=>!t.barre.includes(i)&&(!DIR[d]||g.cases[i].cap===d)).map(i=>[i,cout(g,t,i)]).sort((a,b)=>a[1]-b[1])[0];
+/* Cases encore atteignables : de quoi ne pas s'enfermer. */
+const place=(g,route,p,max=45)=>{const vu=new Set(route.map(id));vu.add(id(p));const f=[p];let n=0;while(f.length&&n<max){const q=f.shift();n++;for(const d of DIRS){const r=M.pas(q,d);if(M.enMer(g,r)&&!vu.has(id(r))){vu.add(id(r));f.push(r)}}}return n-1};
+
+/* ---------- décision de l'équipe m, sans horloge : {role, a} ou null ---------- */
+const espoir=(l,p)=>l.reduce((s,[q,x])=>s+x*M.souffle(q,p),0);
+function systeme(g,m,niv,mem){
+  const t=g.eq[m],pretes=k=>M.dispo(g,m,k)&&!M.enPanne(g,t,SYS[k].type),eux=mem.eux.cases();
+  const mieux=l=>l.filter(p=>M.ecart(p,t.pos)>1).map(p=>[p,espoir(eux,p)]).sort((a,b)=>b[1]-a[1])[0];
+  const mine=mieux(t.mouille);if(mine&&mine[1]>=niv.seuil)return{role:'capitaine',a:{t:'saute',p:mine[0]}};
+  if(pretes('torpille')){const c=mieux(M.cibles(g,t,'torpille'));if(c&&c[1]>=niv.seuil)return{role:'capitaine',a:{t:'systeme',k:'torpille',p:c[0]}}}
+  if(eux.length>7&&Math.random()<niv.detec){
+    if(pretes('sonar'))return{role:'second',a:{t:'systeme',k:'sonar'}};
+    if(pretes('drone')){const s=Array(10).fill(0);for(const[p,x]of eux)s[M.secteur(p)]+=x;const b=s.map((x,i)=>[i,Math.abs(x-.5)]).slice(1).sort((a,b)=>a[1]-b[1])[0];if(b[1]<.42)return{role:'second',a:{t:'systeme',k:'drone',s:b[0]}}}}
+  if(pretes('silence')&&Math.random()<niv.silence&&mem.moi.cases().length<=12){const c=M.cibles(g,t,'silence').slice(1).map(p=>[p,place(g,t.route,p)+M.trajet(p,t.pos)*3+Math.random()*14]).sort((a,b)=>b[1]-a[1])[0];if(c&&c[1]>12)return{role:'capitaine',a:{t:'systeme',k:'silence',p:c[0]}}}
+  if(pretes('mine')&&t.mouille.length<3){const c=M.cibles(g,t,'mine').map(p=>[p,espoir(eux,p)*4-(M.caps(g,t).some(d=>id(M.pas(t.pos,d))===id(p))?1:0)+Math.random()]).sort((a,b)=>b[1]-a[1])[0];if(c)return{role:'capitaine',a:{t:'systeme',k:'mine',p:c[0]}}}
+  return null}
+function cap(g,m,niv,mem){
+  const t=g.eq[m],eux=mem.eux.cases(),arme=t.jauge.torpille>=g.tailles.torpille&&!M.enPanne(g,t,'arme');
+  const loin=p=>eux.reduce((s,[q,x])=>s+x*Math.min(12,M.trajet(p,q)),0),sur=eux.length<40?niv.flair:.25*niv.flair;
+  const l=M.caps(g,t).map(d=>{const p=M.pas(t.pos,d),n=place(g,t.route,p),c=symbole(g,t,d)[1],e=loin(p);
+    return{d,c,n,v:Math.min(n,45)*.25-c*1.1-(arme?Math.abs(e-3):-Math.min(e,8)*.6)*sur+Math.random()*2.5}}).sort((a,b)=>b.v-a.v);
+  const surface={role:'capitaine',a:{t:'surface'}};
+  if(!l.length||l[0].c>=60)return surface;
+  const pannes=['arme','detec','spec'].filter(y=>M.enPanne(g,t,y)).length;
+  if(l[0].n<1&&t.barre.length>4||t.barre.length>=10&&pannes===3&&mem.moi.cases().length>15)return surface;
+  return{role:'capitaine',a:{t:'cap',d:l[0].d}}}
+function jauge(g,m,niv,mem){const t=g.eq[m],vide=k=>t.jauge[k]<g.tailles[k],l=Object.keys(SYS).filter(k=>k!=='scenario'&&vide(k));
+  if(Math.random()>niv.flair)return un(l);const ordre=mem.eux.cases().length>12?['torpille','sonar','drone','mine','silence']:['torpille','mine','silence','sonar','drone'];return ordre.find(vide)}
+/* Une info vraie, une fausse, de types différents, dans le désordre. */
+function reponse(p){const v={ligne:p[1]+1,colonne:LET[p[0]],secteur:M.secteur(p)},tout={ligne:Array.from({length:NB},(_,i)=>i+1),colonne:[...LET],secteur:[1,2,3,4,5,6,7,8,9]};
+  const a=un(Object.keys(v)),b=un(Object.keys(v).filter(k=>k!==a)),l=[{k:a,v:v[a]},{k:b,v:un(tout[b].filter(x=>x!==v[b]))}];return Math.random()<.5?l:l.reverse()}
+/* libre : a-t-il le droit de donner un cap maintenant ? */
+function decide(g,m,niveau,libre=true){
+  const t=g.eq[m],niv=NIVEAUX[niveau]||NIVEAUX.titulaire,l=g.gel;
+  if(g.phase==='depart')return t.pret?null:{role:'capitaine',a:{t:'pret',p:un(M.cibles(g,t,'depart').filter(p=>place(g,[],p)>20))}};
+  if(g.phase!=='jeu')return null;
+  if(l)return l.t==='sonar'&&l.cible===m?{role:'capitaine',a:{t:'sonar',infos:reponse(t.pos)}}:null;
+  if(t.secu)return{role:'mecano',a:{t:'secu'}};
+  if(t.du)return{role:'mecano',a:{t:'barre',i:g.cases.findIndex((z,i)=>z.t==='rad'&&!t.barre.includes(i))}};
+  const mem=memoire(g,m,niv);mem.eux.suis();mem.moi.suis();
+  if(t.ordre)return t.suit.s?{role:'mecano',a:{t:'barre',i:symbole(g,t,t.ordre)[0]}}:{role:'second',a:{t:'jauge',k:jauge(g,m,niv,mem)}};
+  /* Il ne réfléchit à ses systèmes que s'il s'est passé quelque chose. */
+  if(mem.vu!==mem.eux.version){mem.vu=mem.eux.version;const s=systeme(g,m,niv,mem);if(s)return s}
+  return libre?cap(g,m,niv,mem):null}
+
+/* ---------- horloge de la partie : l'équipe 1 est l'automate ----------
+   Rend {e, role, a} quand c'est le moment d'agir. Il conduit aussi les réponses que l'appli connaît : explosions et drones. */
+const VOL=5200,MECHE=1700,VOL_DRONE=2400,GESTE=1100;
+function pense(g,t){
+  const a=g.ia,l=g.gel,moi=g.eq[1];if(g.phase==='fin')return null;
+  if(l&&!l.des){l.des=t+(l.t==='boum'?(l.quoi==='Torpille'?VOL:MECHE):l.t==='drone'?VOL_DRONE:3800);return null}
+  if(l){if(t<l.des)return null;a.quand=t+1500;
+    if(l.t==='boum')return{e:l.rep[0]===null?0:1,role:'capitaine',a:{t:'degats'}};
+    if(l.t==='drone')return{e:l.cible,role:'capitaine',a:{t:'drone'}};
+    const r=decide(g,1,a.niveau);return r&&Object.assign({e:1},r)}
+  if(t<a.quand)return null;
+  const tour=!a.rythme,libre=tour?a.credit>0:t>=a.cap;
+  if(moi.secu&&tour&&!libre)return null; // en surface, il laisse passer trois caps
+  const r=decide(g,1,a.niveau,libre);if(!r)return null;
+  a.quand=t+GESTE*(.8+Math.random()*.5)+(moi.secu&&!tour?5000:0);
+  if(r.a.t==='cap'){a.quand=t+3300;if(tour)a.credit--;else a.cap=t+a.rythme*(.8+Math.random()*.4)}
+  if(r.a.t==='systeme'&&r.a.k==='silence'&&tour)a.credit--;
+  if(r.a.t==='surface')a.quand=t+(tour?1500:6000);
+  return Object.assign({e:1},r)}
+const X={MERS,NIVEAUX,RYTHMES,decide,pense,piste};
+if(typeof module!=='undefined')module.exports=X;else racine.IA=X;
+})(typeof window!=='undefined'?window:globalThis);

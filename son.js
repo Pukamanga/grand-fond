@@ -30,7 +30,7 @@ const ton=(o,f,t,d,g,type='sine',f2)=>{const s=ac.createOscillator(),e=ac.create
 const souf=(o,t,d,g,type,f,q=1,f2,att=.02)=>{const s=ac.createBufferSource(),b=ac.createBiquadFilter(),e=ac.createGain();s.buffer=bruit;s.loop=true;b.type=type;b.Q.value=q;b.frequency.setValueAtTime(f,t);if(f2)b.frequency.exponentialRampToValueAtTime(f2,t+d);e.gain.setValueAtTime(.0001,t);e.gain.exponentialRampToValueAtTime(g,t+att);e.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(b);b.connect(e);e.connect(o);s.start(t,Math.random()*2);s.stop(t+d+.05)};
 const parle=(o,k,t)=>{if(!voix[k])return;const s=ac.createBufferSource();s.buffer=voix[k];s.connect(o);s.start(t)};
 /* Sons enregistrés du dossier voix, avec un bruit synthétisé en secours s'ils ne sont pas chargés. */
-const FICHIERS=['sonar','pot','paspot','inepties','alerte','torpille','approche'];
+const CAPS=['N','E','S','O'],FICHIERS=['sonar','pot','paspot','inepties','alerte','torpille','approche',...CAPS.map(d=>'cap-'+d),...CAPS.map(d=>'auto-'+d)];
 const extrait=(n,g,sinon)=>(o,t)=>{const b=repliques[n];if(!b||b==='attend'){charge(n);if(sinon)S[sinon](o,t);return}const s=ac.createBufferSource(),e=ac.createGain();e.gain.value=g;s.buffer=b;s.connect(e);e.connect(o);s.start(t)};
 /* Sons longs : un seul de chaque par sortie, qu'on peut baisser ou couper en route. */
 const longs=new Map(),PINGS=10,PAS=3.5;
@@ -71,6 +71,8 @@ const S={
   craque:(o,t)=>{[0,.25,.6].forEach(x=>{ton(o,150+x*60,t+x,.5,.35,'sawtooth',70);souf(o,t+x,.2,.4,'bandpass',900,3,300)})},
   alarme:(o,t)=>{[0,.55,1.1].forEach(x=>ton(o,370,t+x,.42,.16,'sawtooth',520))}
 };
+/* Contre l'automate : l'ordre du capitaine, prononcé dans la salle. */
+for(const d of CAPS)S['cap-'+d]=extrait('cap-'+d,1);
 /* ---------- sons de fin : la fanfare de la sous-préfecture, dont le tuba est en retard, et l'aquarium. Ils font taire l'alarme et les pings restants. ---------- */
 const scene=(k,o,duree)=>{const n=cle(k,o),e=ac.createGain(),x={e,s:[],g:1};coupeLong(n);e.connect(o);longs.set(n,x);setTimeout(()=>{if(longs.get(n)===x){longs.delete(n);e.disconnect()}},duree*1000);return e};
 /* Air original, en si bémol : [temps, note, durée]. */
@@ -105,7 +107,7 @@ const ligne=flux=>{const src=ac.createMediaStreamSource(flux),h=ac.createBiquadF
   return{fe:ac.sampleRate,lis(){an.getFloatTimeDomainData(buf);return buf},morte:()=>!piste||piste.readyState==='ended',coupe(){try{src.disconnect();h.disconnect()}catch(e){}flux.getTracks().forEach(t=>t.stop())}}};
 const enSalle=(n,ret=0)=>{if(ac&&S[n])S[n](salle,ac.currentTime+.03+ret,salle)};
 const enOreille=(n,ret=0)=>{if(ac&&S[n])S[n](oreM,ac.currentTime+.03+ret,oreM)};
-const secours=(k,ret=0)=>{if(ac)parle(oreV,k,ac.currentTime+.03+ret)};
+const secours=(k,ret=0)=>{if(!ac)return;const b=repliques[k];if(b&&b!=='attend'){const s=ac.createBufferSource();s.buffer=b;s.connect(oreV);s.start(ac.currentTime+.03+ret)}else if(FICHIERS.includes(k))charge(k);else parle(oreV,k,ac.currentTime+.03+ret)};
 /* Voix en direct : Chrome exige aussi un élément audio (muet) pour faire couler le flux. */
 function flux(stream){
   coupeFlux();ouvre();

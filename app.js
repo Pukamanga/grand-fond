@@ -2,7 +2,7 @@
 {
 const $=i=>document.getElementById(i),M=Moteur,{DIR,SYS,TYPES,LET,NB}=M;
 const NOMS={capitaine:'Capitaine',second:'Second',mecano:'Mécano',oreille:'Oreille d\'or'};
-let salon=null,V=null,onglet='',vise=null,journal=[],coupe=false,cEnceinte=null,liaison='',tracer=[],decal=[7,7],microMsg='',gomme=false,coupure=0;
+let salon=null,V=null,onglet='',vise=null,journal=[],coupe=false,cEnceinte=null,liaison='',tracer=[],decal=[7,7],microMsg='',gomme=false,coupure=0,depart=null,etape='';
 const ecran=n=>{for(const s of['accueil','salon','jeu','fin'])$(s).hidden=s!==n};
 const acte=(role,a)=>Reseau.envoie({t:'act',role,a});
 const tient=r=>!!salon&&salon.roles.includes(r);
@@ -10,7 +10,7 @@ const enceinte=()=>cEnceinte===null?tient('second'):cEnceinte;
 const dis=(t,r)=>{journal.unshift({t,r});journal.length=Math.min(journal.length,40);montreMsg()};
 /* Un message réservé à un poste ne s'affiche que sur son onglet. */
 const visibles=()=>journal.filter(m=>!m.r||m.r===onglet).map(m=>m.t);
-const montreMsg=()=>{$('salcoupe').hidden=!coupe;$('msg').classList.toggle('coupe',coupe);$('msg').textContent=coupe?'Liaison coupée. Nouvelle tentative…':visibles()[0]||'Choisissez votre départ sur la carte.'};
+const montreMsg=()=>{$('salcoupe').hidden=!coupe;$('msg').classList.toggle('coupe',coupe);$('msg').textContent=coupe?'Liaison coupée. Nouvelle tentative…':visibles()[0]||(V&&V.mer&&V.phase!=='depart'?'La partie continue.':'Choisissez votre départ sur la carte.')};
 const demande=(q,f)=>{$('cq').textContent=q;$('dconf').showModal();$('coui').onclick=()=>{$('dconf').close();f()}};$('cnon').onclick=()=>$('dconf').close();
 let veille=null;const eveille=async()=>{try{if(navigator.wakeLock&&document.visibilityState==='visible'&&(!veille||veille.released)){veille=await navigator.wakeLock.request('screen');veille.onrelease=()=>{if(salon)setTimeout(eveille,1000)}}}catch(e){}};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&salon){eveille();if(Son.contexte)Son.ouvre()}});
@@ -22,11 +22,12 @@ const ERR={'peer-unavailable':'Aucune partie avec ce code. Vérifiez-le, et que 
 /* Un téléphone à court de mémoire recharge la page tout seul : au retour, on reprend la partie sans rien demander. */
 const encours=v=>{try{if(v===undefined)return sessionStorage.getItem('gf-encours');if(v)sessionStorage.setItem('gf-encours',v);else sessionStorage.removeItem('gf-encours')}catch(e){}return null};
 const entre=async f=>{const nom=$('nom').value.trim();if(!nom){$('erreur').textContent='Donnez votre nom d\'abord.';$('nom').focus();return}
-  Son.ouvre();eveille();for(const b of['rejoindre','creer','reprendre'])$(b).disabled=true;$('erreur').textContent='Connexion…';
+  Son.ouvre();eveille();for(const b of['rejoindre','creer','seul','reprendre'])$(b).disabled=true;$('erreur').textContent='Connexion…';
   try{await f(nom);$('erreur').textContent='';encours(Reseau.hote?'hote':'client')}catch(e){Reseau.quitte();$('erreur').textContent=ERR[e.type]||'La connexion a échoué. Vérifiez votre réseau et réessayez.'}
-  for(const b of['rejoindre','creer','reprendre'])$(b).disabled=false};
+  for(const b of['rejoindre','creer','seul','reprendre'])$(b).disabled=false};
 $('rejoindre').onclick=()=>{const c=$('code').value.trim();if(c.length!==4){$('erreur').textContent='Le code a 4 caractères.';$('code').focus();return}entre(n=>Reseau.rejoint(n,c))};
 $('creer').onclick=()=>entre(n=>{Reseau.oublie();return Reseau.cree(n,false)});
+$('seul').onclick=()=>entre(n=>{Reseau.oublie();return Reseau.cree(n,false,true)});
 {const c=Reseau.lis('gf-client'),h=Reseau.lis('gf-hote');if(c)$('nom').value=c.nom||'';
  if(h){const moi=(h.joueurs||[]).find(j=>j.cle===Reseau.lis('gf-cle'));if(moi)$('nom').value=moi.nom||$('nom').value;if(Date.now()-h.quand<8*36e5){$('reprendre').hidden=false;$('reprendre').textContent=`Reprendre ma partie ${h.code}`;$('reprendre').onclick=()=>entre(n=>Reseau.cree(n,true))}}
  const l=location.hash.slice(1).toUpperCase();if(/^[A-Z0-9]{4}$/.test(l))$('code').value=l;else if(c&&!h)$('code').value=c.code||''}
@@ -55,6 +56,9 @@ Reseau.ecoute('microferme',()=>{microMsg='';coupure=0;Son.session('playback');ma
 $('six').onchange=()=>Reseau.six($('six').checked);
 for(const i of['gfreq','gexige','gbande'])$(i).onchange=()=>Reseau.surface(+$('gfreq').value,$('gexige').value,+$('gbande').value);
 const montreBande=()=>{$('vbande').innerHTML=Pupitres.apercu(+$('gbande').value)};$('gbande').oninput=montreBande;
+/* L'automate : grade, rythme et carte. */
+$('ianiveau').innerHTML=Object.entries(IA.NIVEAUX).map(([k,n])=>`<option value="${k}">${n.nom}</option>`).join('');$('iamer').innerHTML=IA.MERS.map((m,i)=>`<option value="${i}">${m.nom}</option>`).join('');
+for(const i of['avecia','ianiveau','iarythme','iamer'])$(i).onchange=()=>Reseau.automate($('avecia').checked?{niveau:$('ianiveau').value,rythme:+$('iarythme').value,mer:+$('iamer').value}:null);
 $('lancer').onclick=()=>Reseau.lance();
 const xy=(q,n)=>Array.isArray(q)&&q.length===n&&q.every(Number.isFinite);
 const valide=p=>{try{return p.v===3&&p.meca.z.every(z=>xy(z.p,2)&&z.p.every(k=>[0,1,2].includes(k)))&&['A','B','C'].every(c=>/^[MLHVCQ\d .,-]{1,400}$/.test(p.meca.voies[c].v)&&p.meca.voies[c].m.length<12&&p.meca.voies[c].m.every(q=>xy(q,3)))&&Object.keys(DIR).every(d=>xy(p.meca.noms[d],2))&&p.meca.z.length===24&&p.meca.z.every(z=>DIR[z.cap]&&TYPES[z.t]&&['','A','B','C'].includes(z.c))&&Object.keys(DIR).every(d=>p.meca.z.filter(z=>z.cap===d).length===6)&&['A','B','C'].every(c=>[0,4].includes(p.meca.z.filter(z=>z.c===c).length))
@@ -68,19 +72,22 @@ planchesDuLien();addEventListener('hashchange',planchesDuLien);
 Reseau.ecoute('salon',m=>{const avant=salon;salon=m;
   $('lecode').textContent=$('mcode').textContent=m.code;
   for(const b of $('sieges').querySelectorAll('button')){const o=m.sieges[+b.dataset.e][b.dataset.r];b.setAttribute('aria-pressed',!!(o&&o.moi));b.disabled=!!(o&&!o.moi&&o.la);b.querySelector('small').textContent=o?(o.moi?'Vous':o.nom)+(o.la?'':', déconnecté')+(b.dataset.r==='capitaine'&&o.micro?', micro prêt':''):'Libre'}
-  $('pmicro').hidden=!m.roles.includes('capitaine');$('pcasque').hidden=!m.roles.includes('oreille');$('phote').hidden=!m.hote;$('attentehote').hidden=m.hote;$('mfinir').hidden=!m.hote;
-  if(!m.roles.includes('capitaine')&&Reseau.micro)Reseau.fermeMicro();
+  document.body.classList.toggle('auto',!!m.ia);$('avecia').checked=!!m.ia;$('pia').hidden=!m.ia;if(m.ia){$('ianiveau').value=m.ia.niveau;$('iarythme').value=m.ia.rythme;$('iamer').value=m.ia.mer;$('iacarte').innerHTML=svg('Carte marine','gx',IA.MERS[m.ia.mer].iles)}
+  $('aidesalon').textContent=m.ia?'L\'automate tient l\'équipe 2. Prenez vos postes dans l\'équipe 1 : ceux qui restent libres reviennent au téléphone qui a créé la partie.':'Touchez un poste pour le prendre. À moins de huit, prenez-en plusieurs dans la même équipe.';
+  $('attentehote').textContent=m.ia?'La personne qui a créé la partie lance la plongée.':'La personne qui a créé la partie lance la plongée quand tous les postes sont pris.';
+  $('pmicro').hidden=!!m.ia||!m.roles.includes('capitaine');$('pcasque').hidden=!!m.ia||!m.roles.includes('oreille');$('phote').hidden=!m.hote;$('attentehote').hidden=m.hote;$('mfinir').hidden=!m.hote;
+  if((m.ia||!m.roles.includes('capitaine'))&&Reseau.micro)Reseau.fermeMicro();
   $('six').checked=m.six;$('gfreq').value=m.appel;$('gexige').value=m.oreille;$('gbande').value=m.bande;montreBande();$('aplanches').textContent=m.planches?'Disposition de votre boîte chargée. Les pupitres la suivent.':'Sans ce fichier, les symboles du mécano suivent une disposition d\'exemple.';
-  const vides=[0,1].flatMap(e=>Reseau.ROLES.filter(r=>!m.sieges[e][r]).map(r=>`${NOMS[r].toLowerCase()} ${e+1}`));$('lancer').disabled=!!vides.length;const muets=[0,1].filter(e=>m.sieges[e].capitaine&&!m.sieges[e].capitaine.micro);
-  $('manque').textContent=[vides.length?'Postes libres : '+vides.join(', ')+'.':'',muets.length?`Micro à autoriser par le capitaine ${muets.map(e=>e+1).join(' et le capitaine ')} : sinon, l'ennemi n'entend pas ses caps.`:''].filter(Boolean).join(' ');
+  const vides=[0,1].flatMap(e=>Reseau.ROLES.filter(r=>!m.sieges[e][r]).map(r=>`${NOMS[r].toLowerCase()} ${e+1}`));$('lancer').disabled=!m.ia&&!!vides.length;const muets=(m.ia?[]:[0,1]).filter(e=>m.sieges[e].capitaine&&!m.sieges[e].capitaine.micro);
+  $('manque').textContent=[vides.length?m.ia?`Vous tiendrez aussi : ${vides.map(v=>v.slice(0,-2)).join(', ')}.`:'Postes libres : '+vides.join(', ')+'.':'',muets.length?`Micro à autoriser par le capitaine ${muets.map(e=>e+1).join(' et le capitaine ')} : sinon, l'ennemi n'entend pas ses caps.`:''].filter(Boolean).join(' ');
   for(const d of document.querySelectorAll('.enceinte'))d.checked=enceinte();
   if(!m.lance){V=null;clearTimeout(tFin);Son.coupeLongs();Appel.montre(null);vise=null;ecran('salon')}
-  else if(!avant||!avant.lance||avant.roles.join()!==m.roles.join()){if(!avant||!avant.lance){journal=[];tracer=[];gomme=false}if(!m.roles.length)ecran('salon');else{construit();ecran('jeu');montreMsg()}}
+  else if(!avant||!avant.lance||avant.roles.join()!==m.roles.join()){if(!avant||!avant.lance){journal=[];tracer=[];gomme=false;depart=null;onglet=etape=''}if(!m.roles.length)ecran('salon');else{construit();ecran('jeu');montreMsg()}}
   regleSon();majMicro()});
 Reseau.ecoute('etat',e=>{coupe=e==='coupe';montreMsg()});
 Reseau.ecoute('ailleurs',()=>{encours('');salon=V=null;Son.coupeLongs();ecran('accueil');$('erreur').textContent='Cette partie continue dans une autre page ouverte sur ce téléphone.'});
 Reseau.ecoute('non',m=>dis(m.m));
-Reseau.ecoute('vue',m=>{const avant=V&&V.phase;V=m.v;if(!V.gel)Son.baissePings();if(vise&&!permis(vise))vise=null;maj();
+Reseau.ecoute('vue',m=>{const avant=V&&V.phase;V=m.v;if(!V.gel)Son.baissePings();suitCap();if(vise&&!permis(vise))vise=null;maj();
   if(V.phase!=='fin')clearTimeout(tFin);else if(avant!=='fin'){clearTimeout(tFin);if(avant)tFin=setTimeout(rapport,2600);else rapport()}});
 Reseau.ecoute('fx',m=>{for(const f of m.fx){
   if(f.a==='texte')dis(f.texte,f.r);
@@ -104,7 +111,10 @@ const C=32,L=NB*C,px=p=>`${p[0]*C+16} ${p[1]*C+16}`,ligne=l=>l.length?'M'+l.map(
 const feuille=(()=>{let s='';for(let i=0;i<=NB;i++)s+=`<path d="M${i*C} 0V${L}M0 ${i*C}H${L}" stroke="#5b8794" stroke-opacity="${i%5?.35:1}" stroke-width="${i%5?1:2}"/>`;
   for(let i=0;i<9;i++)s+=`<text x="${(i%3)*160+80}" y="${Math.floor(i/3)*160+106}" text-anchor="middle" font-size="74" font-weight="800" fill="#2f5f6d" fill-opacity=".16">${i+1}</text>`;
   for(let i=0;i<NB;i++)s+=`<text x="${i*C+16}" y="-6" text-anchor="middle" font-size="17" fill="#26070a">${LET[i]}</text><text x="-5" y="${i*C+22}" text-anchor="end" font-size="17" fill="#26070a">${i+1}</text>`;return s})();
-const svg=(l,g)=>`<svg viewBox="-28 -24 512 508" role="group" aria-label="${l}">${feuille}<g id="${g}"></g></svg>`;
+/* Îles d'un seul tenant : le contour d'abord, puis le sable par-dessus. */
+const iles=l=>{const t=l.flatMap((r,y)=>[...r].map((c,x)=>c==='#'?[x,y]:null)).filter(Boolean),d=t.map(([x,y])=>{const a=(X,Y)=>l[Y]&&l[Y][X]==='#';return`<rect x="${x*C+4}" y="${y*C+4}" width="24" height="24" rx="7"/>`+(a(x+1,y)?`<rect x="${x*C+16}" y="${y*C+4}" width="32" height="24"/>`:'')+(a(x,y+1)?`<rect x="${x*C+4}" y="${y*C+16}" width="24" height="32"/>`:'')}).join('');
+  return`<g fill="#1c2426" stroke="#1c2426" stroke-width="5" stroke-linejoin="round">${d}</g><g fill="#b98d3a">${d}</g>`};
+const svg=(l,g,m)=>`<svg viewBox="-28 -24 512 508" role="group" aria-label="${l}">${feuille}<g class="iles">${m?iles(m):''}</g><g class="route"></g><g id="${g}"></g></svg>`;
 $('carte').innerHTML=svg('Choisir une case','gc');
 $('gc').innerHTML=Array.from({length:NB*NB},(_,i)=>[i%NB,Math.floor(i/NB)]).map(p=>`<rect x="${p[0]*C+1.5}" y="${p[1]*C+1.5}" width="29" height="29" rx="4" fill="#ffd23f" fill-opacity=".16" stroke="#26070a" stroke-opacity=".25" tabindex="0" role="button" aria-label="${M.nom(p)}" data-v="${p}"/>`).join('');
 $('calque').innerHTML=svg('Tracé de l\'ennemi','go');
@@ -115,13 +125,18 @@ function construit(){
   $('jauges').innerHTML=$('pmec').innerHTML='';schema='';for(const r of['second','mecano'])$('n-'+r).textContent=Pupitres.NOTES[r][Math.floor(Math.random()*Pupitres.NOTES[r].length)]}
 let schema='';
 $('onglets').onclick=e=>{const r=e.target.dataset.r;if(r){onglet=r;maj();montreMsg();scrollTo(0,0)}};
+/* Contre l'automate, un joueur qui tient plusieurs postes passe tout seul au poste suivant : cap, jauge, symbole, cap. */
+function suitCap(){if(!V.mer||V.phase!=='jeu'){etape='';return}const e=V.reste.s?'second':V.reste.m||V.du||V.secu?'mecano':'capitaine',a=etape;etape=e;if((!a||a!==e&&onglet===a)&&tient(e)&&onglet!==e){onglet=e;montreMsg();scrollTo(0,0)}}
+let merVue='';
+const poseIles=()=>{const c=V.mer?V.mer.nom:'';if(merVue===c)return;merVue=c;for(const i of['carte','calque'])$(i).querySelector('.iles').innerHTML=V.mer?iles(V.mer.iles):''};
 /* ---------- mise à jour ---------- */
 const pose=(id,t,on)=>{$(id).textContent=t;$(id).classList.toggle('on',!!on)};
 function maj(){
   if(!V||!salon||!salon.lance)return;
-  const arret=V.gel?(V.gel.moi?'STOP. Au capitaine de répondre.':'STOP. On attend la réponse d\'un capitaine.'):'',fin=V.phase==='fin';$('voirfin').hidden=!fin;
+  const arret=V.gel?(V.gel.moi?'STOP. Au capitaine de répondre.':V.mer?'STOP. Tout s\'arrête un instant.':'STOP. On attend la réponse d\'un capitaine.'):'',fin=V.phase==='fin';$('voirfin').hidden=!fin;
   $('coques').innerHTML=`<span aria-label="Votre coque : ${V.coque} sur 4">Nous ${Pupitres.coque(V.coque)}</span><span aria-label="Coque ennemie : ${V.ennemi} sur 4">Eux ${Pupitres.coque(V.ennemi)}</span>`;
-  const agir={capitaine:(V.phase==='depart'&&!V.pret)||(V.gel&&V.gel.moi),second:false,mecano:!!V.secu,oreille:false};
+  poseIles();const seul=!!V.mer&&V.phase==='jeu'&&!V.gel;
+  const agir={capitaine:(V.phase==='depart'&&!V.pret)||(V.gel&&V.gel.moi)||(seul&&!V.ordre&&!V.secu&&!V.du&&!V.tourIA),second:seul&&V.reste.s,mecano:!!V.secu||(seul&&(V.reste.m||!!V.du)),oreille:false};
   for(const b of $('onglets').children){b.setAttribute('aria-selected',b.dataset.r===onglet);b.classList.toggle('appel',agir[b.dataset.r]&&b.dataset.r!==onglet)}
   for(const r of Reseau.ROLES)$('p-'+r).hidden=r!==onglet;
   const ligne=!fin&&V.appel||null;Appel.montre(ligne,tient('mecano'),!!V.gel,V.exige);$('appel').hidden=!ligne||onglet==='oreille';if(telephone!==!!ligne){telephone=!!ligne;if(telephone)Son.coupeLongs();regleSon()}
@@ -129,34 +144,52 @@ function maj(){
   if(tient('capitaine'))majCap(arret,verdict);if(tient('second'))majSec(arret,verdict);if(tient('mecano'))majMec(arret,verdict);if(tient('oreille'))majOre(arret,verdict);
   if(V.gel&&V.gel.moi&&tient('capitaine')){if(!$('drep').open)prepareReponse()}else if($('drep').open)$('drep').close();
   for(const b of document.querySelectorAll('.gomme')){b.setAttribute('aria-pressed',gomme);b.disabled=V.phase!=='jeu'||!!V.gel||!!V.secu}}
-const permis=k=>k==='saute'?V.calme&&V.mines>0:!!V.calme&&!V.bloque;
+const permis=k=>k==='depart'?V.phase==='depart'&&!V.pret:k==='saute'?V.calme&&V.mines>0:!!V.calme&&!V.bloque&&(!V.mer||!V.ordre&&(!V.cibles[k]||V.cibles[k].length>0));
+const jeuVisees={depart:'Touchez votre case de départ, puis le bouton.',torpille:'Touchez la cible, à 4 cases au plus de vous.',mine:'Touchez la case voisine où larguer la mine.',silence:'Touchez votre case d\'arrivée, ou la vôtre pour ne pas bouger.',saute:'Touchez la mine à faire sauter.'};
 function majCap(arret,verdict){
-  const dep=V.phase==='depart';
+  const dep=V.phase==='depart';if(V.mer){majCapAuto(arret,verdict,dep);return}
+  $('caps').hidden=true;for(const r of $('gc').children)r.style.display='';$('carte').querySelector('.route').innerHTML='';$('pret').disabled=false;
   pose('ocap',verdict||(dep?(V.pret?'On attend l\'autre équipe.':'Marquez votre départ sur la carte de la boîte, puis touchez le bouton.'):arret||(vise?{torpille:'Touchez la cible, à 4 cases au plus de vous.',saute:'Touchez la case de la mine à faire sauter.'}[vise]:V.appel?'En surface. Le Général est en ligne : tout l\'équipage chante.':V.secu?`En surface. Encore ${V.secu} section${V.secu>1?'s':''} à sécuriser.`:coupure&&Reseau.micro?'Micro coupé : rouvrez-le avant le prochain cap.':V.bloque?`Système lancé. ${V.bloque>1?'Le silence se joue, puis donnez un cap':'Attendez un cap et les deux OK'} avant le prochain.`:'Annoncez vos caps à voix haute.')),!verdict&&(dep?!V.pret:!!vise));
   $('pret').hidden=!dep||V.pret;$('sys').hidden=dep||!!V.appel;$('carte').hidden=$('laisse').hidden=!vise;
   for(const b of $('sys').querySelectorAll('[data-k]')){const k=b.dataset.k;b.disabled=!permis(k);b.setAttribute('aria-pressed',vise===k)}
   $('saute').disabled=!permis('saute');$('saute').setAttribute('aria-pressed',vise==='saute');$('saute').querySelector('small').textContent=V.mines?`${V.mines} à l'eau`:'Aucune à l\'eau';
   $('surf').disabled=dep||!!V.gel||!!V.secu||!!verdict}
+/* ---------- capitaine contre l'automate : la carte est à l'écran, les caps aussi ---------- */
+const rond=(p,r,x)=>`<circle cx="${p[0]*C+16}" cy="${p[1]*C+16}" r="${r}" ${x}/>`;
+const croix=(p,c)=>`<g transform="translate(${p[0]*C+16} ${p[1]*C+16})" stroke="${c}" stroke-width="4" stroke-linecap="round"><path d="M-10 0H10M0 -10V10M-7 -7L7 7M7 -7L-7 7"/><circle r="6" fill="${c}"/></g>`;
+const trace=(o,c,x='')=>o.route&&o.route.length?`<path d="${ligne(o.route)}" fill="none" stroke="${c}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" ${x}/>${o.route.map(p=>rond(p,4.5,`fill="${c}"`)).join('')}${rond(o.pos,10,`fill="${c}" stroke="#fbf5e4" stroke-width="3"`)}`:'';
+function majCapAuto(arret,verdict,dep){
+  if(dep&&!V.pret)vise='depart';else if(vise==='depart')vise=null;
+  const surf=V.secu?(V.appel?'En surface. Le Général est en ligne : tout l\'équipage chante.':`En surface. Encore ${V.secu} section${V.secu>1?'s':''} à sécuriser.`):'';
+  pose('ocap',verdict||(dep&&V.pret?'On attend l\'automate.':arret||(vise?jeuVisees[vise]:surf||(V.ordre?(V.reste.s?'Le second coche une jauge.':'Le mécano barre un symbole.'):!V.calme?'Un instant.':V.tourIA?'À l\'automate de donner son cap. Oreille d\'or, écoutez.':V.bouche?'Route bloquée : faites surface, ou passez en silence si vous pouvez.':V.bloque?'Système lancé. Donnez un cap avant le prochain.':'Donnez votre cap.'))),!verdict&&(!!vise||(!V.ordre&&V.calme&&!V.tourIA)));
+  $('pret').hidden=!dep||V.pret;$('pret').disabled=!depart;$('carte').hidden=false;$('laisse').hidden=!vise||vise==='depart';
+  const permisIci=new Set(vise?(V.cibles[vise]||[]).map(String):[]);for(const r of $('gc').children)r.style.display=permisIci.has(r.dataset.v)?'':'none';
+  $('carte').querySelector('.route').innerHTML=(V.eux?V.eux.mouille.map(p=>croix(p,'#b3111e')).join('')+trace(V.eux,'#b3111e','stroke-dasharray="3 9"'):'')+(V.mouille||[]).map(p=>croix(p,'#1d5c80')).join('')+trace(V,'#26070a')+(dep&&depart?rond(depart,10,'fill="#26070a" stroke="#fbf5e4" stroke-width="3"'):'');
+  $('caps').hidden=dep||!!verdict||!!V.secu||!!vise;for(const b of $('caps').children)b.disabled=!V.calme||!V.caps.includes(b.dataset.d);
+  $('sys').hidden=dep||!!V.appel||!!verdict;
+  for(const b of $('sys').querySelectorAll('[data-k]')){const k=b.dataset.k;b.disabled=!permis(k);b.setAttribute('aria-pressed',vise===k)}
+  $('saute').disabled=!permis('saute');$('saute').setAttribute('aria-pressed',vise==='saute');$('saute').querySelector('small').textContent=V.mines?`${V.mines} à l'eau`:'Aucune à l\'eau';
+  $('surf').disabled=!!V.gel||!!V.secu}
 function majSec(arret,verdict){
-  const jeu=V.phase==='jeu'&&!V.secu&&!V.gel;pose('osec',verdict||arret||(V.appel?'Le Général est en ligne : chantez aussi.':V.secu?'En surface : les jauges attendent la plongée.':jeu?(gomme?'Touchez la jauge à corriger.':'Un cap annoncé, une jauge.'):'On attend le départ.'),jeu&&gomme);
+  const jeu=V.phase==='jeu'&&!V.secu&&!V.gel;pose('osec',verdict||arret||(V.appel?'Le Général est en ligne : chantez aussi.':V.secu?'En surface : les jauges attendent la plongée.':jeu?(gomme?'Touchez la jauge à corriger.':V.mer?(V.reste.s?`Cap ${VERS(V.ordre)} : cochez une jauge.`:'Attendez le prochain cap.'):'Un cap annoncé, une jauge.'):'On attend le départ.'),jeu&&(gomme||(!!V.mer&&V.reste.s)));
   $('jauges').hidden=!!V.appel;const cle=JSON.stringify(V.tailles);if(!$('jauges').children.length||$('jauges').dataset.t!==cle){$('jauges').dataset.t=cle;
     $('jauges').innerHTML=['arme','detec','spec'].map(t=>`<div class="rang ${t}" data-y="${t}">${Object.keys(SYS).filter(k=>SYS[k].type===t).map(k=>`<button data-k="${k}">${Pupitres.cadran(k,V.tailles[k])}<b>${SYS[k].nom}</b><small></small></button>`).join('')}<span class="badge">${Pupitres.picto(t)}</span></div>`).join('')}
-  for(const b of $('jauges').querySelectorAll('button')){const k=b.dataset.k,n=V.jauge[k],max=V.tailles[k],pl=n>=max,sec=SYS[k].qui==='second',lance=pl&&sec&&V.dispo[k];
-    b.disabled=!(jeu&&(gomme?n>0:!pl||lance));b.className=(pl?'plein':'')+(lance?' lance':'');const txt=pl?(sec?(V.bloque?'Prêt, après un cap':'Appuyez pour lancer'):'Prêt, dites-le au capitaine'):`${n} sur ${max}`;b.querySelector('small').textContent=txt;b.setAttribute('aria-label',`${SYS[k].nom}. ${txt}`);
+  for(const b of $('jauges').querySelectorAll('button')){const k=b.dataset.k,n=V.jauge[k],max=V.tailles[k],pl=n>=max,sec=SYS[k].qui==='second',lance=pl&&sec&&V.dispo[k]&&!V.ordre,vain=!!V.mer&&k==='scenario';
+    b.disabled=vain||!(jeu&&(gomme?n>0:pl?lance:!V.mer||V.reste.s));b.className=(pl?'plein':'')+(lance?' lance':'')+(vain?' vain':'');const txt=vain?'Sans objet ici':pl?(sec?(V.bloque||V.ordre?'Prêt, après un cap':'Appuyez pour lancer'):'Prêt, dites-le au capitaine'):`${n} sur ${max}`;b.querySelector('small').textContent=txt;b.setAttribute('aria-label',`${SYS[k].nom}. ${txt}`);
     b.querySelectorAll('.cran').forEach((c,j)=>c.classList.toggle('mis',j<n))}}
 function majMec(arret,verdict){if(V.du)gomme=false;
   if(V.gel&&doigt){doigt=null;dessineTrace()}
   const jeu=V.phase==='jeu'&&!V.secu&&!V.gel,n=4-V.secu;
-  pose('omec',verdict||arret||(V.appel?'Le Général appelle. Tenez le téléphone au milieu de l\'équipage.':V.secu?`Section ${n+1} sur 4. Un tour complet au doigt, sans toucher les bords, puis passez le téléphone.`:!jeu?'On attend le départ.':V.du?'Cochez une radiation.':gomme?'Touchez le bouton à rétablir.':'Barrez un bouton du cap annoncé.'),V.secu||gomme||V.du);
+  pose('omec',verdict||arret||(V.appel?'Le Général appelle. Tenez le téléphone au milieu de l\'équipage.':V.secu?`Section ${n+1} sur 4. Un tour complet au doigt, sans toucher les bords, puis passez le téléphone.`:!jeu?'On attend le départ.':V.du?'Cochez une radiation.':gomme?'Touchez le bouton à rétablir.':V.mer?(V.reste.m?(DIR[V.ordre]?`Cap ${VERS(V.ordre)} : barrez un bouton du panneau ${DIR[V.ordre][2]}.`:'Silence sans bouger : barrez le bouton de votre choix.'):'Attendez le prochain cap.'):'Barrez un bouton du cap annoncé.'),V.secu||gomme||V.du||(V.mer&&V.reste.m));
   $('pmec').hidden=!!V.secu;$('plongee').hidden=!V.secu||!!V.appel;$('p-mecano').querySelector('.gomme').hidden=!!V.secu;
   if(V.secu&&$('plongee').dataset.n!==String(n)){$('plongee').dataset.n=n;$('plongee').innerHTML=Pupitres.surface(n,V.bande);$('plongee').classList.remove('faux')}
   const cle=JSON.stringify([V.cases,V.plan]);if(schema!==cle){schema=cle;$('pmec').innerHTML=Pupitres.mecano(V.cases,V.plan)}
-  for(const b of $('pmec').querySelectorAll('.bouton')){const i=+b.dataset.i,z=V.cases[i],x=V.barre.includes(i);const ds=V.dose.includes(i);b.classList.toggle('x',x);b.classList.toggle('dose',ds);const duRad=!!V.du&&!V.secu&&z.t==='rad'&&!x;b.classList.toggle('choix',duRad);b.disabled=!jeu||x!==gomme||ds||(!!V.du&&!duRad);b.setAttribute('aria-label',`${DIR[z.cap][2]}, ${TYPES[z.t]}${ds?', dose reçue':x?', barré':''}`)}
-  for(const p of $('pmec').querySelectorAll('[data-d]'))p.classList.toggle('danger',V.cases.filter((z,i)=>z.cap===p.dataset.d&&!V.barre.includes(i)).length===1);
+  for(const b of $('pmec').querySelectorAll('.bouton')){const i=+b.dataset.i,z=V.cases[i],x=V.barre.includes(i);const ds=V.dose.includes(i);b.classList.toggle('x',x);b.classList.toggle('dose',ds);const duRad=!!V.du&&!V.secu&&z.t==='rad'&&!x;b.classList.toggle('choix',duRad);b.disabled=!jeu||x!==gomme||ds||(!!V.du&&!duRad)||(!!V.mer&&!gomme&&!V.du&&(!V.reste.m||!!DIR[V.ordre]&&z.cap!==V.ordre));b.setAttribute('aria-label',`${DIR[z.cap][2]}, ${TYPES[z.t]}${ds?', dose reçue':x?', barré':''}`)}
+  for(const p of $('pmec').querySelectorAll('[data-d]'))p.classList.toggle('vise',jeu&&!!V.mer&&V.reste.m&&!V.du&&p.dataset.d===V.ordre),p.classList.toggle('danger',V.cases.filter((z,i)=>z.cap===p.dataset.d&&!V.barre.includes(i)).length===1);
   const r=V.cases.map((z,i)=>z.t==='rad'?i:-1).filter(i=>i>=0);
   for(const c of $('pmec').querySelectorAll('.coin')){const y=c.dataset.y,h=y==='rad'?Pupitres.compteur(r.filter(i=>V.barre.includes(i)).length,r.length):Pupitres.voyant(y,V.panne[y]);if(c.v!==h){c.v=h;c.innerHTML=h}}}
 function majOre(arret,verdict){
-  const s=liaison==='connected'?casque?'Voix du capitaine ennemi en direct.':'Voix ennemie sur haut-parleur : le micro de votre capitaine attend pendant qu\'elle parle.':salon.microEnnemi?'Liaison vocale en cours…':'Le capitaine ennemi n\'a pas ouvert son micro : ses caps ne s\'entendent pas.';
+  const s=V.mer?'Écoutez les caps de l\'automate et notez-les : ils ne s\'affichent jamais. La route glisse au doigt sur la carte.':liaison==='connected'?casque?'Voix du capitaine ennemi en direct.':'Voix ennemie sur haut-parleur : le micro de votre capitaine attend pendant qu\'elle parle.':salon.microEnnemi?'Liaison vocale en cours…':'Le capitaine ennemi n\'a pas ouvert son micro : ses caps ne s\'entendent pas.';
   pose('oore',verdict||arret||(V.appel?'Le Général est en ligne : chantez avec l\'équipage. ':'')+s,false);dessineOreille()}
 function dessineOreille(){const l=[decal.slice()];const traits=[];for(const d of tracer){const p=l[l.length-1];if(d==='?'){traits.push(p);continue}l.push([p[0]+DIR[d][0],p[1]+DIR[d][1]])}
   const f=l[l.length-1];$('go').innerHTML=`<path d="${ligne(l)}" fill="none" stroke="#26070a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>`+l.map((p,i)=>`<circle cx="${p[0]*C+16}" cy="${p[1]*C+16}" r="5" fill="#26070a"/>`).join('')+traits.map(p=>`<circle cx="${p[0]*C+16}" cy="${p[1]*C+16}" r="15" fill="none" stroke="#b3111e" stroke-width="4" stroke-dasharray="7 5"/>`).join('')+`<circle cx="${l[0][0]*C+16}" cy="${l[0][1]*C+16}" r="8" fill="#fff" stroke="#26070a" stroke-width="3"/><circle cx="${f[0]*C+16}" cy="${f[1]*C+16}" r="9" fill="#b3111e"/>`;$('annule').disabled=!tracer.length}
@@ -166,17 +199,20 @@ function dessineOreille(){const l=[decal.slice()];const traits=[];for(const d of
 let tCoup=0;const unCoup=()=>{const t=Date.now();if(t-tCoup<350)return false;tCoup=t;return true};
 let choixSecteur=null;
 $('lsecteurs').innerHTML=[1,2,3,4,5,6,7,8,9].map(s=>`<button data-s="${s}">${s}</button>`).join('');
+const VERS=d=>M.VERS[d]||'silencieux';
 const demandeSecteur=(q,f)=>{$('sq').textContent=q;choixSecteur=f;$('dsecteur').showModal()};
 $('lsecteurs').onclick=e=>{const s=+e.target.dataset.s;if(s){$('dsecteur').close();choixSecteur(s)}};$('snon').onclick=()=>$('dsecteur').close();
 const lanceDrone=role=>demandeSecteur('Quel secteur le drone doit-il survoler ?',s=>acte(role,{t:'systeme',k:'drone',s}));
-$('pret').onclick=()=>acte('capitaine',{t:'pret'});
+$('pret').onclick=()=>acte('capitaine',V.mer?{t:'pret',p:depart}:{t:'pret'});
+$('caps').onclick=e=>{const d=e.target.dataset.d;if(d&&unCoup()){vise=null;acte('capitaine',{t:'cap',d})}};
 $('sys').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(V.mer&&b.id==='surf'){demande(`Faire surface ? Votre secteur, le ${M.secteur(V.pos)}, sera annoncé à l'ennemi.`,()=>acte('capitaine',{t:'surface'}));return}
   if(b.id==='surf'){demandeSecteur('Faire surface. Dans quel secteur êtes-vous ? Il sera annoncé à l\'ennemi.',s=>acte('capitaine',{t:'surface',s}));return}
-  const k=b.id==='saute'?'saute':b.dataset.k;if(k==='torpille'||k==='saute'){vise=vise===k?null:k;maj();return}
+  const k=b.id==='saute'?'saute':b.dataset.k;if(k==='torpille'||k==='saute'||V.mer&&(k==='mine'||k==='silence')){vise=vise===k?null:k;maj();return}
   if(k==='drone'){lanceDrone('capitaine');return}
   demande({sonar:'Lancer le sonar ?',mine:'Larguer une mine sur une case voisine de la vôtre ?',silence:'Passer en silence ? Votre micro se coupe. Montrez votre direction du pouce à votre équipe, sans parler, puis rouvrez-le avant le prochain cap.',scenario:'Déclencher le système scénario ?'}[k],()=>acte('capitaine',{t:'systeme',k}))};
 $('laisse').onclick=()=>{vise=null;maj()};
-const surCarte=e=>{const v=e.target.dataset.v;if(!v||!vise)return;const p=v.split(',').map(Number),k=vise;demande(k==='saute'?`Faire sauter la mine en ${M.nom(p)} ?`:`Tirer la torpille en ${M.nom(p)} ?`,()=>{vise=null;maj();acte('capitaine',k==='saute'?{t:'saute',p}:{t:'systeme',k,p})})};
+const surCarte=e=>{const v=e.target.dataset.v;if(!v||!vise)return;const p=v.split(',').map(Number),k=vise;if(k==='depart'){depart=p;maj();return}demande(k==='mine'?`Larguer une mine en ${M.nom(p)} ?`:k==='silence'?(String(p)===String(V.pos)?'Passer en silence sans bouger ?':`Passer en silence jusqu'en ${M.nom(p)} ?`):k==='saute'?`Faire sauter la mine en ${M.nom(p)} ?`:`Tirer la torpille en ${M.nom(p)} ?`,()=>{vise=null;maj();acte('capitaine',k==='saute'?{t:'saute',p}:{t:'systeme',k,p})})};
 $('carte').onclick=surCarte;$('carte').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();surCarte(e)}};
 for(const b of document.querySelectorAll('.gomme'))b.onclick=()=>{gomme=!gomme;maj()};
 const surJauge=e=>{const b=e.target.closest('button');if(!b||!unCoup())return;const k=b.dataset.k;if(gomme){gomme=false;maj();acte('second',{t:'gomme',k});return}
@@ -197,7 +233,9 @@ $('bal').oninput=()=>Son.balance($('bal').value/100);$('brute').onchange=()=>Son
 /* réponses du capitaine : l'appli ne connaît pas la position, il répond d'après sa carte */
 const toutes={ligne:Array.from({length:NB},(_,i)=>i+1),colonne:[...LET],secteur:[1,2,3,4,5,6,7,8,9]};
 const listes=['v','f'].map(x=>({k:$('s'+x+'k'),v:$('s'+x+'v')})),choix=`<option value="">Choisir</option>`;
-const valeurs=l=>l.v.innerHTML=choix+toutes[l.k.value].map(x=>`<option>${x}</option>`).join('');
+/* Contre l'automate, l'appli connaît la position : elle ne propose que l'info vraie, et l'écarte des fausses. */
+const juste=(l,x)=>!V.mer||M.vrai({k:l.k.value,v:x},V.pos)===(l===listes[0]);
+const valeurs=l=>l.v.innerHTML=(V.mer&&l===listes[0]?'':choix)+toutes[l.k.value].filter(x=>juste(l,x)).map(x=>`<option>${x}</option>`).join('');
 const verifie=()=>{const[a,b]=listes;$('senvoie').disabled=!a.v.value||!b.v.value||a.k.value===b.k.value;$('saide').textContent=a.k.value===b.k.value?'Les deux infos doivent être de types différents.':''};
 for(const l of listes){l.k.innerHTML=Object.keys(toutes).map(k=>`<option>${k}</option>`).join('');l.k.onchange=()=>{valeurs(l);verifie()};l.v.onchange=verifie}
 const prepareReponse=()=>{const g=V.gel;for(const t of['boum','drone','sonar'])$('r-'+t).hidden=g.t!==t;

@@ -1,7 +1,7 @@
 /* Liaison directe entre téléphones (WebRTC, via PeerJS).
    L'appareil qui crée la partie est l'hôte : il garde l'état complet et n'envoie à chacun que ce que son poste peut voir. */
 const Reseau=(()=>{
-const PREFIXE='grandfond-v8-',ROLES=['capitaine','second','mecano','oreille'],APPELS=[0,.2,1],OREILLES=['indulgente','normale','severe'],bonneBande=b=>b>=14&&b<=44;
+const PREFIXE='grandfond-v9-',ROLES=['capitaine','second','mecano','oreille'],APPELS=[0,.2,1],OREILLES=['indulgente','normale','severe'],bonneBande=b=>b>=14&&b<=44;
 const lis=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},ecris=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 const hasard=n=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return[...crypto.getRandomValues(new Uint8Array(n))].map(x=>a[x%a.length]).join('')};
 let cle=lis('gf-cle');if(!cle){cle=hasard(16);ecris('gf-cle',cle)}
@@ -49,12 +49,15 @@ const publie=()=>{ // salon : chacun reçoit la liste des postes, sans les clés
   const js=Object.values(hote.joueurs),occupe=(e,r)=>js.find(j=>j.eq===e&&j.roles.includes(r));
   for(const j of js){const a=1-j.eq,appelle=j.roles.includes('capitaine')?js.filter(x=>x.eq===a&&x.roles.includes('oreille')&&x.peer&&x.la).map(x=>x.peer):[];
     const attend=j.roles.includes('oreille')?js.filter(x=>x.eq===a&&x.roles.includes('capitaine')&&x.peer).map(x=>x.peer):[];
-    envoieA(j,{t:'salon',acq:1,code:hote.code,lance:!!hote.g,eq:j.eq,roles:j.roles,appelle,attend,microEnnemi:js.some(x=>x.eq===a&&x.roles.includes('capitaine')&&x.micro),hote:j.cle===cle,six:hote.six,appel:hote.appel,oreille:hote.oreille,bande:hote.bande,planches:!!hote.planches,
-      sieges:[0,1].map(e=>Object.fromEntries(ROLES.map(r=>{const o=occupe(e,r);return[r,o?{nom:o.nom,moi:o===j,la:!!o.la,micro:!!o.micro}:null]})))})}
+    envoieA(j,{t:'salon',acq:1,code:hote.code,lance:!!hote.g,eq:j.eq,roles:j.roles,appelle,attend,microEnnemi:js.some(x=>x.eq===a&&x.roles.includes('capitaine')&&x.micro),hote:j.cle===cle,six:hote.six,appel:hote.appel,oreille:hote.oreille,bande:hote.bande,ia:hote.ia,planches:!!hote.planches,
+      sieges:[0,1].map(e=>Object.fromEntries(ROLES.map(r=>{if(hote.ia&&e)return[r,AUTOMATE];const o=occupe(e,r);return[r,o?{nom:o.nom,moi:o===j,la:!!o.la,micro:!!o.micro}:null]})))})}
   if(hote.g)for(const j of js)vueA(j);garde()};
 const vueA=j=>{if(hote.g&&j.roles.length)envoieA(j,{t:'vue',v:Moteur.vue(hote.g,j.eq,j.roles)})};
 const envoieA=(j,m)=>{if(j.cle===cle)setTimeout(()=>recoit(m),0);else if(j.conn&&j.conn.open)j.conn.send(m)};
-const garde=()=>ecris('gf-hote',{quand:Date.now(),code:hote.code,six:hote.six,appel:hote.appel,oreille:hote.oreille,bande:hote.bande,g:hote.g,joueurs:Object.values(hote.joueurs).map(({cle,nom,eq,roles,n})=>({cle,nom,eq,roles,n}))});
+/* L'automate tient tous les postes de l'équipe 2. */
+const AUTOMATE={nom:'Automate',moi:false,la:true,micro:false};
+const bonneIA=x=>x&&IA.NIVEAUX[x.niveau]&&IA.RYTHMES.includes(x.rythme)&&IA.MERS[x.mer]?{niveau:x.niveau,rythme:x.rythme,mer:x.mer}:null;
+const garde=()=>ecris('gf-hote',{quand:Date.now(),code:hote.code,six:hote.six,appel:hote.appel,oreille:hote.oreille,bande:hote.bande,ia:hote.ia,g:hote.g,joueurs:Object.values(hote.joueurs).map(({cle,nom,eq,roles,n})=>({cle,nom,eq,roles,n}))});
 const diffuse=fx=>{for(const j of Object.values(hote.joueurs)){const micro=Object.values(hote.joueurs).some(x=>x.eq===1-j.eq&&x.roles.includes('capitaine')&&x.micro&&x.la);
   const l=fx.filter(f=>f.e===j.eq&&(!f.r||j.roles.includes(f.r))&&(f.a==='texte'?j.roles.length:f.a==='oreille'?j.roles.includes('oreille'):j.roles.some(r=>r!=='oreille'))).map(f=>{const c=Object.assign({},f);if(micro)delete c.voix;return c});if(!l.length)continue;
   const m={t:'fx',fx:l,i:hote.i=Math.max((hote.i||0)+1,Date.now())};if(j.cle!==cle){(j.fx=j.fx||[]).push({q:Date.now(),m});if(j.fx.length>60)j.fx.shift()}envoieA(j,m)}};
@@ -65,7 +68,7 @@ function applique(e,role,a){const r=Moteur.joue(hote.g,e,role,a);if(!r.erreur){d
 function traite(j,m){
   if(!m||typeof m!=='object')return;
   if(typeof m.n==='number'){envoieA(j,{t:'recu',n:m.n});if(m.n<=(j.n||0))return;j.n=m.n} // renvoyé après une coupure, déjà traité
-  if(m.t==='siege'){const e=m.eq===1?1:0,r=m.role;if(!ROLES.includes(r))return;
+  if(m.t==='siege'){const e=m.eq===1?1:0,r=m.role;if(!ROLES.includes(r))return;if(hote.ia&&e)return envoieA(j,{t:'non',m:'Ce poste est tenu par l\'automate.'});
     const pris=Object.values(hote.joueurs).find(x=>x!==j&&x.eq===e&&x.roles.includes(r));
     if(pris&&pris.la)return envoieA(j,{t:'non',m:'Ce poste est déjà pris.'});
     if(hote.g&&j.eq!==e&&j.roles.length)return envoieA(j,{t:'non',m:'On ne change pas d\'équipe en pleine partie.'});
@@ -82,10 +85,10 @@ function accueille(c){let j=null;
     if(m&&m.t==='salut'&&typeof m.cle==='string'){j=hote.joueurs[m.cle]||(hote.joueurs[m.cle]={cle:m.cle,eq:0,roles:[]});j.nom=String(m.nom||'Joueur').slice(0,16);if(j.conn&&j.conn!==c)j.conn.close();j.conn=c;j.peer=c.peer;j.la=true;j.micro=!!m.micro;recu(j,m.vu);publie();rattrape(j);return}
     if(j)traite(j,m)});
   c.on('close',()=>{if(j&&j.conn===c){j.la=false;j.conn=null;publie()}})}
-async function cree(n,reprise){nom=n;arret=false;const r=reprise&&lis('gf-hote');code=r?r.code:hasard(4);
+async function cree(n,reprise,contreIA){nom=n;arret=false;const r=reprise&&lis('gf-hote');code=r?r.code:hasard(4);
   for(let essai=0;;essai++){try{peer=await ouvrePeer(PREFIXE+code);break}catch(e){if(e.type!=='unavailable-id'||essai>12)throw e;if(r)await new Promise(ok=>setTimeout(ok,5000));else code=hasard(4)}}
   if(arret){peer.destroy();return}
-  hote={code,six:r?!!r.six:false,appel:r&&APPELS.includes(r.appel)?r.appel:.2,oreille:r&&OREILLES.includes(r.oreille)?r.oreille:'normale',bande:r&&bonneBande(r.bande)?r.bande:Moteur.BANDE,g:r&&r.g&&r.g.v===5?r.g:null,joueurs:{},planches:allege(lis('gf-planches'))};
+  hote={code,six:r?!!r.six:false,appel:r&&APPELS.includes(r.appel)?r.appel:.2,oreille:r&&OREILLES.includes(r.oreille)?r.oreille:'normale',bande:r&&bonneBande(r.bande)?r.bande:Moteur.BANDE,ia:r?bonneIA(r.ia):contreIA?{niveau:'apprenti',rythme:0,mer:0}:null,g:r&&r.g&&r.g.v===5?r.g:null,joueurs:{},planches:allege(lis('gf-planches'))};
   for(const j of r?r.joueurs:[])hote.joueurs[j.cle]=Object.assign({la:false},j);
   const moi=hote.joueurs[cle]||(hote.joueurs[cle]={cle,eq:0,roles:[]});Object.assign(moi,{nom,la:true,peer:peer.id});
   peer.on('connection',accueille);emet('etat','ok');publie()}
@@ -113,6 +116,8 @@ function battement(){const t=Date.now();if(t-tic>8000)reveil();tic=t;veilleServe
 function reveil(reseau){const t=Date.now();dernier=Math.max(dernier,t-8000);if(hote)for(const j of Object.values(hote.joueurs))if(j.conn)j.conn.vu=Math.max(j.conn.vu||0,t-12000);
   if(peer&&!peer.destroyed){if(reseau)reinscrit(peer);else{peer.sonde=0;sonde(peer)}}if(conn&&conn.open)conn.send({t:'ping',vu})}
 setInterval(battement,3000);
+/* L'automate joue sur le téléphone de l'hôte ; page cachée, il attend comme tout le monde. */
+setInterval(()=>{if(!hote||!hote.g||!hote.g.ia||document.hidden)return;let x=null;try{x=IA.pense(hote.g,Date.now());if(x){const r=applique(x.e,x.role,x.a);if(r.erreur)throw new Error(r.erreur)}}catch(e){console.warn('automate',x,e);hote.g.ia.quand=Date.now()+1500}},250);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){reveil();battement();if(microPerdu)rouvreMicro()}});
 addEventListener('pageshow',e=>{if(e.persisted)reveil(true)});addEventListener('online',()=>reveil(true));
 
@@ -144,8 +149,10 @@ function quitte(){arret=true;if(micro)fermeMicro();if(peer)peer.destroy();peer=c
 
 return{ROLES,cree,rejoint,envoie,ouvreMicro,fermeMicro,muet,voixOk,lis,
   ecoute:(k,f)=>on[k]=f,
-  lance(){if(!hote)return;const o={six:hote.six,appel:hote.appel,oreille:hote.oreille,bande:hote.bande};const p=hote.planches;if(p){o.cases=p.meca.z;o.plan={voies:p.meca.voies,noms:p.meca.noms};o.tailles={};for(const k in Moteur.SYS)o.tailles[k]=p.sec.z.filter(z=>z.s===k&&(!z.opt||hote.six)).length}else o.tailles={scenario:hote.six?6:4};hote.g=Moteur.nouvelle(o);for(const j of Object.values(hote.joueurs))j.fx=[];publie()},
+  lance(){if(!hote)return;if(hote.ia){const moi=hote.joueurs[cle];if(moi.eq){moi.eq=0;moi.roles=[]}for(const r of ROLES)if(!Object.values(hote.joueurs).some(j=>j.eq===0&&j.roles.includes(r)))moi.roles.push(r)}const o={six:hote.six,appel:hote.appel,oreille:hote.oreille,bande:hote.bande};const p=hote.planches;if(p){o.cases=p.meca.z;o.plan={voies:p.meca.voies,noms:p.meca.noms};o.tailles={};for(const k in Moteur.SYS)o.tailles[k]=p.sec.z.filter(z=>z.s===k&&(!z.opt||hote.six)).length}else o.tailles={scenario:hote.six?6:4};if(hote.ia){o.mer=IA.MERS[hote.ia.mer];o.ia=hote.ia}hote.g=Moteur.nouvelle(o);for(const j of Object.values(hote.joueurs))j.fx=[];publie()},
   finit(){if(!hote)return;hote.g=null;publie()},
+  /* x : {niveau, rythme, mer}, ou null pour jouer entre deux équipes. */
+  automate(x){if(!hote||hote.g)return;hote.ia=bonneIA(x);if(hote.ia)for(const j of Object.values(hote.joueurs))if(j.eq){j.eq=0;j.roles=[]}publie()},
   six(v){if(hote&&!hote.g){hote.six=v;publie()}},
   surface(appel,oreille,bande){if(hote&&!hote.g&&APPELS.includes(appel)&&OREILLES.includes(oreille)&&bonneBande(bande)){Object.assign(hote,{appel,oreille,bande});publie()}},
   planches(p){p=allege(p);const ok=ecris('gf-planches',p);if(!hote||hote.g)return ok;hote.planches=p;publie();return true},

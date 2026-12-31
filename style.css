@@ -104,7 +104,7 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:6px;font-wei
 .reglage{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:14px;align-items:center}#vbande{background:linear-gradient(#d9cfb6,#c3b797);border:2px solid var(--trait);border-radius:10px;padding:6px}
 
 /* fin de partie */
-#fin{padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:0}#rapport{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+#fin{overflow-x:clip;padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:0}#rapport{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 .verdict{position:relative;padding:0 0 4px}.verdict h1{font-size:clamp(40px,13vw,64px)}.verdict.victoire h1{color:var(--signal)}.verdict p{font:400 18px/1.35 var(--machine);margin-top:8px;text-wrap:balance}
 .verdict .tampon{left:auto;bottom:auto;right:0;top:-62px;width:128px;margin:0;mix-blend-mode:normal;background:#fbf5e4;border-radius:5px;box-shadow:0 2px 4px #0007;animation:tampon .28s .5s backwards cubic-bezier(.3,0,.6,1.3)}
 .feuille{background:#fbf5e4;color:var(--encre);border-left:10px dotted var(--fond);padding:16px 14px 18px;box-shadow:0 2px 0 var(--trait);display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
@@ -116,3 +116,11 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:6px;font-wei
 .suite{position:sticky;bottom:0;background:var(--fond);margin-inline:-14px;padding:10px 14px calc(12px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:center}
 .verdict .tampon+.tampon{right:36px;top:-76px;transform:rotate(8deg);animation:bis .28s 1.1s backwards cubic-bezier(.3,0,.6,1.3)}@keyframes bis{from{opacity:0;transform:rotate(18deg) scale(1.9)}}
 @media(prefers-reduced-motion:reduce){.verdict .tampon,.verdict .tampon+.tampon{animation:none}}
+
+
+/* contre l'automate */
+.auto .sans-auto,.auto #microjeu,.auto #sys [data-k=scenario]{display:none!important}
+#pia{display:grid;gap:10px}#iacarte{max-width:220px;margin-inline:0}
+.auto #carte{max-width:min(100%,46dvh)}.auto #carte rect[data-v]{fill-opacity:.55}
+#caps button{background:var(--signal);color:var(--encre)}#caps button:disabled{background:var(--tole);color:inherit}
+.panneau.vise{box-shadow:inset 0 0 0 3px #e2d6b8,0 0 0 4px var(--signal)}.vain{filter:grayscale(1)}.rang button.vain{opacity:.55}

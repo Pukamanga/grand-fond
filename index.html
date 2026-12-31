@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=27">
+<link rel="stylesheet" href="style.css?v=28">
 </head>
 <body>
 <section id="accueil">
@@ -27,12 +27,13 @@
     pose();document.fonts.load('17px Machine').catch(()=>{}).then(()=>{if(n<t.length)h=setTimeout(frappe,500)});
   }}
   </script>
-  <p class="doux">Deux équipes, deux salles, à jouer avec la carte de votre boîte posée sur la table.</p>
+  <p class="doux">Deux équipes, deux salles, à jouer avec la carte de votre boîte posée sur la table. Sans adversaire, l'automate se dévoue.</p>
   <label>Votre nom<input id="nom" maxlength="16" autocomplete="nickname"></label>
   <label id="lcode">Code de la partie<input id="code" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Si on vous en a donné un"></label>
   <p id="planlien" class="doux" role="status" hidden></p>
   <button id="rejoindre" class="fort">Rejoindre</button>
   <button id="creer">Créer une partie</button>
+  <button id="seul">Affronter l'automate</button>
   <button id="reprendre" hidden></button>
   <p id="erreur" role="alert"></p>
 </section>
@@ -49,7 +50,10 @@
   </div>
   <div id="phote" hidden>
     <p class="doux">Ce téléphone porte la partie. Gardez cette page à l'écran : si vous passez sur une autre appli ou s'il se verrouille, tout le monde attend votre retour.</p>
-    <label class="sw"><input type="checkbox" id="six"> Jauge scénario à 6 cases</label>
+    <label class="sw"><input type="checkbox" id="avecia"> Affronter l'automate, sans équipe adverse</label>
+    <div id="pia" hidden><div class="deux"><label>Son grade<select id="ianiveau"></select></label><label>Son rythme<select id="iarythme"><option value="0">Après votre cap</option><option value="20000">Toutes les 20 s</option><option value="12000">Toutes les 12 s</option></select></label></div>
+    <label>Carte marine<select id="iamer"></select></label><div class="carte" id="iacarte"></div></div>
+    <label class="sw sans-auto"><input type="checkbox" id="six"> Jauge scénario à 6 cases</label>
     <div class="deux"><label>Appel surprise en surface<select id="gfreq"><option value="0.2">1 fois sur 5</option><option value="1">À chaque fois</option><option value="0">Jamais</option></select></label>
     <label>Oreille du Général<select id="gexige"><option value="indulgente">Indulgente</option><option value="normale">Normale</option><option value="severe">Sévère</option></select></label></div>
     <div class="reglage"><label>Largeur de la bande à tracer<input type="range" id="gbande" min="14" max="44" step="2"></label><div id="vbande"></div></div>
@@ -70,7 +74,8 @@
     <section id="p-capitaine" class="poste">
       <p class="ordre" id="ocap"></p>
       <button id="pret" class="fort">Nous sommes prêts</button>
-      <div class="carte" id="carte" hidden></div><button id="laisse" hidden>Annuler</button>
+      <div class="carte" id="carte" hidden></div>
+      <div class="traits" id="caps" hidden><button data-d="N">Nord</button><button data-d="E">Est</button><button data-d="S">Sud</button><button data-d="O">Ouest</button></div><button id="laisse" hidden>Annuler</button>
       <button id="microjeu"></button>
       <div class="sys" id="sys"></div>
     </section>
@@ -82,8 +87,8 @@
       <div class="traits" id="traits"><button data-t="N">Nord</button><button data-t="E">Est</button><button data-t="S">Sud</button><button data-t="O">Ouest</button></div>
       <div class="ligne"><button id="annule">Effacer</button><button id="silent">Silence</button><button id="vide">Feuille vierge</button></div>
       <div class="bal"><label for="bal">Voix</label><input type="range" id="bal" min="0" max="100" value="45" aria-label="Équilibre entre voix et machines"><span>Machines</span></div>
-      <label class="sw"><input type="checkbox" class="casque"> Casque branché</label>
-      <label class="sw" id="lbrute"><input type="checkbox" id="brute"> Voix sans effet, si vous n'entendez pas le capitaine</label>
+      <label class="sw sans-auto"><input type="checkbox" class="casque"> Casque branché</label>
+      <label class="sw sans-auto" id="lbrute"><input type="checkbox" id="brute"> Voix sans effet, si vous n'entendez pas le capitaine</label>
     </section>
   </div>
 </section>
@@ -108,14 +113,15 @@
 <dialog id="dconf"><p id="cq"></p><button id="coui" class="fort">Oui</button><button id="cnon">Annuler</button></dialog>
 
 <script src="lib/peerjs.min.js"></script>
-<script src="voix.js?v=27"></script>
-<script src="moteur.js?v=27"></script>
-<script src="son.js?v=27"></script>
-<script src="reseau.js?v=27"></script>
-<script src="pupitres.js?v=27"></script>
-<script src="marseillaise.js?v=27"></script>
-<script src="appel.js?v=27"></script>
-<script src="fin.js?v=27"></script>
-<script src="app.js?v=27"></script>
+<script src="voix.js?v=28"></script>
+<script src="moteur.js?v=28"></script>
+<script src="son.js?v=28"></script>
+<script src="ia.js?v=28"></script>
+<script src="reseau.js?v=28"></script>
+<script src="pupitres.js?v=28"></script>
+<script src="marseillaise.js?v=28"></script>
+<script src="appel.js?v=28"></script>
+<script src="fin.js?v=28"></script>
+<script src="app.js?v=28"></script>
 </body>
 </html>
