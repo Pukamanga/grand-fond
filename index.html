@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=29">
+<link rel="stylesheet" href="style.css?v=30">
 </head>
 <body>
 <section id="accueil">
@@ -84,8 +84,9 @@
     <section id="p-oreille" class="poste">
       <p class="ordre" id="oore"></p>
       <div class="carte" id="calque"></div>
+      <div id="reperes" aria-label="Repères sur la route ennemie"></div><div id="repere" hidden></div>
       <div class="traits" id="traits"><button data-t="N">Nord</button><button data-t="E">Est</button><button data-t="S">Sud</button><button data-t="O">Ouest</button></div>
-      <div class="ligne"><button id="annule">Effacer</button><button id="silent">Silence</button><button id="vide">Feuille vierge</button></div>
+      <div class="ligne"><button id="annule">Effacer</button><button id="vide">Feuille vierge</button></div>
       <div class="bal"><label for="bal">Voix</label><input type="range" id="bal" min="0" max="100" value="45" aria-label="Équilibre entre voix et machines"><span>Machines</span></div>
       <label class="sw sans-auto"><input type="checkbox" class="casque"> Casque branché</label>
       <label class="sw sans-auto" id="lbrute"><input type="checkbox" id="brute"> Voix sans effet, si vous n'entendez pas le capitaine</label>
@@ -101,7 +102,7 @@
 <dialog id="drep"><h2 id="rt"></h2>
   <div id="r-boum"><p>D'après votre carte, où êtes-vous par rapport à cette case ?</p><label class="sw" id="mminee" hidden><input type="checkbox" id="minee"> J'avais une mine sur cette case : elle est détruite</label><button data-n="2">Dessus<small>2 dégâts</small></button><button data-n="1">Juste à côté, même en diagonale<small>1 dégât</small></button><button data-n="0">Plus loin<small>Aucun dégât</small></button></div>
   <div id="r-drone"><p>Êtes-vous dans ce secteur ?</p><button data-o="1">Oui</button><button data-o="0">Non</button></div>
-  <div id="r-sonar"><p>Donnez une info vraie et une info fausse. Elles partent dans un ordre tiré au sort.</p>
+  <div id="r-sonar"><div class="carte" id="rcarte" hidden></div><p>Donnez une info vraie et une info fausse. Elles partent dans un ordre tiré au sort.</p>
     <fieldset><legend>Info vraie</legend><div class="deux"><select id="svk" aria-label="Type de l'info vraie"></select><select id="svv" aria-label="Valeur vraie"></select></div></fieldset>
     <fieldset><legend>Info fausse</legend><div class="deux"><select id="sfk" aria-label="Type de l'info fausse"></select><select id="sfv" aria-label="Valeur fausse"></select></div></fieldset>
     <p id="saide" role="status"></p><button id="senvoie" class="fort">Répondre</button></div></dialog>
@@ -113,15 +114,15 @@
 <dialog id="dconf"><p id="cq"></p><button id="coui" class="fort">Oui</button><button id="cnon">Annuler</button></dialog>
 
 <script src="lib/peerjs.min.js"></script>
-<script src="voix.js?v=29"></script>
-<script src="moteur.js?v=29"></script>
-<script src="son.js?v=29"></script>
-<script src="ia.js?v=29"></script>
-<script src="reseau.js?v=29"></script>
-<script src="pupitres.js?v=29"></script>
-<script src="marseillaise.js?v=29"></script>
-<script src="appel.js?v=29"></script>
-<script src="fin.js?v=29"></script>
-<script src="app.js?v=29"></script>
+<script src="voix.js?v=30"></script>
+<script src="moteur.js?v=30"></script>
+<script src="son.js?v=30"></script>
+<script src="ia.js?v=30"></script>
+<script src="reseau.js?v=30"></script>
+<script src="pupitres.js?v=30"></script>
+<script src="marseillaise.js?v=30"></script>
+<script src="appel.js?v=30"></script>
+<script src="fin.js?v=30"></script>
+<script src="app.js?v=30"></script>
 </body>
 </html>

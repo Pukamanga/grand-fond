@@ -59,10 +59,10 @@ const AUTOMATE={nom:'Automate',moi:false,la:true,micro:false};
 const bonneIA=x=>x&&IA.NIVEAUX[x.niveau]&&IA.RYTHMES.includes(x.rythme)&&IA.MERS[x.mer]?{niveau:x.niveau,rythme:x.rythme,mer:x.mer}:null;
 const garde=()=>ecris('gf-hote',{quand:Date.now(),code:hote.code,six:hote.six,appel:hote.appel,oreille:hote.oreille,bande:hote.bande,ia:hote.ia,g:hote.g,joueurs:Object.values(hote.joueurs).map(({cle,nom,eq,roles,n})=>({cle,nom,eq,roles,n}))});
 const diffuse=fx=>{for(const j of Object.values(hote.joueurs)){const micro=Object.values(hote.joueurs).some(x=>x.eq===1-j.eq&&x.roles.includes('capitaine')&&x.micro&&x.la);
-  const l=fx.filter(f=>f.e===j.eq&&(!f.r||j.roles.includes(f.r))&&(f.a==='texte'?j.roles.length:f.a==='oreille'?j.roles.includes('oreille'):j.roles.some(r=>r!=='oreille'))).map(f=>{const c=Object.assign({},f);if(micro)delete c.voix;return c});if(!l.length)continue;
+  const l=fx.filter(f=>f.e===j.eq&&(!f.r||j.roles.includes(f.r))&&(f.a==='texte'||f.a==='marque'?j.roles.length:f.a==='oreille'?j.roles.includes('oreille'):j.roles.some(r=>r!=='oreille'))).map(f=>{const c=Object.assign({},f);if(micro)delete c.voix;return c});if(!l.length)continue;
   const m={t:'fx',fx:l,i:hote.i=Math.max((hote.i||0)+1,Date.now())};if(j.cle!==cle){(j.fx=j.fx||[]).push({q:Date.now(),m});if(j.fx.length>60)j.fx.shift()}envoieA(j,m)}};
 /* Au retour d'un joueur : les annonces écrites qu'il a manquées, mais pas les vieux bruits. */
-const rattrape=j=>{const t=Date.now();for(const{q,m}of j.fx||[]){const fx=t-q<10000?m.fx:t-q<6e5?m.fx.filter(f=>f.a==='texte'):[];if(fx.length)envoieA(j,{t:'fx',fx,i:m.i})}};
+const rattrape=j=>{const t=Date.now();for(const{q,m}of j.fx||[]){const fx=t-q<10000?m.fx:t-q<6e5?m.fx.filter(f=>f.a==='texte'||f.a==='marque'):[];if(fx.length)envoieA(j,{t:'fx',fx,i:m.i})}};
 const recu=(j,vu)=>{if(j.fx&&vu)j.fx=j.fx.filter(x=>x.m.i>vu)};
 function applique(e,role,a){const r=Moteur.joue(hote.g,e,role,a);if(!r.erreur){diffuse(r.fx);Object.values(hote.joueurs).forEach(vueA);garde()}return r}
 function traite(j,m){

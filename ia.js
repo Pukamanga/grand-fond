@@ -78,7 +78,7 @@ function piste(g,cible,oubli){
     if(x.t==='cap'){const d=Math.random()<oubli?DIRS:[x.d];l=d.flatMap(y=>l.map(k=>bouge(k,y))).filter(Boolean)}
     else if(x.t==='silence')l=l.concat(DIRS.flatMap(d=>l.flatMap(k=>{const r=[];for(let n=0,q=k;n<4;n++){q=bouge(q,d);if(!q)break;r.push(q)}return r})));
     else if(x.t==='surface'){garde(p=>M.secteur(p)===x.s);l=[...new Set(l.map(k=>k.i))].map(i=>({i,avant:null}))}
-    else if(x.t==='torpille')garde(p=>M.trajet(p,x.p)<=4&&M.trajet(p,x.p)>0);
+    else if(x.t==='torpille'){const z=new Set(M.portee(g,x.p).map(String));garde(p=>z.has(String(p)))}
     else if(x.t==='vudrone')garde(p=>(M.secteur(p)===x.s)===x.oui);
     else if(x.t==='vusonar')garde(p=>x.infos.filter(i=>M.vrai(i,p)).length===1)};
   return{suis(){const j=g.ia.journal;for(;lu<j.length;lu++){lis(j[lu]);version++;
