@@ -82,8 +82,8 @@ const beret=g=>{const p=x=>DECOS.filter(d=>d.ou==='beret'&&d.genre===x);return[.
 const range=ids=>{const a=ids.filter(id=>PAR[id].genre!=='fait'),b=ids.filter(id=>PAR[id].genre==='fait'),g=a.slice(0,5),d=b.slice(0,5),reste=[...a.slice(5),...b.slice(5)];for(const x of reste)(d.length<5?d:g).push(x);return[g,d]};
 
 /* ---------- affichage ---------- */
-const X=[[[12.2,67.8],[24.3,66.7],[36.5,69.2],[17.9,82.7],[31.3,83.2]],[[59.5,69.2],[71.4,66.7],[83.6,67.8],[65.2,83.2],[78.7,82.7]]],B=[[38.8,16.1],[48.5,13],[58.2,13.2],[42.7,19.5],[52.4,17.6],[63.4,17.5]];
-const img=(id,alt='')=>`<img src="img/carriere/${id}.webp?v=1" alt="${alt}">`,LARGE={'cap-tenu':50,merite:60};
+const X=[[[12.2,67.8],[24.3,66.7],[36.5,69.2],[17.9,82.7],[31.3,83.2]],[[59.5,69.2],[71.4,66.7],[83.6,67.8],[65.2,83.2],[78.7,82.7]]],B=[[36.9,16.9],[48.5,13],[58.2,13.2],[44.3,19.3],[53.6,17.9],[63.4,17.5]];
+const img=(id,alt='')=>`<img src="img/carriere/${id}.webp?v=2" alt="${alt}">`,LARGE={'cap-tenu':50,merite:60};
 const medaille=(id,n)=>`<span class="med">${img(id)}${PAR[id].paliers.length>1?Array.from({length:n-1},(_,i)=>`<i style="top:${11+i*9}%;width:${LARGE[id]||68}%"></i>`).join(''):''}</span>`;
 const bouton=(id,n,classe,style,vif=true)=>{const t=vif?'button':'span';return`<${t} class="${classe}"${vif?` data-deco="${id}" data-n="${n}" aria-label="${PAR[id].nom}"`:''}${style?` style="${style}"`:''}>${medaille(id,n)}</${t}>`};
 /* La carte d'un joueur : p son portrait, b le béret, v la veste en paires [médaille, niveau], c le collier. C'est tout ce que les autres téléphones reçoivent. */
