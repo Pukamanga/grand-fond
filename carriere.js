@@ -89,7 +89,7 @@ const portrait=(g,r)=>{const[a,b]=range(portees(g,r.portes));return`<div class="
 function page(parties,r){const choix=t=>`<div class="choixportrait" role="group" aria-label="${t}">${PORTRAITS.map((p,i)=>`<button data-portrait="${p}" aria-label="Portrait ${i+1}" aria-pressed="${r.portrait===p}">${img(p)}</button>`).join('')}</div>`;
   if(!r.portrait)return`<h3>Votre portrait officiel</h3><p>Choisissez un portrait. Le Service y accrochera vos décorations.</p>${choix('Choisir un portrait')}`;
   const g=calcule(parties,r.acquis),l=DECOS.filter(d=>g[d.id]),reste=DECOS.length-l.length;
-  return`<h3>Votre portrait officiel</h3>${portrait(g,r)}<p>${l.length?'Touchez une décoration pour lire son motif. Toutes sont à rendre lundi.':'Aucune décoration pour l\'instant. Le Service reste confiant, par principe.'}</p>
+  return`<h3>Votre portrait officiel</h3>${portrait(g,r)}${l.length?'<p>Touchez une décoration pour lire son motif.</p><p class="citation">Toutes sont à rendre lundi. Comme nous sommes toujours le mardi 15 mars 1960, personne n\'a jamais rien rendu, et les vestes se remplissent.</p>':'<p>Aucune décoration pour l\'instant. Le Service reste confiant, par principe.</p>'}
   ${l.length?`<details class="tiroir"><summary><b>Le tiroir</b><small>${n_(l.length,'décoration')} en tout</small></summary><div>${l.map(d=>bouton(d.id,g,'rangee')).join('')}</div></details>`:''}
   <p class="doux2">${reste?`${n_(reste,'décoration')} encore à obtenir. Motif confidentiel.`:'Il ne reste rien à vous remettre. Le Service a fermé le guichet.'}</p>
   <details class="changeportrait"><summary>Changer de portrait</summary>${choix('Changer de portrait')}</details>`}
