@@ -196,7 +196,7 @@ function joue(g,e,role,act){
     if(!SYS[act.k]||t.jauge[act.k]>=taille(g,t,act.k))return non('Cette jauge est pleine.');
     t.jauge[act.k]++;if(dur)t.fait.s=act.k;note(e,'crans');salle('oks');oreille('oks');avance('s');
     if(t.jauge[act.k]===taille(g,t,act.k))fx.push({e,a:'texte',texte:`${nomSys(t,act.k)} : prêt.`,r:'second'});
-    if(dur&&t.jauge[act.k]===taille(g,t,act.k)){oreille('charge',{ret:1.2});oreille('',{voix:'pret-'+act.k,ret:2})} // contre l'automate, l'oreille ennemie l'entend et rien ne s'écrit ; entre joueurs, ça se dit de vive voix
+    if(dur&&t.jauge[act.k]===taille(g,t,act.k)){oreille('charge',{ret:1.2});oreille('',{voix:'pret-'+(act.k==='scenario'?t.eqp:act.k),ret:2})} // contre l'automate, l'oreille ennemie l'entend et rien ne s'écrit ; entre joueurs, ça se dit de vive voix
     break}
   case'barre':{
     if(role!=='mecano')return non('Seul le mécano barre un symbole.');

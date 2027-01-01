@@ -43,7 +43,9 @@ T('un cap mal entendu est rattrapé par les indices suivants',()=>{const g=deb([
 T('système chargé : l\'oreille ennemie l\'entend une fois, sans rien d\'écrit, et aucun cap ne le couvre',()=>{const g=deb([2,12],[12,9],IA.MERS[2],12000);let t=Date.now()+1e4,fin=0,n=0;
   for(let i=0;i<4000&&g.phase==='jeu'&&n<4;i++){t+=250;const x=IA.pense(g,t);if(g.gel&&g.gel.t==='sonar')g.gel=null;if(!x)continue;const plein=x.a.t==='jauge'&&g.eq[x.e].jauge[x.a.k]+1===g.tailles[x.a.k],r=ok(g,x.e,x.role,x.a),l=r.fx.filter(f=>/^pret-/.test(f.voix||''));if(x.a.t==='cap')A(t>=fin);
     A.equal(l.length,plein?1:0);if(plein){n++;fin=t+6200;A.deepEqual([l[0].e,l[0].a,l[0].voix],[0,'oreille','pret-'+x.a.k]);A(!r.fx.some(f=>f.e===0&&f.texte))}}
-  A(n===4);for(const k in M.SYS)if(k!=='scenario')A(require('fs').existsSync(__dirname+'/../voix/pret-'+k+'.mp3'))});
+  A(n===4);for(const k of[...Object.keys(M.SYS).filter(k=>k!=='scenario'),...Object.keys(M.EQUIP)])A(require('fs').existsSync(__dirname+'/../voix/pret-'+k+'.mp3'))});
+T('équipement chargé : l\'oreille ennemie entend son nom',()=>{for(const k in M.EQUIP){const g=M.nouvelle({appel:0,ext:true,mer:VIDE,ia:{niveau:'titulaire',rythme:20000}});ok(g,0,'capitaine',{t:'pret',p:[4,7],eqp:'kraken'});ok(g,1,'capitaine',{t:'pret',p:[10,10],eqp:k});
+  ok(g,1,'capitaine',{t:'cap',d:'N'});g.eq[1].jauge.scenario=(M.EQUIP[k].lent?6:4)-1;A.deepEqual(ok(g,1,'second',{t:'jauge',k:'scenario'}).fx.filter(f=>/^pret-/.test(f.voix||'')).map(f=>[f.e,f.voix]),[[0,'pret-'+k]])}});
 T('aucun sous-marin ne traverse une île ni ne saute de case',()=>{for(let p=0;p<60;p++)for(const t of partie('titulaire','redoutable',p%3).eq)t.trace.forEach((q,i)=>{A(M.enMer({mer:IA.MERS[p%3]},q));if(i)A.equal(M.trajet(q,t.trace[i-1]),1)})});
 T('300 parties complètes, sans coup refusé ni regard sur l\'ennemi',()=>{let fins=0;const v=[0,0];for(let p=0;p<300;p++){const g=partie('apprenti',p%2?'titulaire':'redoutable',p%3);if(g.phase==='fin')fins++;if(g.gagnant>=0)v[g.gagnant]++}A(fins>=297,fins+' finies');A(v[1]>v[0]*1.5,'le meilleur grade devrait gagner : '+v);console.log('    apprenti',v[0],', grades supérieurs',v[1])});
 const EQ=Object.keys(M.EQUIP);
