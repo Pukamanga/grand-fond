@@ -80,12 +80,13 @@ function piste(g,cible,erreur,entend=d=>malEntendu(d,erreur)){
     l=[...parCase().values()].flatMap(q=>{if(q.length<=PAR_CASE)return q;q.sort((a,b)=>b.w-a.w);for(let i=PAR_CASE;i<q.length;i++)q[0].w+=q[i].w;return q.slice(0,PAR_CASE)})};
   const lis=(x,d)=>{
     const garde=f=>l=l.filter(k=>f(de(k.i)));
-    if(x.t==='boum'){garde(p=>M.souffle(p,x.p)===x.n[cible]);return}
+    if(x.t==='boum'){const z=x.k==='kaos'&&new Set(M.onde(g,x.p).map(id));garde(p=>(z?+z.has(id(p)):M.coupPorte(g,x,p))===x.n[cible]);return}
     if(x.e!==cible)return;
     if(x.t==='cap')l=DIRS.flatMap(y=>{const f=y===d?1-erreur:erreur/3;return f?l.map(k=>bouge(k,y,f)).filter(Boolean):[]});
     else if(x.t==='silence')l=l.flatMap(k=>{const r=[{i:k.i,avant:k.avant,w:k.w}];for(const y of DIRS)for(let n=0,q=k;n<4;n++){q=bouge(q,y,1);if(!q)break;r.push(q)}return r});
     else if(x.t==='surface'){garde(p=>M.secteur(p)===x.s);l=[...parCase()].map(([i,q])=>({i,avant:null,w:q.reduce((s,k)=>s+k.w,0)}))}
     else if(x.t==='torpille'){const z=new Set(M.portee(g,x.p).map(String));garde(p=>z.has(String(p)))}
+    else if(x.t==='asgard'){const z=new Set(M.droit(g,x.p).map(id));garde(p=>z.has(id(p)))}
     else if(x.t==='vudrone')garde(p=>(M.secteur(p)===x.s)===x.oui);
     else if(x.t==='vusonar')garde(p=>x.infos.filter(i=>M.vrai(i,p)).length===1)};
   const neuf=()=>mer.map(k=>({...k}));l=neuf();
@@ -105,7 +106,7 @@ const memoire=(g,m,niv)=>{let a=memoires.get(g);if(!a)memoires.set(g,a=[]);retur
 /* ---------- pannes ---------- */
 const cout=(g,t,i)=>{const z=g.cases[i],c=M.complete(g.cases,t.barre,i);if(c==='circuit')return-4;if(c)return 60;
   if(z.t==='rad'){const r=g.cases.filter(q=>q.t==='rad').length,n=t.barre.filter(j=>g.cases[j].t==='rad').length;return 1+5*n/r}
-  let v=M.enPanne(g,t,z.t)?.4:{arme:5,detec:2.5,spec:2}[z.t];if(z.c)v-=.7*(1+t.barre.filter(j=>g.cases[j].c===z.c).length);return v};
+  let v=M.enPanne(g,t,z.t)?.4:{arme:5,detec:2.5,spec:g.ext?4.5:2}[z.t];if(z.c)v-=.7*(1+t.barre.filter(j=>g.cases[j].c===z.c).length);return v};
 const symbole=(g,t,d)=>g.cases.map((z,i)=>i).filter(i=>!t.barre.includes(i)&&(!DIR[d]||g.cases[i].cap===d)).map(i=>[i,cout(g,t,i)]).sort((a,b)=>a[1]-b[1])[0];
 /* Cases encore atteignables : de quoi ne pas s'enfermer. */
 const place=(g,route,p,max=45)=>{const vu=new Set(route.map(id));vu.add(id(p));const f=[p];let n=0;while(f.length&&n<max){const q=f.shift();n++;for(const d of DIRS){const r=M.pas(q,d);if(M.enMer(g,r)&&!vu.has(id(r))){vu.add(id(r));f.push(r)}}}return n-1};
@@ -115,13 +116,29 @@ const espoir=(l,p)=>l.reduce((s,[q,x])=>s+x*M.souffle(q,p),0);
 /* Toute la réaction qu'un tir déclencherait, parmi ses propres mines : celles de l'ennemi, il ne sait pas où elles sont. */
 const suites=(g,m,b)=>M.reaction(g,{...b,e:m},M.mines(g,m).filter(x=>x.k!==b.k||id(x.p)!==id(b.p)));
 const total=(g,l,q)=>l.reduce((s,b)=>s+M.coupPorte(g,b,q),0);
+/* Équipement spécial : quand il est prêt, l'automate s'en sert comme un joueur, avec ce qu'il a entendu. Un tir à 1 dégât demande moins de certitude.
+   Sacrifice d'Ulysse : la détection d'abord, la torpille jamais. */
+const PETIT=.6,SACRIFICES=['sonar','drone','silence','mine'];
+function equipement(g,m,niv,mem,eux,mieux){
+  const t=g.eq[m],x=t.eqp,a=y=>({role:'capitaine',a:Object.assign({t:'systeme',k:'scenario'},y)});
+  if(x==='ulysse'){const s=SACRIFICES.find(k=>!t.hs.includes(k));return s&&(t.coque<3||t.coque<M.COQUE&&t.hs.length<2)?a({s}):null}
+  if(x==='trident'){const l=M.EQUIP.trident.choix.filter(k=>!t.pirate.includes(k)&&!g.eq[1-m].hs.includes(k));return l.length?a({s:l.includes('torpille')&&Math.random()<niv.flair?'torpille':un(l)}):null}
+  if(x==='kraken'){const c=mieux(eux.slice().sort((u,v)=>v[1]-u[1]).slice(0,12).map(([p])=>p),x);return c&&c[1]>=niv.seuil*PETIT?a({p:c[0]}):null}
+  if(x==='asgard'){const c=mieux(M.droit(g,t.pos),x);return c&&c[1]>=niv.seuil*.8?a({p:c[0]}):null}
+  if(x==='kaos'&&t.kaos.length<2){const c=M.cibles(g,t,'scenario').filter(p=>place(g,obstacles(t).concat([p]),t.pos)>12).map(p=>{const z=new Set(M.onde(g,p).map(id));return[p,eux.reduce((s,[q,w])=>s+(z.has(id(q))?w:0),0)*4+z.size*.05+Math.random()]}).sort((u,v)=>v[1]-u[1])[0];return c?a({p:c[0]}):null}
+  return null}
+/* Minos : il ne connaît que l'arme qui arrive, pas la case. Le Kraken ne fait qu'un dégât, il le laisse parfois passer. */
+const pare=(g,m,quoi)=>{const t=g.eq[m];return t.jauge.scenario>=M.taille(g,t,'scenario')&&!M.enPanne(g,t,'spec')&&(t.coque<3||quoi!=='Kraken'||Math.random()<.5)};
 const obstacles=t=>t.route.concat(t.mouille,t.kaos);
 function systeme(g,m,niv,mem){
   const t=g.eq[m],pretes=k=>M.dispo(g,m,k)&&!M.enPanne(g,t,SYS[k].type),eux=mem.eux.cases();
   /* Jamais un tir dont la réaction le toucherait lui-même. */
   const reste=g.eq[1-m].coque,mieux=(l,k)=>l.map(p=>[p,suites(g,m,{k,p})]).filter(([,b])=>!total(g,b,t.pos)).map(([p,b])=>[p,eux.reduce((s,[q,x])=>s+x*Math.min(reste,total(g,b,q)),0)]).sort((a,b)=>b[1]-a[1])[0];
   const mine=mieux(t.mouille,'mine');if(mine&&mine[1]>=niv.seuil)return{role:'capitaine',a:{t:'saute',p:mine[0]}};
-  if(pretes('torpille')){const c=mieux(M.cibles(g,t,'torpille'),'torpille');if(c&&c[1]>=niv.seuil)return{role:'capitaine',a:{t:'systeme',k:'torpille',p:c[0]}}}
+  if(t.kaos.length&&!M.enPanne(g,t,'spec')){const c=mieux(t.kaos,'kaos');/* Ses deux mines Kaos à l'eau, il hésite moins. */if(c&&c[1]>=niv.seuil*(t.kaos.length>1?.25:.4))return{role:'capitaine',a:{t:'saute',p:c[0]}}}
+  const ligne=t.eqp==='asgard'&&pretes('scenario')&&mieux(M.droit(g,t.pos),'asgard');
+  if(pretes('torpille')){const c=mieux(M.cibles(g,t,'torpille'),'torpille');if(c&&c[1]>=niv.seuil&&!(ligne&&ligne[1]>=c[1]))return{role:'capitaine',a:{t:'systeme',k:'torpille',p:c[0]}}}
+  if(g.ext&&pretes('scenario')){const x=equipement(g,m,niv,mem,eux,mieux);if(x)return x}
   if(doute(eux)>7&&Math.random()<niv.detec){
     if(pretes('sonar'))return{role:'second',a:{t:'systeme',k:'sonar'}};
     if(pretes('drone')){const s=Array(10).fill(0);for(const[p,x]of eux)s[M.secteur(p)]+=x;const b=s.map((x,i)=>[i,Math.abs(x-.5)]).slice(1).sort((a,b)=>a[1]-b[1])[0];if(b[1]<.42)return{role:'second',a:{t:'systeme',k:'drone',s:b[0]}}}}
@@ -135,22 +152,28 @@ function cap(g,m,niv,mem){
     return{d,c,n,v:Math.min(n,45)*.25-c*1.1-(arme?Math.abs(e-3):-Math.min(e,8)*.6)*sur+Math.random()*2.5}}).sort((a,b)=>b.v-a.v);
   const surface={role:'capitaine',a:{t:'surface'}};
   /* Enfermé par ses propres mines, même après une surface : il en fait sauter une. */
-  if(!l.length&&t.route.length===1&&t.mouille.length)return{role:'capitaine',a:{t:'saute',p:t.mouille.slice().sort((a,b)=>M.ecart(a,t.pos)-M.ecart(b,t.pos))[0]}};
+  const miennes=t.mouille.concat(M.enPanne(g,t,'spec')?[]:t.kaos);
+  if(!l.length&&t.route.length===1&&miennes.length)return{role:'capitaine',a:{t:'saute',p:miennes.sort((a,b)=>M.ecart(a,t.pos)-M.ecart(b,t.pos))[0]}};
   if(!l.length||l[0].c>=60)return surface;
   const pannes=['arme','detec','spec'].filter(y=>M.enPanne(g,t,y)).length;
   if(l[0].n<1&&t.barre.length>4||t.barre.length>=10&&pannes===3&&doute(mem.moi.cases())>15)return surface;
   return{role:'capitaine',a:{t:'cap',d:l[0].d}}}
-function jauge(g,m,niv,mem){const t=g.eq[m],vide=k=>t.jauge[k]<g.tailles[k],l=Object.keys(SYS).filter(k=>k!=='scenario'&&vide(k));
-  if(Math.random()>niv.flair)return un(l);const ordre=doute(mem.eux.cases())>12?['torpille','sonar','drone','mine','silence']:['torpille','mine','silence','sonar','drone'];return ordre.find(vide)}
+/* Place de l'équipement spécial dans l'ordre des jauges : tout de suite, sinon après la torpille. */
+const RANG={trident:1,kaos:1,ulysse:1};
+function jauge(g,m,niv,mem){const t=g.eq[m],vide=k=>(k!=='scenario'||g.ext)&&!t.hs.includes(k)&&t.jauge[k]<M.taille(g,t,k),l=Object.keys(SYS).filter(vide);
+  if(Math.random()>niv.flair)return un(l);const ordre=doute(mem.eux.cases())>12?['torpille','sonar','drone','mine','silence']:['torpille','mine','silence','sonar','drone'];ordre.splice(RANG[t.eqp]||0,0,'scenario');return ordre.find(vide)}
 /* Une info vraie, une fausse, de types différents, dans le désordre. */
 function reponse(p){const v={ligne:p[1]+1,colonne:LET[p[0]],secteur:M.secteur(p)},tout={ligne:Array.from({length:NB},(_,i)=>i+1),colonne:[...LET],secteur:[1,2,3,4,5,6,7,8,9]};
   const a=un(Object.keys(v)),b=un(Object.keys(v).filter(k=>k!==a)),l=[{k:a,v:v[a]},{k:b,v:un(tout[b].filter(x=>x!==v[b]))}];return Math.random()<.5?l:l.reverse()}
 /* libre : a-t-il le droit de donner un cap maintenant ? */
 function decide(g,m,niveau,libre=true){
   const t=g.eq[m],niv=NIVEAUX[niveau]||NIVEAUX.titulaire,l=g.gel;
-  if(g.phase==='depart')return t.pret?null:{role:'capitaine',a:{t:'pret',p:un(M.cibles(g,t,'depart').filter(p=>place(g,[],p)>20))}};
+  if(g.phase==='depart')return t.pret?null:{role:'capitaine',a:{t:'pret',eqp:g.ext?un(Object.keys(M.EQUIP)):undefined,p:un(M.cibles(g,t,'depart').filter(p=>place(g,[],p)>20))}};
   if(g.phase!=='jeu')return null;
+  if(l&&l.t==='contre')return l.cible===m?{role:'capitaine',a:{t:'contre',oui:pare(g,m,l.quoi)}}:null;
   if(l)return l.t==='sonar'&&l.cible===m?{role:'capitaine',a:{t:'sonar',infos:reponse(t.pos)}}:null;
+  /* En surface, il ne change d'équipement que si le sien ne sert plus à rien. */
+  if(t.secu&&g.ext&&(t.eqp==='trident'&&t.pirate.length>=4||t.eqp==='ulysse'&&SACRIFICES.every(k=>t.hs.includes(k))))return{role:'capitaine',a:{t:'equipe',eqp:un(Object.keys(M.EQUIP).filter(k=>k!==t.eqp&&k!=='ulysse'&&!(k==='trident'&&t.pirate.length>=4)))}};
   if(t.secu)return{role:'mecano',a:{t:'secu'}};
   if(t.du)return{role:'mecano',a:{t:'barre',i:g.cases.findIndex((z,i)=>z.t==='rad'&&!t.barre.includes(i))}};
   const mem=memoire(g,m,niv);mem.eux.suis();mem.moi.suis();
@@ -162,31 +185,33 @@ function decide(g,m,niveau,libre=true){
 /* ---------- horloge de la partie : l'équipe 1 est l'automate ----------
    Rend {e, role, a} quand c'est le moment d'agir. Il conduit aussi les réponses que l'appli connaît : explosions et drones. */
 const VOL=5200,MECHE=1700,VOL_DRONE=2400,GESTE=1100;
+/* Le temps laissé pour sortir Minos ; passé ce délai, l'attaque arrive. */
+const CONTRE=8000;
+const vol=l=>l.quoi==='Mine'||l.quoi==='Mine Kaos'||l.vite?MECHE:VOL;
 function pense(g,t){
   const a=g.ia,l=g.gel,moi=g.eq[1];if(g.phase==='fin')return null;
-  if(l&&!l.des){l.des=t+(l.t==='boum'?(l.quoi==='Torpille'?VOL:MECHE):l.t==='drone'?VOL_DRONE:3800);return null}
+  if(l&&!l.des){l.des=t+(l.t==='boum'?vol(l):l.t==='drone'?VOL_DRONE:l.t==='contre'?(l.cible?2200+Math.random()*3500:CONTRE):3800);return null}
   if(l){if(t<l.des)return null;a.quand=t+1500;
     if(l.t==='boum')return{e:l.rep[0]===null?0:1,role:'capitaine',a:{t:'degats'}};
     if(l.t==='drone')return{e:l.cible,role:'capitaine',a:{t:'drone'}};
+    if(l.t==='contre'&&!l.cible)return{e:0,role:'capitaine',a:{t:'contre',oui:false}};
     const r=decide(g,1,a.niveau);return r&&Object.assign({e:1},r)}
   if(t<a.quand)return null;
   const tour=!a.rythme,libre=(tour?a.credit>0:t>=a.cap)&&t>=(a.annonce||0); // pas de cap par-dessus l'annonce d'un système chargé
   if(moi.secu&&tour&&!libre)return null; // en surface, il laisse passer trois caps
   const r=decide(g,1,a.niveau,libre);if(!r)return null;
   a.quand=t+GESTE*(.8+Math.random()*.5)+(moi.secu&&!tour?5000:0);
-  if(r.a.t==='jauge'&&moi.jauge[r.a.k]+1===g.tailles[r.a.k]){a.quand=t+2600;a.annonce=t+6500}
+  if(r.a.t==='jauge'&&moi.jauge[r.a.k]+1===M.taille(g,moi,r.a.k)){a.quand=t+2600;a.annonce=t+6500}
   if(r.a.t==='cap'){a.quand=t+3300;if(tour)a.credit--;else a.cap=t+a.rythme*(.8+Math.random()*.4)}
   if(r.a.t==='systeme'&&r.a.k==='silence'&&tour)a.credit--;
   if(r.a.t==='surface')a.quand=t+(tour?1500:6000);
   return Object.assign({e:1},r)}
-/* Le temps laissé pour sortir Minos ; passé ce délai, l'attaque arrive. */
-const CONTRE=8000;
 const passe_=(l,t)=>{if(!l.des){l.des=t+CONTRE;return null}return t<l.des?null:{e:l.cible,role:'capitaine',a:{t:'contre',oui:false}}};
 /* Entre deux équipes, l'appli répond aux explosions et aux drones à la place des équipes qui ont la carte à l'écran. */
 function repond(g,t){const l=g.gel;if(!l||g.phase!=='jeu'||l.t==='sonar')return null;
   if(l.t==='contre')return passe_(l,t);
   const e=l.t==='drone'?l.cible:[0,1].find(q=>l.rep[q]===null&&M.numerique(g,q));if(e===undefined||!M.numerique(g,e))return null;
-  if(!l.des){l.des=t+(l.t==='drone'?VOL_DRONE:l.quoi!=='Mine'&&l.quoi!=='Mine Kaos'&&!l.vite?VOL:MECHE);return null}
+  if(!l.des){l.des=t+(l.t==='drone'?VOL_DRONE:vol(l));return null}
   return t<l.des?null:{e,role:'capitaine',a:{t:l.t==='drone'?'drone':'degats'}}}
 const X={repond,MERS,NIVEAUX,RYTHMES,decide,pense,piste,malEntendu,doute};
 if(typeof module!=='undefined')module.exports=X;else racine.IA=X;

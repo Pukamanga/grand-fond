@@ -119,7 +119,7 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:6px;font-wei
 
 
 /* contre l'automate */
-.auto .sans-auto,.auto #microjeu,.auto #sys [data-k=scenario]{display:none!important}
+.auto .sans-auto,.auto #microjeu,.auto:not(.ext) #sys [data-k=scenario]{display:none!important}
 #pia{display:grid;gap:10px}#iacarte{max-width:220px;margin-inline:0}
 .num #carte{max-width:min(100%,46dvh)}.num #carte rect[data-v]{fill-opacity:.55}
 #caps button{background:var(--signal);color:var(--encre)}#caps button:disabled{background:var(--tole);color:inherit}

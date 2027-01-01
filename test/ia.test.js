@@ -24,11 +24,11 @@ T('mine, silence, surface, drone et sonar',()=>{const g=deb([4,7],[10,10]),t=g.e
 T('jauges pleines : le second n\'a rien à cocher',()=>{const g=deb();for(const k in M.SYS)if(k!=='scenario')g.eq[0].jauge[k]=g.tailles[k];ok(g,0,'capitaine',{t:'cap',d:'E'});ko(g,0,'second',{t:'jauge',k:'mine'});ok(g,0,'mecano',{t:'barre',i:g.cases.findIndex(z=>z.cap==='E')});A.equal(g.eq[0].ordre,null)});
 T('la vraie position reste toujours parmi celles que l\'automate envisage, s\'il entend tout',()=>{for(let p=0;p<60;p++){let perdu=0;partie('titulaire','titulaire',p%3,g=>{const s=IA.piste(g,0,0).suis();if(!s.cases().some(([q])=>String(q)===String(g.eq[0].pos)))perdu++},12);A.equal(perdu,0)}});
 /* Chacun son tour : un cap complet, puis l'autre. Un accès à la position adverse pendant la réflexion fait échouer le test. */
-function partie(n0,n1,mer,vois,pas=1e9){const g=M.nouvelle({appel:0,mer:IA.MERS[mer],ia:{niveau:n1,rythme:20000}}),N=[n0,n1];let e=0,caps=0,k=0;
-  const pense=q=>{const x=g.eq[1-q],cache={};for(const c of['pos','route','trace','mouille','jauge','barre'])cache[c]=Object.getOwnPropertyDescriptor(x,c),Object.defineProperty(x,c,{configurable:true,get(){throw new Error('l\'automate regarde '+c)}});try{return IA.decide(g,q,N[q])}finally{for(const c in cache)Object.defineProperty(x,c,cache[c])}};
+function partie(n0,n1,mer,vois,pas=1e9,ext=false,eqp=[]){const g=M.nouvelle({ext,appel:0,mer:IA.MERS[mer],ia:{niveau:n1,rythme:20000}}),N=[n0,n1];let e=0,caps=0,k=0;
+  const pense=q=>{const x=g.eq[1-q],cache={};for(const c of['pos','route','trace','mouille','kaos','jauge','barre'])cache[c]=Object.getOwnPropertyDescriptor(x,c),Object.defineProperty(x,c,{configurable:true,get(){throw new Error('l\'automate regarde '+c)}});try{return IA.decide(g,q,N[q])}finally{for(const c in cache)Object.defineProperty(x,c,cache[c])}};
   while(g.phase!=='fin'&&caps<1500){A(++k<4e4,'partie bloquée');
-    if(g.phase==='depart'){for(const q of[0,1]){const x=pense(q);if(x)ok(g,q,x.role,x.a)}continue}
-    if(g.gel){const l=g.gel;if(l.t==='sonar'){const x=pense(l.cible);ok(g,l.cible,x.role,x.a)}else ok(g,l.t==='boum'?(l.rep[0]===null?0:1):l.cible,'capitaine',{t:l.t==='boum'?'degats':'drone'});continue}
+    if(g.phase==='depart'){for(const q of[0,1]){const x=pense(q);if(x){if(eqp[q])x.a.eqp=eqp[q];ok(g,q,x.role,x.a)}}continue}
+    if(g.gel){const l=g.gel;if(l.t==='sonar'||l.t==='contre'){const x=pense(l.cible);ok(g,l.cible,x.role,x.a)}else ok(g,l.t==='boum'?(l.rep[0]===null?0:1):l.cible,'capitaine',{t:l.t==='boum'?'degats':'drone'});continue}
     const x=pense(e);ok(g,e,x.role,x.a);if(x.a.t==='cap'){caps++;if(vois&&caps%pas===0)vois(g)}
     if(!g.gel&&!g.eq[e].ordre&&['barre','surface','secu'].includes(x.a.t))e=1-e}
   return g}
@@ -46,6 +46,14 @@ T('système chargé : l\'oreille ennemie l\'entend une fois, sans rien d\'écrit
   A(n===4);for(const k in M.SYS)if(k!=='scenario')A(require('fs').existsSync(__dirname+'/../voix/pret-'+k+'.mp3'))});
 T('aucun sous-marin ne traverse une île ni ne saute de case',()=>{for(let p=0;p<60;p++)for(const t of partie('titulaire','redoutable',p%3).eq)t.trace.forEach((q,i)=>{A(M.enMer({mer:IA.MERS[p%3]},q));if(i)A.equal(M.trajet(q,t.trace[i-1]),1)})});
 T('300 parties complètes, sans coup refusé ni regard sur l\'ennemi',()=>{let fins=0;const v=[0,0];for(let p=0;p<300;p++){const g=partie('apprenti',p%2?'titulaire':'redoutable',p%3);if(g.phase==='fin')fins++;if(g.gagnant>=0)v[g.gagnant]++}A(fins>=297,fins+' finies');A(v[1]>v[0]*1.5,'le meilleur grade devrait gagner : '+v);console.log('    apprenti',v[0],', grades supérieurs',v[1])});
+const EQ=Object.keys(M.EQUIP);
+T('extension : l\'automate se sert des six équipements, sans coup refusé ni regard sur l\'ennemi',()=>{const vus={},v=[0,0];let fins=0,contres=0;
+  for(let p=0;p<120;p++){const g=partie('apprenti',p%2?'titulaire':'redoutable',p%3,null,1e9,true,[EQ[p%6],EQ[Math.floor(p/6)%6]]);if(g.phase==='fin')fins++;if(g.gagnant>=0)v[g.gagnant]++;for(const c of g.coups){const k=c.k==='chaine'&&c.x?'chaine kaos':c.k;vus[k]=(vus[k]||0)+1}A.equal(g.coups.filter(c=>c.k==='rate').length,0)}
+  for(const k of['kraken','asgard','pose','kaos','trident','minos','ulysse'])A(vus[k]>4,k+' : '+vus[k]);A(fins>=118,fins);A(v[1]>v[0]*1.3,String(v));console.log('    apprenti',v[0],', grades supérieurs',v[1],JSON.stringify(vus))});
+T('extension : la vraie position reste envisagée, s\'il entend tout',()=>{for(let p=0;p<36;p++){let perdu=0;partie('titulaire','titulaire',p%3,g=>{const s=IA.piste(g,0,0).suis();if(!s.cases().some(([q])=>String(q)===String(g.eq[0].pos)))perdu++},12,true,[EQ[p%6],EQ[Math.floor(p/6)%6]]);A.equal(perdu,0)}});
+T('Minos contre l\'automate : il répond après un délai qui ne dit rien de sa jauge, et nous laisse 8 secondes',()=>{const attente=(cible,plein)=>{const g=M.nouvelle({appel:0,ext:true,mer:VIDE,ia:{niveau:'redoutable',rythme:20000}});for(const e of[0,1])ok(g,e,'capitaine',{t:'pret',p:[[4,7],[5,9]][e],eqp:'minos'});const t=g.eq[1-cible];t.jauge.torpille=3;if(plein)g.eq[cible].jauge.scenario=6;
+   ok(g,1-cible,'capitaine',{t:'systeme',k:'torpille',p:[[4,7],[5,9]][cible]});let u=Date.now()+1e5,d=u,x;while(!(x=IA.pense(g,u)))u+=100;A.deepEqual([x.e,x.a.t],[cible,'contre']);ok(g,x.e,x.role,x.a);return[u-d,x.a.oui]};
+  for(const plein of[true,false])for(let i=0;i<20;i++){const[d,oui]=attente(1,plein);A(d>=2200&&d<=5900,d);A.equal(oui,plein)}A.deepEqual(attente(0,true),[8000,false])});
 T('horloge : il attend nos caps, et trois caps après sa surface',()=>{const g=deb([2,12],[12,9],IA.MERS[2],0);let t=Date.now()+1e4;const court=(d=60)=>{let c=0;for(let i=0;i<d*4&&g.phase==='jeu';i++){t+=250;g.eq[1].jauge.silence=0;const x=IA.pense(g,t);if(x){ok(g,x.e,x.role,x.a);if(x.e&&x.a.t==='cap')c++}if(g.gel&&g.gel.t==='sonar'&&g.gel.cible===0)ok(g,0,'capitaine',{t:'sonar',infos:[{k:'ligne',v:g.eq[0].pos[1]+1},{k:'secteur',v:M.secteur(g.eq[0].pos)%9+1}]})}return c};
   A.equal(court(),0);ok(g,0,'capitaine',{t:'cap',d:'E'});suite(g,0);A.equal(court(),1);A.equal(court(),0);
   ok(g,1,'capitaine',{t:'surface'});for(let i=0;i<3;i++){A(g.eq[1].secu);ok(g,0,'capitaine',{t:'cap',d:M.caps(g,g.eq[0])[0]});suite(g,0);court()}

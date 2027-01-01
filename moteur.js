@@ -300,7 +300,7 @@ function joue(g,e,role,act){
     if(!dispo(g,e,k)){ // lancé trop tôt : la jauge ne bouge pas, mais le capitaine le paie d'une radiation au choix du mécano
       if(role!=='capitaine')return non(`${SYS[k].nom} : pas prêt.`);
       const n=manque(k,'tot');dit(e,`${n} : pas prêt. Le mécano doit cocher une radiation.`);
-      mecano('geiger',`${n} : lancement trop tôt : cochez une radiation, dans le panneau de votre choix.`,.5);pasPot(e,1.1);break}
+      mecano('geiger',`${n}, lancement trop tôt : cochez une radiation, dans le panneau de votre choix.`,.5);pasPot(e,1.1);break}
     if((k==='torpille'||k==='mine'||x&&EQUIP[x].vise)&&!mouillee(g,act.p))return non('Choisissez une case en mer.');
     if(x&&EQUIP[x].choix&&!EQUIP[x].choix.includes(act.s))return non('Choisissez un système.');
     if(x==='trident'&&t.pirate.includes(act.s))return non('Vous avez déjà piraté ce système.');if(x==='ulysse'&&t.hs.includes(act.s))return non('Ce système est déjà hors service.');
@@ -311,7 +311,7 @@ function joue(g,e,role,act){
     t.jauge[k]=0;
     if(enPanne(g,t,SYS[k].type)){ // rien ne part, la jauge est perdue et le mécano doit cocher une radiation de son choix
       const n=manque(k,'panne');dit(e,`${n} : raté, la jauge est perdue. Il fallait demander au mécano.`);
-      mecano('geiger',`${n} : lancement en panne : cochez une radiation, dans le panneau de votre choix.`,.5);pasPot(e,1.1);break}
+      mecano('geiger',`${n}, lancement en panne : cochez une radiation, dans le panneau de votre choix.`,.5);pasPot(e,1.1);break}
     if(!['torpille','kraken','asgard'].includes(genre))public_({t:genre,s:x?act.s:undefined}); // une mine larguée ou un silence ne disent pas où ; un tir, seulement à l'annonce de sa case
     if(['mine','kaos','silence'].includes(genre))marque(a,{k:genre});
     if(carte&&place)t.retour=0; // la route a servi : elle ne se corrige plus
