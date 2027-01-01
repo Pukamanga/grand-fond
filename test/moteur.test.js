@@ -114,4 +114,10 @@ T('mixte : drone, sonar, mine, silence et surface',()=>{const g=mixte(),h=g.eq[0
  x=ok(g,0,'capitaine',{t:'surface'});A(x.fx.some(f=>f.e===1&&/secteur 2/.test(f.texte||'')));A.deepEqual(h.route,[[8,4]]);
  g.phase='fin';const v=M.vue(g,1,['second']);A(v.eux&&!v.nous&&v.fond);const w=M.vue(g,0,['second']);A(w.nous&&!w.eux)});
 T('mixte : sans carte à l\'écran, l\'appli ne répond jamais',()=>{const g=deb();g.eq[0].jauge.torpille=3;ok(g,0,'capitaine',{t:'systeme',k:'torpille',p:[1,1]});A.equal(IA.repond(g,1),null);A.equal(IA.repond(g,9e9),null)});
+T('coups : gardés entre deux cartes à l\'écran, vus de chaque équipe, seulement à la fin',()=>{for(const num of[[true,false],[false,false]])A.equal(mixte(num).coups,undefined);A.equal(M.nouvelle({mer:MER,ia:{niveau:'apprenti',rythme:0}}).coups,undefined);
+ const g=mixte([true,true]),c=e=>ok(g,e,'capitaine',{t:'cap',d:M.caps(g,g.eq[e])[0]});c(0);const faux=g.coups.length;c(1);ok(g,0,'capitaine',{t:'retour'});A.equal(g.coups.length,faux);A.equal(g.coups.at(-1).e,1);
+ A.equal(M.vue(g,0,['capitaine']).bilan,undefined);A(!JSON.stringify(M.vue(g,1,['capitaine','second','mecano','oreille'])).includes('coups'));
+ g.eq[0].jauge.sonar=3;ok(g,0,'second',{t:'systeme',k:'sonar'});const p=g.eq[1].pos;ok(g,1,'capitaine',{t:'sonar',infos:[{k:'ligne',v:p[1]===0?2:p[1]},{k:'colonne',v:M.LET[p[0]]}]});A.equal(g.coups.at(-1).r[0].k,'colonne');
+ g.eq[0].bloque=0;g.eq[0].jauge.torpille=3;g.eq[1].coque=1;const but=p,o=g.eq.map(t=>t.pos.slice());ok(g,0,'capitaine',{t:'systeme',k:'torpille',p:but});ok(g,0,'capitaine',{t:'degats'});ok(g,1,'capitaine',{t:'degats'});A.equal(g.phase,'fin');
+ const[a,b]=[0,1].map(e=>M.vue(g,e,['second']).bilan.coups.at(-1));A.deepEqual([a.k,a.e,a.p,a.o,a.n[1]],['torpille',0,but,o,1]);A.deepEqual([b.e,b.o,b.n],[1,[o[1],o[0]],[a.n[1],a.n[0]]])});
 console.log(n,'tests passés');

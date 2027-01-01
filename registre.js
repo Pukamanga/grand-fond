@@ -14,9 +14,16 @@ const CHIFFRES={
 function fiche(vue,salon){const b=vue&&vue.phase==='fin'&&vue.bilan;if(!b||!b.id||!salon||!salon.roles.length)return null;
   const noms=e=>POSTES.map(r=>salon.sieges[e][r]?String(salon.sieges[e][r].nom).slice(0,16):''),s={};
   for(const k in b.nous)if(b.nous[k])s[k]=Math.round(b.nous[k]);
-  return{id:b.id,quand:b.quand,duree:b.temps,issue:vue.gagnant===-1?'egalite':vue.gagnant===salon.eq?'victoire':'defaite',postes:POSTES.filter(r=>salon.roles.includes(r)),ia:salon.ia?salon.ia.niveau:null,coque:[vue.coque,vue.ennemi],s,nous:noms(salon.eq),eux:noms(1-salon.eq)}}
+  const f={id:b.id,quand:b.quand,duree:b.temps,issue:vue.gagnant===-1?'egalite':vue.gagnant===salon.eq?'victoire':'defaite',postes:POSTES.filter(r=>salon.roles.includes(r)),ia:salon.ia?salon.ia.niveau:null,coque:[vue.coque,vue.ennemi],s,nous:noms(salon.eq),eux:noms(1-salon.eq)};
+  if(b.coups)f.coups=b.coups;return f}
+/* Un coup joué : moment en secondes, équipe (0 : la nôtre), genre, puis ce que le genre demande. Voir coup() dans moteur.js. */
+const ent=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b,case_=p=>Array.isArray(p)&&p.length===2&&p.every(v=>ent(v,0,14)),deux=(l,f)=>Array.isArray(l)&&l.length===2&&l.every(f),places=c=>deux(c.o,case_);
+const tir=c=>case_(c.p)&&places(c)&&deux(c.n,n=>ent(n,0,2)),SYSTEMES=['mine','torpille','drone','sonar','silence','scenario'];
+const GENRES={depart:c=>case_(c.p),cap:c=>['N','E','S','O'].includes(c.d)&&case_(c.p),silence:c=>case_(c.de)&&case_(c.p),torpille:tir,saute:tir,mine:c=>case_(c.p)&&places(c),drone:c=>ent(c.s,1,9)&&typeof c.oui==='boolean'&&places(c),
+  sonar:c=>places(c)&&deux(c.r,i=>!!i&&['ligne','colonne','secteur'].includes(i.k)&&(ent(i.v,1,15)||/^[A-O]$/.test(i.v))),surface:c=>ent(c.s,1,9)&&places(c),rate:c=>SYSTEMES.includes(c.s)&&['tot','panne'].includes(c.quoi),avarie:c=>['panneau','radiation'].includes(c.quoi),plonge:()=>true,scenario:()=>true};
+const bonCoup=c=>!!c&&Number.isFinite(c.m)&&(c.e===0||c.e===1)&&Object.hasOwn(GENRES,c.k)&&GENRES[c.k](c);
 /* Une fiche relue en ligne doit avoir la bonne forme avant d'être affichée. */
-const bonne=f=>!!f&&/^[A-Z0-9]{12}$/.test(f.id)&&[f.quand,f.duree].every(Number.isFinite)&&['victoire','defaite','egalite'].includes(f.issue)&&Array.isArray(f.postes)&&f.postes.every(r=>POSTES.includes(r))&&Array.isArray(f.coque)&&f.coque.length===2&&f.coque.every(Number.isInteger)&&!!f.s&&Object.values(f.s).every(Number.isFinite)&&[f.nous,f.eux].every(l=>Array.isArray(l)&&l.length===4&&l.every(x=>typeof x==='string'));
+const bonne=f=>!!f&&/^[A-Z0-9]{12}$/.test(f.id)&&[f.quand,f.duree].every(Number.isFinite)&&['victoire','defaite','egalite'].includes(f.issue)&&Array.isArray(f.postes)&&f.postes.every(r=>POSTES.includes(r))&&Array.isArray(f.coque)&&f.coque.length===2&&f.coque.every(Number.isInteger)&&!!f.s&&Object.values(f.s).every(Number.isFinite)&&[f.nous,f.eux].every(l=>Array.isArray(l)&&l.length===4&&l.every(x=>typeof x==='string'))&&(f.coups===undefined||Array.isArray(f.coups)&&f.coups.every(bonCoup));
 /* Une partie déjà classée ne compte pas deux fois. La plus récente d'abord. */
 const ajoute=(l,f)=>!f||l.some(x=>x.id===f.id)?l:[f,...l].sort((a,b)=>b.quand-a.quand);
 const total=l=>({parties:l.length,victoires:l.filter(f=>f.issue==='victoire').length,duree:l.reduce((n,f)=>n+f.duree,0)});
@@ -30,6 +37,8 @@ function range(stock){
   const lis=k=>{try{return JSON.parse(stock.getItem(k))}catch(e){return null}},ecris=(k,v)=>{try{stock.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
   const lu=lis('gf-comptes'),etat=lu&&Array.isArray(lu.l)?lu:{actif:null,l:[]},garde=()=>ecris('gf-comptes',etat),propre=n=>String(n).trim().replace(/\s+/g,' ').slice(0,16),pareil=(a,b)=>a.toLocaleLowerCase('fr')===b.toLocaleLowerCase('fr');
   const actif=()=>etat.l.find(c=>c.id===etat.actif)||null,de=id=>{const l=lis('gf-parties-'+id);return Array.isArray(l)?l:[]},neuf=n=>{const c={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),pseudo:n,cree:Date.now()};etat.l.push(c);return c},parties=()=>{const c=actif();return c?de(c.id):[]};
+  /* Si la place manque, ce sont les coups qui partent, les plus anciens d'abord : jamais la partie elle-même. */
+  const range_=(id,l)=>[Infinity,10,0].some(n=>ecris('gf-parties-'+id,l.map((f,i)=>{if(i<n)return f;const x=Object.assign({},f);delete x.coups;return x})));
   return{actif,parties,comptes:()=>etat.l.slice(),
     /* Rouvre le compte de ce pseudo sur ce téléphone, ou le crée. */
     ouvre(n){n=propre(n);if(!n)return null;let c=etat.l.find(x=>pareil(x.pseudo,n));if(!c)c=neuf(n);etat.actif=c.id;garde();return c},
@@ -41,11 +50,11 @@ function range(stock){
     /* Le mot de passe est redemandé, le dossier reste. */
     perime(id){const c=etat.l.find(x=>x.id===id);if(c){c.jeton=null;garde()}},
     /* Ajoute les parties relues en ligne, et rend celles qui n'y sont pas encore. */
-    fusionne(id,loin){loin=loin.filter(bonne);const ici=de(id),l=loin.reduce(ajoute,ici);if(l!==ici)ecris('gf-parties-'+id,l);return ici.filter(f=>!loin.some(x=>x.id===f.id))},
+    fusionne(id,loin){loin=loin.filter(bonne);const ici=de(id),l=loin.reduce(ajoute,ici);if(l!==ici)range_(id,l);return ici.filter(f=>!loin.some(x=>x.id===f.id))},
     retire(id){etat.l=etat.l.filter(c=>c.id!==id);if(etat.actif===id)etat.actif=null;garde();try{stock.removeItem('gf-parties-'+id)}catch(e){}},
     ferme(){etat.actif=null;garde()},
     /* Rend 'classee', 'deja', 'refus' (le navigateur ne garde rien) ou '' s'il n'y a rien à classer. */
-    classe(f){const c=actif();if(!c||!f)return'';const l=parties(),n=ajoute(l,f);return n===l?'deja':ecris('gf-parties-'+c.id,n)?'classee':'refus'}}}
+    classe(f){const c=actif();if(!c||!f)return'';const l=parties(),n=ajoute(l,f);return n===l?'deja':range_(c.id,n)?'classee':'refus'}}}
 
 const R={POSTES,CHIFFRES,fiche,bonne,ajoute,total,parPoste,filtre,range};
 if(typeof module!=='undefined')module.exports=R;else racine.Registre=R;
