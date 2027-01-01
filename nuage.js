@@ -25,6 +25,9 @@ async function lis(c){const t=await laissez(c),l=[];let page='';do{const r=await
     for(const d of r.documents||[])try{l.push(JSON.parse(d.fields.fiche.stringValue))}catch(e){}page=r.nextPageToken||''}while(page);return l}
 async function ecris(c,fiches){for(let i=0;i<fiches.length;i+=200){const t=await laissez(c);
   await appelle(DOCS+':commit',{writes:fiches.slice(i,i+200).map(f=>({update:{name:`${BASE}/joueurs/${c.uid}/parties/${f.id}`,fields:{fiche:{stringValue:JSON.stringify(f)},quand:{timestampValue:new Date(f.quand).toISOString()}}}}))},t)}}
-const N={cree,connecte,lis,ecris,adresse,explique:e=>MESSAGES[e.code]||(e.code?'Le Service en ligne a refusé. Réessayez plus tard.':'Pas de réponse. Vérifiez votre réseau et réessayez.'),perime:e=>PERIMES.includes(e.code)};
+/* Réglages de la carrière : un seul petit document, à côté des parties. */
+const lisCarriere=async c=>{const r=await appelle(`${DOCS}/joueurs/${c.uid}/reglages?pageSize=5`,null,await laissez(c)),d=(r.documents||[]).find(x=>x.name.endsWith('/carriere'));try{return d?JSON.parse(d.fields.reglages.stringValue):null}catch(e){return null}};
+const ecrisCarriere=async(c,r)=>appelle(DOCS+':commit',{writes:[{update:{name:`${BASE}/joueurs/${c.uid}/reglages/carriere`,fields:{reglages:{stringValue:JSON.stringify(r)}}}}]},await laissez(c));
+const N={cree,connecte,lis,ecris,lisCarriere,ecrisCarriere,adresse,explique:e=>MESSAGES[e.code]||(e.code?'Le Service en ligne a refusé. Réessayez plus tard.':'Pas de réponse. Vérifiez votre réseau et réessayez.'),perime:e=>PERIMES.includes(e.code)};
 if(typeof module!=='undefined')module.exports=N;else racine.Nuage=N;
 })(typeof window!=='undefined'?window:globalThis);

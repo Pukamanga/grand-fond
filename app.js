@@ -28,13 +28,27 @@ const registre=Registre.range((()=>{try{return localStorage}catch(e){return null
 const majCompte=()=>{const c=registre.actif(),l=registre.comptes();$('connu').hidden=!c;$('inconnu').hidden=!!c;for(const b of document.querySelectorAll('.ouvredossier'))b.hidden=!c;if(c){$('nom').value=$('pseudo').textContent=c.pseudo;$('etatcompte').textContent=c.jeton?'Votre compte, en ligne':c.uid?'Votre compte, déconnecté':'Votre compte, sur ce téléphone seulement';$('enligne').hidden=!!c.jeton;$('enligne').textContent=c.uid?'Me reconnecter':'Mettre mon compte en ligne'}
   $('comptes').hidden=!l.length;$('comptes').replaceChildren(...l.map(x=>{const b=document.createElement('button');b.textContent=x.pseudo;b.onclick=()=>{registre.ouvre(x.pseudo);majCompte()};return b}))};
 $('autre').onclick=()=>{registre.ferme();$('nom').value='';majCompte();$('nom').focus()};
-const montreDossier=()=>{const c=registre.actif();if(!c)return;$('dpseudo').textContent=c.pseudo;$('dpage').innerHTML=Dossier.page(registre.parties(),$('dcontre').value);$('drenomme').hidden=!!salon||!!c.uid;$('dretire').hidden=!!salon||!c.jeton;$('dnom').value=c.pseudo;$('derreur').textContent=''};
+const montreDossier=()=>{const c=registre.actif();if(!c)return;$('dpseudo').textContent=c.pseudo;$('dcarriere').innerHTML=Carriere.page(registre.parties(),registre.carriere());$('dpage').innerHTML=Dossier.page(registre.parties(),$('dcontre').value);$('drenomme').hidden=!!salon||!!c.uid;$('dretire').hidden=!!salon||!c.jeton;$('dnom').value=c.pseudo;$('derreur').textContent=''};
 for(const b of document.querySelectorAll('.ouvredossier'))b.onclick=()=>{montreDossier();$('ddossier').showModal();$('ddossier').scrollTop=0};
 $('dcontre').onchange=montreDossier;$('dfermer').onclick=()=>$('ddossier').close();
+/* La carrière : choisir son portrait, lire une décoration, la porter ou la ranger. Le choix part en ligne à la fermeture du dossier. */
+let carriereChangee=false;
+const gagnees=()=>Carriere.calcule(registre.parties(),registre.carriere().acquis);
+const regleCarriere=x=>{registre.regleCarriere(x,true);carriereChangee=true;const t=!!document.querySelector('.tiroir[open]');montreDossier();const d=document.querySelector('.tiroir');if(d)d.open=t};
+$('dcarriere').onclick=e=>{const p=e.target.closest('[data-portrait]'),d=e.target.closest('[data-deco]');if(p)regleCarriere({portrait:p.dataset.portrait});else if(d)montreDeco(d.dataset.deco)};
+const montreDeco=id=>{$('decocorps').innerHTML=Carriere.detail(id,gagnees(),registre.carriere());if(!$('ddeco').open)$('ddeco').showModal()};
+$('decocorps').onclick=e=>{const b=e.target.closest('[data-porter]');if(!b)return;regleCarriere({portes:Carriere.bascule(b.dataset.porter,gagnees(),registre.carriere().portes)});$('ddeco').close()};
+$('decofermer').onclick=()=>$('ddeco').close();
+$('ddossier').addEventListener('close',()=>{if(carriereChangee){carriereChangee=false;synchroCarriere().catch(()=>{})}});
+const synchroCarriere=async()=>{const c=registre.actif();if(!c||!c.jeton)return;if(registre.fusionneCarriere(c.id,await Nuage.lisCarriere(c)))await Nuage.ecrisCarriere(c,registre.carriere(c.id))};
+/* Une partie vient d'être classée : ce qu'elle rapporte. Une médaille toute neuve va sur la veste s'il y reste une place. */
+const decore=avant=>{const r=registre.carriere(),apres=gagnees(),l=Carriere.nouvelles(avant,apres),x={acquis:Carriere.aNoter(apres)};
+  if(r.portes)for(const d of l)if(d.ou==='veste'&&!r.portes.includes(d.id)&&r.portes.length<Carriere.MAX)r.portes.push(d.id),x.portes=r.portes;
+  registre.regleCarriere(x,!!x.portes);$('remise').innerHTML=Carriere.annonce(l,apres,Pupitres.tampon)};
 $('drenomme').onsubmit=e=>{e.preventDefault();const r=registre.renomme($('dnom').value);if(!r){montreDossier();majCompte()}$('derreur').textContent=r||'Pseudo enregistré.'};
 /* Copie en ligne. Un échec passe inaperçu : la partie reste sur le téléphone et repart à la prochaine ouverture du jeu. Rend vrai quand tout est à jour. */
 const synchro=async()=>{const c=registre.actif();if(!c||!c.jeton)return false;
-  try{const manque=registre.fusionne(c.id,await Nuage.lis(c));if(manque.length)await Nuage.ecris(c,manque);if($('ddossier').open)montreDossier();return true}
+  try{const manque=registre.fusionne(c.id,await Nuage.lis(c));if(manque.length)await Nuage.ecris(c,manque);await synchroCarriere();if($('ddossier').open)montreDossier();return true}
   catch(e){if(Nuage.perime(e)){registre.perime(c.id);majCompte()}return false}};
 for(const b of document.querySelectorAll('.ouvreligne'))b.onclick=()=>{$('lnom').value=$('nom').value;$('lmdp').value=$('lerreur').textContent='';$('dligne').showModal()};
 $('lnon').onclick=()=>$('dligne').close();
@@ -121,7 +135,7 @@ Reseau.ecoute('etat',e=>{coupe=e==='coupe';montreMsg()});
 Reseau.ecoute('ailleurs',()=>{encours('');salon=V=null;Son.coupeLongs();regleMusique();ecran('accueil');$('erreur').textContent='Cette partie continue dans une autre page ouverte sur ce téléphone.'});
 Reseau.ecoute('non',m=>dis(m.m));
 Reseau.ecoute('vue',m=>{const avant=V&&V.phase;V=m.v;if(!V.gel)Son.baissePings();suitCap();if(vise&&!permis(vise))vise=null;maj();
-  if(V.phase!=='fin')clearTimeout(tFin);else if(avant!=='fin'){const r=registre.classe(Registre.fiche(V,salon));$('classee').textContent=r==='refus'?'Ce navigateur refuse de garder la partie dans votre dossier.':r?'Partie classée dans votre dossier.':'';if(r==='classee')synchro();clearTimeout(tFin);if(avant)tFin=setTimeout(rapport,2600);else rapport()}});
+  if(V.phase!=='fin')clearTimeout(tFin);else if(avant!=='fin'){const eues=registre.actif()?gagnees():{},r=registre.classe(Registre.fiche(V,salon));$('remise').innerHTML='';if(r==='classee')decore(eues);$('classee').textContent=r==='refus'?'Ce navigateur refuse de garder la partie dans votre dossier.':r?'Partie classée dans votre dossier.':'';if(r==='classee')synchro();clearTimeout(tFin);if(avant)tFin=setTimeout(rapport,2600);else rapport()}});
 Reseau.ecoute('fx',m=>{for(const f of m.fx){
   if(f.a==='texte')dis(f.texte,f.r);
   else if(f.a==='marque')poseRepere(f);
@@ -143,7 +157,9 @@ const regleSon=()=>Son.ambiance(!!(salon&&salon.lance&&enceinte()&&!telephone),!
 /* ---------- fin de partie : l'explosion d'abord, puis le rapport ---------- */
 let tFin=0;
 const rapport=()=>{if(!V||V.phase!=='fin'||!salon||!salon.lance)return;clearTimeout(tFin);for(const d of document.querySelectorAll('dialog[open]'))d.close();
+  const rem=$('remise');$('fin').prepend(rem); // elle se glisse entre le verdict et le rapport
   $('rapport').innerHTML=Fin.rapport(V,V.gagnant===-1?'egalite':V.gagnant===salon.eq?'victoire':'defaite',[salon.eq,1-salon.eq].map(e=>Reseau.ROLES.map(r=>[NOMS[r],salon.sieges[e][r]?salon.sieges[e][r].nom:''])),V.fond?cartesFin():'');
+  $('rapport').querySelector('.verdict').after(rem);
   $('rejouer').hidden=!salon.hote;$('attendhote').hidden=salon.hote;ecran('fin');scrollTo(0,0)};
 $('voirfin').onclick=rapport;$('revoir').onclick=()=>{ecran('jeu');maj();scrollTo(0,0)};
 $('rejouer').onclick=()=>demande('Revenir au salon pour une nouvelle partie ? Le rapport se ferme sur tous les téléphones.',()=>Reseau.finit());

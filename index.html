@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=58">
+<link rel="stylesheet" href="style.css?v=59">
 </head>
 <body>
 <section id="accueil">
@@ -103,6 +103,7 @@
 
 <section id="fin" hidden>
   <div id="rapport"></div>
+  <div id="remise" role="status"></div>
   <p id="classee" class="doux" role="status"></p>
   <div class="suite"><button id="rejouer" class="fort">Nouvelle partie</button><button id="revoir">Revoir les postes</button><p id="attendhote" class="doux">La personne qui a créé la partie peut en relancer une.</p></div>
 </section>
@@ -123,27 +124,30 @@
   <div id="journal"></div>
   <button id="mfinir" hidden>Revenir au salon</button><button id="mquitter">Quitter la partie</button><button id="mfermer" class="fort">Reprendre</button></dialog>
 <dialog id="ddossier"><header><h2 id="dpseudo"></h2><button id="dfermer" class="fort">Fermer</button></header>
+  <div class="feuille" id="dcarriere"></div>
   <label>Parties prises en compte<select id="dcontre"><option value="">Toutes</option><option value="equipe">Entre deux équipes</option><option value="ia">Contre l'automate</option></select></label>
   <div class="feuille" id="dpage"></div>
   <form id="drenomme"><label>Changer de pseudo<input id="dnom" maxlength="16" autocomplete="off"></label><button>Enregistrer</button><p id="derreur" role="status"></p></form><button id="dretire">Retirer ce compte de ce téléphone</button></dialog>
+<dialog id="ddeco" aria-labelledby="dectitre"><div id="decocorps"></div><button id="decofermer" class="fort">Fermer</button></dialog>
 <dialog id="dligne"><h2>Compte en ligne</h2><form id="lform"><label>Pseudo<input id="lnom" maxlength="16" autocomplete="username" autocapitalize="none"></label><label>Mot de passe, 6 caractères au moins<input id="lmdp" type="password" minlength="6" autocomplete="current-password"></label>
   <p class="doux">Notez-le bien : sans adresse e-mail, il ne peut pas être renvoyé. N'utilisez pas celui d'un autre compte.</p><p id="lerreur" role="alert"></p>
   <button id="lconnecte" class="fort">Me connecter</button><button type="button" id="lcree">Créer mon compte</button><button type="button" id="lnon">Annuler</button></form></dialog>
 <dialog id="dconf"><p id="cq"></p><button id="coui" class="fort">Oui</button><button id="cnon">Annuler</button></dialog>
 
 <script src="lib/peerjs.min.js"></script>
-<script src="voix.js?v=58"></script>
-<script src="moteur.js?v=58"></script>
-<script src="son.js?v=58"></script>
-<script src="ia.js?v=58"></script>
-<script src="reseau.js?v=58"></script>
-<script src="pupitres.js?v=58"></script>
-<script src="marseillaise.js?v=58"></script>
-<script src="appel.js?v=58"></script>
-<script src="fin.js?v=58"></script>
-<script src="registre.js?v=58"></script>
-<script src="nuage.js?v=58"></script>
-<script src="dossier.js?v=58"></script>
-<script src="app.js?v=58"></script>
+<script src="voix.js?v=59"></script>
+<script src="moteur.js?v=59"></script>
+<script src="son.js?v=59"></script>
+<script src="ia.js?v=59"></script>
+<script src="reseau.js?v=59"></script>
+<script src="pupitres.js?v=59"></script>
+<script src="marseillaise.js?v=59"></script>
+<script src="appel.js?v=59"></script>
+<script src="fin.js?v=59"></script>
+<script src="carriere.js?v=59"></script>
+<script src="registre.js?v=59"></script>
+<script src="nuage.js?v=59"></script>
+<script src="dossier.js?v=59"></script>
+<script src="app.js?v=59"></script>
 </body>
 </html>

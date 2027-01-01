@@ -19,9 +19,10 @@ Site statique : ouvrir `index.html` derrière une adresse HTTPS (le micro l'exig
 - « OK second » et « OK mécano » (dans `voix.js`) : enregistrés par les joueurs
 - `fin.js` : écrans de victoire, de défaite et de naufrage commun, avec le rapport de la partie
 - `registre.js`, `dossier.js` : comptes, parties finies, statistiques par poste et coups joués (entre deux cartes à l'écran ou contre l'automate), gardés sur le téléphone de chaque joueur
+- `carriere.js` : décorations calculées à partir des parties classées, et portrait décoré. Images dans `img/carriere/` (Gemini, sauf sept dessins provisoires : `hublot`, `pin-jauge`, `pin-cle`, `pin-cotontige`, `pin-taillecrayon`, `pin-agrafeuse`, `pin-fusible`). Pour remplacer une image, garder son nom et augmenter le `?v=` de `img()`
 - `nuage.js` : copie en ligne des dossiers (Firebase, projet « grand-fond »). La clé qu'il contient est publique ; les règles Firestore limitent chacun à son propre dossier
 - `app.js`, `style.css` : écrans des quatre postes
 - `lib/polices` : Bowlby One, Barlow Condensed, Special Elite (licences jointes)
 
 La carte du mécano est intégrée au jeu (`CARTE` et `PLAN` dans `moteur.js`) : personne n'a de fichier à charger.
-Tests : `node test/moteur.test.js`, `node test/ia.test.js`, `node test/registre.test.js` et `node test/marseillaise.test.js`
+Tests : `node test/moteur.test.js`, `node test/ia.test.js`, `node test/registre.test.js`, `node test/carriere.test.js` et `node test/marseillaise.test.js`

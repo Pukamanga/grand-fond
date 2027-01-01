@@ -1,7 +1,7 @@
 /* Comptes, historique et statistiques. Chacun garde sur son téléphone sa propre copie de chaque partie finie, avec les postes qu'il y tenait.
    Un compte relié en ligne (uid, jeton) est aussi copié dans son dossier privé par nuage.js. */
 (function(racine){
-const POSTES=['capitaine','second','mecano','oreille'];
+const POSTES=['capitaine','second','mecano','oreille'],Carriere_=()=>racine.Carriere||require('./carriere.js');
 /* Chiffres montrés pour chaque poste, tirés des compteurs du moteur. L'appli compte par équipage : une partie nourrit donc les postes que le joueur y tenait. */
 const CHIFFRES={
   capitaine:[['infliges','Dégâts infligés'],['touches','Tirs et mines au but'],['torpille','Torpilles tirées'],['mine','Mines larguées'],['silence','Silences'],['surfaces','Passages en surface'],['tot','Lancements trop tôt'],['panne','Lancements en panne']],
@@ -40,7 +40,14 @@ function range(stock){
   const actif=()=>etat.l.find(c=>c.id===etat.actif)||null,de=id=>{const l=lis('gf-parties-'+id);return Array.isArray(l)?l:[]},neuf=n=>{const c={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),pseudo:n,cree:Date.now()};etat.l.push(c);return c},parties=()=>{const c=actif();return c?de(c.id):[]};
   /* Si la place manque, ce sont les coups qui partent, les plus anciens d'abord : jamais la partie elle-même. */
   const range_=(id,l)=>[Infinity,10,0].some(n=>ecris('gf-parties-'+id,l.map((f,i)=>{if(i<n)return f;const x=Object.assign({},f);delete x.coups;return x})));
-  return{actif,parties,comptes:()=>etat.l.slice(),
+  /* Réglages de la carrière : portrait choisi, médailles portées, médailles notées. */
+  const carriere=id=>Carriere_().propre(lis('gf-carriere-'+(id||etat.actif))),poseCarriere=(id,r)=>ecris('gf-carriere-'+id,r);
+  return{actif,parties,carriere,
+    /* Un choix du joueur est daté ; une médaille notée ne l'est pas, elle s'ajoute toujours. */
+    regleCarriere(x,choix){const c=actif();if(!c)return;const r=Object.assign(carriere(c.id),x);if(choix)r.maj=Date.now();poseCarriere(c.id,r)},
+    /* Réunit les réglages relus en ligne avec ceux d'ici, et dit s'il faut les renvoyer. */
+    fusionneCarriere(id,loin){const K=Carriere_(),l=K.propre(loin),r=K.reunit(carriere(id),l);poseCarriere(id,r);return!loin?JSON.stringify(r)!==JSON.stringify(K.propre(null)):['portrait','portes','maj'].some(k=>JSON.stringify(r[k])!==JSON.stringify(l[k]))||Object.keys(r.acquis).some(k=>!l.acquis[k])},
+    comptes:()=>etat.l.slice(),
     /* Rouvre le compte de ce pseudo sur ce téléphone, ou le crée. */
     ouvre(n){n=propre(n);if(!n)return null;let c=etat.l.find(x=>pareil(x.pseudo,n));if(!c)c=neuf(n);etat.actif=c.id;garde();return c},
     renomme(n){n=propre(n);const c=actif();if(!c||!n)return'Donnez un pseudo.';if(c.uid)return'Un compte en ligne garde son pseudo.';if(etat.l.some(x=>x!==c&&pareil(x.pseudo,n)))return'Ce pseudo est déjà pris sur ce téléphone.';c.pseudo=n;garde();return''},
@@ -52,7 +59,7 @@ function range(stock){
     perime(id){const c=etat.l.find(x=>x.id===id);if(c){c.jeton=null;garde()}},
     /* Ajoute les parties relues en ligne, et rend celles qui n'y sont pas encore. */
     fusionne(id,loin){loin=loin.filter(bonne);const ici=de(id),l=loin.reduce(ajoute,ici);if(l!==ici)range_(id,l);return ici.filter(f=>!loin.some(x=>x.id===f.id))},
-    retire(id){etat.l=etat.l.filter(c=>c.id!==id);if(etat.actif===id)etat.actif=null;garde();try{stock.removeItem('gf-parties-'+id)}catch(e){}},
+    retire(id){etat.l=etat.l.filter(c=>c.id!==id);if(etat.actif===id)etat.actif=null;garde();try{stock.removeItem('gf-parties-'+id);stock.removeItem('gf-carriere-'+id)}catch(e){}},
     ferme(){etat.actif=null;garde()},
     /* Rend 'classee', 'deja', 'refus' (le navigateur ne garde rien) ou '' s'il n'y a rien à classer. */
     classe(f){const c=actif();if(!c||!f)return'';const l=parties(),n=ajoute(l,f);return n===l?'deja':range_(c.id,n)?'classee':'refus'}}}
