@@ -39,7 +39,16 @@ $('dcarriere').onclick=e=>{const p=e.target.closest('[data-portrait]'),d=e.targe
 const montreDeco=id=>{$('decocorps').innerHTML=Carriere.detail(id,gagnees(),registre.carriere());if(!$('ddeco').open)$('ddeco').showModal()};
 $('decocorps').onclick=e=>{const b=e.target.closest('[data-porter]');if(!b)return;regleCarriere({portes:Carriere.bascule(b.dataset.porter,gagnees(),registre.carriere().portes)});$('ddeco').close()};
 $('decofermer').onclick=()=>$('ddeco').close();
-$('ddossier').addEventListener('close',()=>{if(carriereChangee){carriereChangee=false;synchroCarriere().catch(()=>{})}});
+/* Dans le salon : chacun envoie son portrait à l'hôte, qui le montre à tous. On ne renvoie que ce qui a changé. */
+let envoiPortrait=0,galerieVue='';
+const montrePortraits=()=>{if(!salon||salon.lance||!salon.gens)return;const c=registre.actif(),x=c?Carriere.carte(registre.parties(),registre.carriere()):null;
+  if(JSON.stringify(x)!==JSON.stringify(salon.carte)&&Date.now()-envoiPortrait>1500){envoiPortrait=Date.now();Reseau.envoie({t:'portrait',x})}
+  const v=JSON.stringify([salon.gens,!!salon.ia]);if(v===galerieVue)return;galerieVue=v;$('galerie').hidden=!salon.gens.length;$('galerie').innerHTML=Carriere.galerie(salon.gens,NOMS,Fin.texte)};
+$('galerie').onclick=e=>{const b=e.target.closest('[data-qui]');if(!b)return;if(b.dataset.qui==='moi'){montreDossier();$('ddossier').showModal();$('ddossier').scrollTop=0;return}
+  const x=salon.gens[+b.dataset.qui];if(!x||!x.carte)return;$('ptitre').textContent=x.nom;$('ppostes').textContent=`Équipe ${x.eq+1}. ${x.roles.map(r=>NOMS[r]).join(', ')}.`;$('pcorps').innerHTML=Carriere.dessine(x.carte,true,'Portrait officiel');$('dportrait').showModal();$('dportrait').scrollTop=0};
+$('pcorps').onclick=e=>{const b=e.target.closest('[data-deco]');if(b){$('decocorps').innerHTML=Carriere.citation(b.dataset.deco,+b.dataset.n);$('ddeco').showModal()}};
+$('pfermer').onclick=()=>$('dportrait').close();
+$('ddossier').addEventListener('close',()=>{montrePortraits();if(carriereChangee){carriereChangee=false;synchroCarriere().catch(()=>{})}});
 const synchroCarriere=async()=>{const c=registre.actif();if(!c||!c.jeton)return;if(registre.fusionneCarriere(c.id,await Nuage.lisCarriere(c)))await Nuage.ecrisCarriere(c,registre.carriere(c.id))};
 /* Une partie vient d'être classée : ce qu'elle rapporte. Une médaille toute neuve va sur la veste s'il y reste une place. */
 const decore=avant=>{const r=registre.carriere(),apres=gagnees(),l=Carriere.nouvelles(avant,apres),x={acquis:Carriere.aNoter(apres)};
@@ -129,8 +138,8 @@ Reseau.ecoute('salon',m=>{const avant=salon;salon=m;
   $('manque').textContent=[vides.length?m.ia?`Vous tiendrez aussi : ${vides.map(v=>v.slice(0,-2)).join(', ')}.`:'Postes libres : '+vides.join(', ')+'.':'',m.mer&&m.mer.vide?'Recopiez d\'abord les îles de la carte.':'',muets.length?`Micro à autoriser par le capitaine ${muets.map(e=>e+1).join(' et le capitaine ')} : sinon, l'ennemi n'entend pas ses caps.`:''].filter(Boolean).join(' ');
   for(const d of document.querySelectorAll('.enceinte'))d.checked=enceinte();
   regleMusique();if(!m.lance){V=null;clearTimeout(tFin);Son.coupeLongs();Appel.montre(null);vise=null;ecran('salon')}
-  else if(!avant||!avant.lance||avant.roles.join()!==m.roles.join()){if(!avant||!avant.lance){journal=[];tracer=[];prets.clear();minesCap.clear();minesOre.clear();marqueCap=marqueOre=false;gomme=false;depart=choixEqp=null;onglet=etape='';$('ddossier').close()}if(!m.roles.length)ecran('salon');else{construit();ecran('jeu');montreMsg()}}
-  regleSon();majMicro()});
+  else if(!avant||!avant.lance||avant.roles.join()!==m.roles.join()){if(!avant||!avant.lance){journal=[];tracer=[];prets.clear();minesCap.clear();minesOre.clear();marqueCap=marqueOre=false;gomme=false;depart=choixEqp=null;onglet=etape='';for(const d of['ddeco','dportrait','ddossier'])$(d).close()}if(!m.roles.length)ecran('salon');else{construit();ecran('jeu');montreMsg()}}
+  montrePortraits();regleSon();majMicro()});
 Reseau.ecoute('etat',e=>{coupe=e==='coupe';montreMsg()});
 Reseau.ecoute('ailleurs',()=>{encours('');salon=V=null;Son.coupeLongs();regleMusique();ecran('accueil');$('erreur').textContent='Cette partie continue dans une autre page ouverte sur ce téléphone.'});
 Reseau.ecoute('non',m=>dis(m.m));

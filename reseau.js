@@ -48,6 +48,7 @@ const publie=()=>{ // salon : chacun reçoit la liste des postes, sans les clés
   for(const j of js){const a=1-j.eq,appelle=j.roles.includes('capitaine')?js.filter(x=>x.eq===a&&x.roles.includes('oreille')&&x.peer&&x.la).map(x=>x.peer):[];
     const attend=j.roles.includes('oreille')?js.filter(x=>x.eq===a&&x.roles.includes('capitaine')&&x.peer).map(x=>x.peer):[];
     envoieA(j,{t:'salon',acq:1,code:hote.code,lance:!!hote.g,eq:j.eq,roles:j.roles,appelle,attend,microEnnemi:js.some(x=>x.eq===a&&x.roles.includes('capitaine')&&x.micro),hote:j.cle===cle,six:hote.six,appel:hote.appel,oreille:hote.oreille,bande:hote.bande,ext:hote.ext,ia:hote.ia,num:hote.num,mer:mer(),
+      carte:j.carte||null,gens:hote.g?[]:js.filter(x=>x.roles.length).map(x=>({eq:x.eq,roles:x.roles,nom:x.nom,moi:x===j,carte:x.carte||null})),
       sieges:[0,1].map(e=>Object.fromEntries(ROLES.map(r=>{if(hote.ia&&e)return[r,AUTOMATE];const o=occupe(e,r);return[r,o?{nom:o.nom,moi:o===j,la:!!o.la,micro:!!o.micro}:null]})))})}
   if(hote.g)for(const j of js)vueA(j);garde()};
 const vueA=j=>{if(hote.g&&j.roles.length)envoieA(j,{t:'vue',v:Moteur.vue(hote.g,j.eq,j.roles)})};
@@ -59,7 +60,7 @@ const bonneIA=x=>x&&IA.NIVEAUX[x.niveau]&&IA.RYTHMES.includes(x.rythme)&&IA.MERS
 const RIEN=Array(15).fill('.'.repeat(15)),bonnesIles=l=>Array.isArray(l)&&l.length===15&&l.every(r=>/^[.#]{15}$/.test(r)),bonneMer=x=>x==='boite'||!!IA.MERS[x]&&Number.isInteger(x);
 function mer(){if(hote.ia||!hote.ext&&!hote.num.some(Boolean))return null;const mixte=!hote.num.every(Boolean),b=mixte||hote.mer==='boite';
   return b?{i:'boite',mixte,nom:'Carte de votre boîte',iles:hote.iles,vide:!hote.iles.some(r=>r.includes('#'))}:{i:hote.mer,mixte,nom:IA.MERS[hote.mer].nom,iles:IA.MERS[hote.mer].iles}}
-const garde=()=>ecris('gf-hote',{num:hote.num,mer:hote.mer,quand:Date.now(),code:hote.code,six:hote.six,ext:hote.ext,appel:hote.appel,oreille:hote.oreille,bande:hote.bande,ia:hote.ia,g:hote.g,joueurs:Object.values(hote.joueurs).map(({cle,nom,eq,roles,n})=>({cle,nom,eq,roles,n}))});
+const garde=()=>ecris('gf-hote',{num:hote.num,mer:hote.mer,quand:Date.now(),code:hote.code,six:hote.six,ext:hote.ext,appel:hote.appel,oreille:hote.oreille,bande:hote.bande,ia:hote.ia,g:hote.g,joueurs:Object.values(hote.joueurs).map(({cle,nom,eq,roles,n,carte})=>({cle,nom,eq,roles,n,carte}))});
 const diffuse=fx=>{for(const j of Object.values(hote.joueurs)){const micro=Object.values(hote.joueurs).some(x=>x.eq===1-j.eq&&x.roles.includes('capitaine')&&x.micro&&x.la);
   const l=fx.filter(f=>f.e===j.eq&&(!f.r||j.roles.includes(f.r))&&(f.a==='texte'||f.a==='marque'?j.roles.length:f.a==='oreille'?j.roles.includes('oreille'):j.roles.some(r=>r!=='oreille'))).map(f=>{const c=Object.assign({},f);if(micro)delete c.voix;return c});if(!l.length)continue;
   const m={t:'fx',fx:l,i:hote.i=Math.max((hote.i||0)+1,Date.now())};if(j.cle!==cle){(j.fx=j.fx||[]).push({q:Date.now(),m});if(j.fx.length>60)j.fx.shift()}envoieA(j,m)}};
@@ -79,6 +80,8 @@ function traite(j,m){
     j.roles=j.roles.includes(r)?j.roles.filter(x=>x!==r):[...j.roles,r];publie()}
   /* Chaque équipe choisit pour elle-même. */
   else if(m.t==='num'){if(!hote.g&&!hote.ia&&j.roles.length){hote.num[j.eq]=!!m.on;publie()}}
+  /* Le portrait décoré du joueur, à montrer aux autres dans le salon. */
+  else if(m.t==='portrait'){j.carte=Carriere.propreCarte(m.x);publie()}
   else if(m.t==='micro'){j.micro=!!m.on;publie()}
   /* Une oreille d'or sans casque prévient que son haut-parleur va parler : le micro de son capitaine attend. */
   else if(m.t==='hp'){if(j.roles.includes('oreille'))for(const x of Object.values(hote.joueurs))if(x.eq===j.eq&&x.roles.includes('capitaine'))envoieA(x,{t:'retiens',on:!!m.on})}

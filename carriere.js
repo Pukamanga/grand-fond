@@ -83,14 +83,21 @@ const range=ids=>{const a=ids.filter(id=>PAR[id].genre!=='fait'),b=ids.filter(id
 const X=[[[12.2,67.8],[24.3,66.7],[36.5,69.2],[17.9,82.7],[31.3,83.2]],[[59.5,69.2],[71.4,66.7],[83.6,67.8],[65.2,83.2],[78.7,82.7]]],B=[[38.8,16.1],[48.5,13],[58.2,13.2],[42.7,19.5],[52.4,17.6],[63.4,17.5]];
 const img=(id,alt='')=>`<img src="img/carriere/${id}.webp?v=1" alt="${alt}">`,LARGE={'cap-tenu':50,merite:60};
 const medaille=(id,n)=>`<span class="med">${img(id)}${PAR[id].paliers.length>1?Array.from({length:n-1},(_,i)=>`<i style="top:${11+i*9}%;width:${LARGE[id]||68}%"></i>`).join(''):''}</span>`;
-const bouton=(id,g,classe,style)=>`<button class="${classe}" data-deco="${id}" aria-label="${PAR[id].nom}"${style?` style="${style}"`:''}>${medaille(id,g[id].n)}</button>`;
-const portrait=(g,r)=>{const[a,b]=range(portees(g,r.portes));return`<div class="portrait">${img(r.portrait,'Votre portrait officiel')}${g.collier?bouton('collier',g,'cou'):''}${beret(g).map((id,i)=>bouton(id,g,'pin',`left:${B[i][0]}%;top:${B[i][1]}%`)).join('')}${[a,b].map((l,c)=>l.map((id,i)=>bouton(id,g,'acc',`left:${X[c][i][0]}%;top:${X[c][i][1]}%`)).join('')).join('')}</div>`};
+const bouton=(id,n,classe,style,vif=true)=>{const t=vif?'button':'span';return`<${t} class="${classe}"${vif?` data-deco="${id}" data-n="${n}" aria-label="${PAR[id].nom}"`:''}${style?` style="${style}"`:''}>${medaille(id,n)}</${t}>`};
+/* La carte d'un joueur : p son portrait, b le béret, v la veste en paires [médaille, niveau], c le collier. C'est tout ce que les autres téléphones reçoivent. */
+const carte=(parties,r)=>{if(!r.portrait)return null;const g=calcule(parties,r.acquis);return{p:r.portrait,b:beret(g),v:portees(g,r.portes).map(id=>[id,g[id].n]),c:!!g.collier}};
+const propreCarte=x=>{if(!x||typeof x!=='object'||!PORTRAITS.includes(x.p))return null;const vus=new Set(),neuf_=id=>typeof id==='string'&&!vus.has(id)&&!!vus.add(id),est=(id,ou)=>Object.hasOwn(PAR,id)&&PAR[id].ou===ou;
+  return{p:x.p,b:(Array.isArray(x.b)?x.b:[]).filter(id=>neuf_(id)&&est(id,'beret')).slice(0,6),v:(Array.isArray(x.v)?x.v:[]).filter(a=>Array.isArray(a)&&neuf_(a[0])&&est(a[0],'veste')&&Number.isInteger(a[1])&&a[1]>=1&&a[1]<=PAR[a[0]].paliers.length).slice(0,MAX).map(a=>[a[0],a[1]]),c:x.c===true}};
+/* vif : les décorations se touchent. Sinon, simple vignette. */
+const dessine=(x,vif,alt)=>{const n=Object.fromEntries(x.v),cotes=range(x.v.map(a=>a[0]));return`<${vif?'div':'span'} class="portrait">${img(x.p,alt||'')}${x.c?bouton('collier',1,'cou','',vif):''}${x.b.map((id,i)=>bouton(id,1,'pin',`left:${B[i][0]}%;top:${B[i][1]}%`,vif)).join('')}${cotes.map((l,c)=>l.map((id,i)=>bouton(id,n[id],'acc',`left:${X[c][i][0]}%;top:${X[c][i][1]}%`,vif)).join('')).join('')}</${vif?'div':'span'}>`};
+/* Les portraits du salon, une colonne par équipe. gens : [{eq, roles, nom, moi, carte}]. */
+const galerie=(gens,noms,net)=>[0,1].map(e=>{const l=gens.filter(x=>x.eq===e);return`<div class="${l.length>1?'serre':''}">${l.map(x=>{const nom=net(x.nom);return x.carte?`<button class="vignette" data-qui="${gens.indexOf(x)}" aria-label="Voir le portrait de ${nom}">${dessine(x.carte,false)}<b>${nom}</b></button>`:x.moi?`<button class="vignette sans" data-qui="moi"><span class="cadre">Choisir mon portrait</span><b>${nom}</b></button>`:`<div class="vignette sans"><span class="cadre">Portrait en cours d'habilitation</span><b>${nom}</b></div>`}).join('')}</div>`}).join('');
 /* r : réglages du joueur {portrait, portes, acquis}. */
 function page(parties,r){const choix=t=>`<div class="choixportrait" role="group" aria-label="${t}">${PORTRAITS.map((p,i)=>`<button data-portrait="${p}" aria-label="Portrait ${i+1}" aria-pressed="${r.portrait===p}">${img(p)}</button>`).join('')}</div>`;
   if(!r.portrait)return`<h3>Votre portrait officiel</h3><p>Choisissez un portrait. Le Service y accrochera vos décorations.</p>${choix('Choisir un portrait')}`;
   const g=calcule(parties,r.acquis),l=DECOS.filter(d=>g[d.id]),reste=DECOS.length-l.length;
-  return`<h3>Votre portrait officiel</h3>${portrait(g,r)}${l.length?'<p>Touchez une décoration pour lire son motif.</p><p class="citation">Toutes sont à rendre lundi. Comme nous sommes toujours le mardi 15 mars 1960, personne n\'a jamais rien rendu, et les vestes se remplissent.</p>':'<p>Aucune décoration pour l\'instant. Le Service reste confiant, par principe.</p>'}
-  ${l.length?`<details class="tiroir"><summary><b>Le tiroir</b><small>${n_(l.length,'décoration')} en tout</small></summary><div>${l.map(d=>bouton(d.id,g,'rangee')).join('')}</div></details>`:''}
+  return`<h3>Votre portrait officiel</h3>${dessine(carte(parties,r),true,'Votre portrait officiel')}${l.length?'<p>Touchez une décoration pour lire son motif.</p><p class="citation">Toutes sont à rendre lundi. Comme nous sommes toujours le mardi 15 mars 1960, personne n\'a jamais rien rendu, et les vestes se remplissent.</p>':'<p>Aucune décoration pour l\'instant. Le Service reste confiant, par principe.</p>'}
+  ${l.length?`<details class="tiroir"><summary><b>Le tiroir</b><small>${n_(l.length,'décoration')} en tout</small></summary><div>${l.map(d=>bouton(d.id,g[d.id].n,'rangee')).join('')}</div></details>`:''}
   <p class="doux2">${reste?`${n_(reste,'décoration')} encore à obtenir. Motif confidentiel.`:'Il ne reste rien à vous remettre. Le Service a fermé le guichet.'}</p>
   <details class="changeportrait"><summary>Changer de portrait</summary>${choix('Changer de portrait')}</details>`}
 const jour=t=>new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
@@ -98,6 +105,8 @@ const jour=t=>new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'long'
 function detail(id,g,r){const d=PAR[id],x=g[id];if(!d||!x)return'';const p=portees(g,r.portes),porte=p.includes(id),plein=!porte&&p.length>=MAX;
   return`<div class="detail">${medaille(id,x.n)}<h2 id="dectitre">${d.nom}</h2><p class="citation">« ${d.cit} »</p><p><b>Motif :</b> ${d.quoi(d.paliers[x.n-1])}.${d.genre==='fait'&&x.fois>1?` Obtenue ${x.fois} fois.`:''}</p><p>${d.ou==='beret'?'Décerné':'Décernée'} le ${jour(x.quand)}.</p></div>
   ${d.ou==='veste'?`<button data-porter="${id}"${plein?' disabled':''}>${porte?'Ranger dans le tiroir':'Porter sur la veste'}</button>${plein?'<p class="doux">La veste est pleine. Rangez d\'abord une autre médaille.</p>':''}`:''}`}
+/* La décoration d'un autre : son nom et sa citation, jamais le motif. */
+const citation=(id,n)=>PAR[id]?`<div class="detail">${medaille(id,n)}<h2 id="dectitre">${PAR[id].nom}</h2><p class="citation">«\u00a0${PAR[id].cit}\u00a0»</p></div>`:'';
 /* Porter ou ranger : rend la nouvelle liste. */
 const bascule=(id,g,choix)=>{const p=portees(g,choix);return p.includes(id)?p.filter(x=>x!==id):p.length<MAX?[...p,id]:p};
 /* Annonce de fin de partie : une seule décoration, tampon compris ; deux coups pour le Grand Collier. */
@@ -110,6 +119,6 @@ const propre=x=>{const r=neuf();if(!x||typeof x!=='object')return r;if(PORTRAITS
 /* Le choix le plus récent l'emporte, et une médaille notée d'un côté l'est partout. */
 const reunit=(a,b)=>{a=propre(a);b=propre(b);const[v,w]=a.maj>=b.maj?[a,b]:[b,a];return{portrait:v.portrait||w.portrait,portes:v.portes,acquis:Object.assign({},w.acquis,v.acquis),maj:v.maj}};
 
-const R={DECOS,MAX,calcule,aNoter,nouvelles,portees,beret,range,page,detail,bascule,annonce,propre,reunit};
+const R={DECOS,MAX,carte,propreCarte,dessine,galerie,citation,calcule,aNoter,nouvelles,portees,beret,range,page,detail,bascule,annonce,propre,reunit};
 if(typeof module!=='undefined')module.exports=R;else racine.Carriere=R;
 })(typeof window!=='undefined'?window:globalThis);
