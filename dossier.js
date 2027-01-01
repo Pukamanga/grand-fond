@@ -5,7 +5,7 @@ const n=(x,mot)=>`${x} ${mot}${x>1?'s':''}`,jour=t=>new Date(t).toLocaleDateStri
 const part=t=>`${Math.round(100*t.victoires/t.parties)} %`;
 const poste=(r,t,ouvert)=>t.parties?`<details class="fposte" ${ouvert?'open':''}><summary><b>${NOMS[r]}</b><small>${n(t.parties,'partie')}, ${n(t.victoires,'victoire')}</small></summary><table><tbody>${[['Parties gagnées',part(t)],['Temps à ce poste',duree(t.duree)],...t.chiffres].map(([k,v])=>`<tr><th scope="row">${k}</th><td${v?'':' class="nul"'}>${v}</td></tr>`).join('')}</tbody></table></details>`:`<p class="fposte vierge"><b>${NOMS[r]}</b><small>Jamais tenu</small></p>`;
 const equipage=(titre,l)=>`<dl><dt>${titre}</dt>${l.map((x,i)=>`<dd><small>${NOMS[Registre.POSTES[i]]}</small>${texte(x)||'Poste vide'}</dd>`).join('')}</dl>`;
-/* Les coups joués, entre deux équipes qui avaient la carte à l'écran. Les caps d'une équipe tiennent sur une ligne jusqu'au coup suivant. */
+/* Les coups joués, entre deux équipes qui avaient la carte à l'écran ou contre l'automate. Les caps d'une équipe tiennent sur une ligne jusqu'au coup suivant. */
 const c_=p=>Moteur.nom(p),s_=(x,mot)=>`${x} ${mot}${x>1?'s':''}`,heure=m=>`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`,loin=(a,b)=>{const n=Moteur.ecart(a,b);return n?`à ${s_(n,'case')}`:'en plein dessus'};
 const effet=c=>{const a=c.e?'Nous':'L\'ennemi',n=c.n[1-c.e],soi=c.n[c.e];return`${a} ${c.e?'étions':'était'} en ${c_(c.o[1-c.e])}, ${loin(c.p,c.o[1-c.e])} : ${n?s_(n,'dégât'):'aucun dégât'}.${soi?` ${c.e?'L\'ennemi se touche':'Nous nous touchons'} aussi : ${s_(soi,'dégât')}.`:''}`};
 const info=i=>`${i.k} ${texte(i.v)}`,sys=k=>Moteur.SYS[k].nom;

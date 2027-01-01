@@ -53,8 +53,8 @@ const compteurs=()=>Object.fromEntries(COMPTES.map(k=>[k,0]));
 const PAUSE=6e5;
 const nouvelle=(o={})=>{const g=({v:5,id:o.id,phase:'depart',cases:o.cases||CARTE,plan:o.plan||PLAN,tailles:Object.assign({},TAILLES,o.tailles),eq:[equipe(),equipe()],gel:null,gagnant:null,temps:0,vu:0,stat:[compteurs(),compteurs()],degats:[],appel:o.appel===undefined?APPEL:o.appel,oreille:o.oreille||'normale',bande:o.bande||BANDE});
   if(o.mer){g.mer=o.mer;if(o.num&&!o.ia)g.num=o.num.map(Boolean);for(const t of g.eq)Object.assign(t,{pos:null,route:[],trace:[],muets:[],mouille:[],ordre:null,fait:{},retour:0})}
-  /* coups : tout ce qui s'est joué, avec les positions, quand les deux équipes ont la carte à l'écran. Secret jusqu'au naufrage, puis gardé dans les dossiers. */
-  if(g.num&&g.num.every(Boolean))g.coups=[];
+  /* coups : tout ce qui s'est joué, avec les positions, quand les deux équipes ont la carte à l'écran, automate compris (il n'y regarde pas). Secret jusqu'au naufrage, puis gardé dans les dossiers. */
+  if(g.mer&&(!g.num||g.num.every(Boolean)))g.coups=[];
   /* journal : ce que tout le monde entend. L'automate ne joue qu'avec ça. credit : caps qu'il doit encore à sa montre, au tour par tour. */
   if(o.ia)g.ia={niveau:o.ia.niveau,rythme:o.ia.rythme,journal:[],credit:0,quand:0,cap:0};
   return g};

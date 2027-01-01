@@ -16,7 +16,7 @@ Site statique : ouvrir `index.html` derrière une adresse HTTPS (le micro l'exig
 - `voix/poste-*.mp3`, `voix/mine.mp3`, `voix/tirperdu.mp3`, `voix/dronevu.mp3` : extraits de films, au choix d'un poste (22 variantes pour le capitaine, tirées au hasard), au largage d'une mine, pour une torpille perdue et pour un drone bien placé
 - « OK second » et « OK mécano » (dans `voix.js`) : enregistrés par les joueurs
 - `fin.js` : écrans de victoire, de défaite et de naufrage commun, avec le rapport de la partie
-- `registre.js`, `dossier.js` : comptes, parties finies, statistiques par poste et coups joués (entre deux cartes à l'écran), gardés sur le téléphone de chaque joueur
+- `registre.js`, `dossier.js` : comptes, parties finies, statistiques par poste et coups joués (entre deux cartes à l'écran ou contre l'automate), gardés sur le téléphone de chaque joueur
 - `nuage.js` : copie en ligne des dossiers (Firebase, projet « grand-fond »). La clé qu'il contient est publique ; les règles Firestore limitent chacun à son propre dossier
 - `app.js`, `style.css` : écrans des quatre postes
 - `lib/polices` : Bowlby One, Barlow Condensed, Special Elite (licences jointes)
