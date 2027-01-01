@@ -148,3 +148,11 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:6px;font-wei
 #dpage summary{min-height:44px;padding:4px 0;cursor:pointer}#dpage .fposte th{text-align:left}#dpage .fposte td{text-align:right;white-space:nowrap}
 .fparties{list-style:none;margin:0;padding:0}.fparties li{border-top:1px solid #1c242640;padding:4px 0}.fparties time{margin-left:10px}.fparties .defaite{color:#b3281d}.fparties .victoire{color:#2b6145}.fparties p{margin:4px 0 10px;font-size:16px}
 .coups{margin-top:10px}.coups summary{font-weight:600}.coups ol{list-style:none;margin:0;padding:0}.fparties .coups li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;padding:6px 0;font-size:16px;line-height:1.3}.fparties .coups time{margin:0;color:#5d5a4b}.fparties .coups b{font-size:inherit}.fparties .coups .eux .qui{color:#b3111e}
+
+/* équipements spéciaux */
+#lequip,#lsystemes{display:grid;gap:8px}#lequip button,#lsystemes button{display:flex;align-items:center;gap:12px;text-align:left;line-height:1.2;padding:8px 10px}#lequip small{display:block;font-weight:400;font-size:14px;line-height:1.3;margin-top:2px}
+#lequip .ico,#lsystemes .ico{flex:none;width:44px;height:44px;padding:5px;background:#f7efdc;border:2px solid #1c2426;border-radius:50%}#lsystemes .ico{width:38px;height:38px}
+#dequip[open]{max-height:94dvh;padding:14px}#r-contre{display:grid;gap:10px}#r-contre button{min-height:64px}.sablier{height:10px;border:2px solid var(--trait);border-radius:6px;background:var(--creux);overflow:hidden}.sablier i{display:block;height:100%;background:var(--signal);transform-origin:left;animation:sablier 8s linear forwards}@keyframes sablier{to{transform:scaleX(0)}}
+.perdu{filter:grayscale(1)}.sys .perdu span,#etat button:disabled span{text-decoration:line-through}
+.rang .piratee .cadran{filter:drop-shadow(0 0 0 #b3281d)}.rang .piratee b::after{content:" ✕";color:#ff9d8c}
+.degats b.gain{color:#2b6145}

@@ -55,6 +55,10 @@ const S={
   charge:(o,t)=>{souf(o,t,.06,.7,'bandpass',1500,3);ton(o,180,t,.14,.3,'square',90);ton(o,587,t+.2,.2,.22,'triangle');ton(o,880,t+.38,.45,.22,'triangle')},
   rate:(o,t)=>{souf(o,t,.07,.6,'bandpass',1500,3);ton(o,150,t,.16,.35,'square',70);[.3,.55,.8].forEach(x=>ton(o,95,t+x,.16,.3,'sawtooth',55))},
   telephone:(o,t)=>{[0,.55].forEach(x=>{for(let i=0;i<9;i++){ton(o,1480,t+x+i*.045,.09,.13);ton(o,1870,t+x+i*.045,.09,.09)}})},
+  /* Minos : l'alerte s'arrête net, le parapluie s'ouvre, la pluie tombe dessus. */
+  parapluie:(o,t)=>{for(const n of['alerte','torpille'])coupeLong(cle(n,o));souf(o,t,.05,.8,'bandpass',1900,3);souf(o,t+.06,.32,.9,'lowpass',500,1,1600);ton(o,392,t+.3,.2,.16,'triangle');ton(o,523,t+.46,.5,.16,'triangle');for(let i=0;i<14;i++)souf(o,t+.5+i*.07+Math.random()*.03,.03,.25,'bandpass',2400+Math.random()*900,4)},
+  /* Trident : une fourchette dans la prise, puis un téléscripteur qui s'emballe. */
+  pirate:(o,t)=>{souf(o,t,.1,.7,'highpass',2600,1);for(let i=0;i<16;i++)ton(o,i%3?1180:790,t+.16+i*.055,.045,.13,'square');ton(o,620,t+1.1,.7,.22,'sawtooth',70)},
   geiger:(o,t)=>{for(let i=0;i<46;i++)souf(o,t+Math.pow(Math.random(),1.5)*2.4,.012,.7,'highpass',2200,1,null,.002)},
   fuite:(o,t)=>souf(o,t,1.6,.35,'bandpass',3600,1.2,1700,.15),
   cle:(o,t)=>{[0,.42,.8,1.05].forEach((x,i)=>{[523,1187,1873].forEach((f,j)=>ton(o,f*(1+i*.02),t+x,.35/(j+1),.2/(j+1),'triangle'));souf(o,t+x,.04,.4,'highpass',900)})},

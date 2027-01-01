@@ -4,6 +4,7 @@ Compagnon audio, non commercial, pour jouer à distance entre deux équipes qui 
 Site statique : ouvrir `index.html` derrière une adresse HTTPS (le micro l'exige).
 
 - `moteur.js` : règles, sans affichage
+- Extension « équipements spéciaux » (option du salon) : `EQUIP` dans `moteur.js` décrit les six équipements, qui remplacent le système scénario
 - `ia.js` : l'automate (partie sans équipe adverse), ses grades et les trois cartes marines, originales
 - `reseau.js` : salon et liaison directe entre téléphones (PeerJS)
 - `son.js`, `voix.js` : bruitages synthétisés (fanfare et aquarium de fin compris) et annonces automatiques

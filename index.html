@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=54">
+<link rel="stylesheet" href="style.css?v=55">
 </head>
 <body>
 <section id="accueil">
@@ -57,7 +57,8 @@
     <label class="sw"><input type="checkbox" id="avecia"> Affronter l'automate, sans équipe adverse</label>
     <div id="pia" hidden><div class="deux"><label>Son grade<select id="ianiveau"></select></label><label>Son rythme<select id="iarythme"><option value="0">Après votre cap</option><option value="20000">Toutes les 20 s</option><option value="12000">Toutes les 12 s</option></select></label></div>
     <label>Carte marine<select id="iamer"></select></label><div class="carte" id="iacarte"></div></div>
-    <label class="sw sans-auto"><input type="checkbox" id="six"> Jauge scénario à 6 cases</label>
+    <label class="sw sans-auto"><input type="checkbox" id="ext"> Équipements spéciaux</label><p class="doux sans-auto" id="aext">Extension : chaque capitaine en choisit un en secret avant la plongée. Il remplace le scénario.</p>
+    <label class="sw sans-auto" id="lsix"><input type="checkbox" id="six"> Jauge scénario à 6 cases</label>
     <div class="deux"><label>Appel surprise en surface<select id="gfreq"><option value="0.2">1 fois sur 5</option><option value="1">À chaque fois</option><option value="0">Jamais</option></select></label>
     <label>Oreille du Général<select id="gexige"><option value="indulgente">Indulgente</option><option value="normale">Normale</option><option value="severe">Sévère</option></select></label></div>
     <div class="reglage"><label>Largeur de la bande à tracer<input type="range" id="gbande" min="14" max="44" step="2"></label><div id="vbande"></div></div>
@@ -75,6 +76,7 @@
   <div id="postes">
     <section id="p-capitaine" class="poste">
       <p class="ordre" id="ocap"></p>
+      <button id="equip" hidden></button>
       <button id="pret" class="fort">Nous sommes prêts</button>
       <div class="carte" id="carte" hidden></div>
       <button id="minecap" hidden>Marquer une mine ennemie</button>
@@ -107,12 +109,15 @@
 
 <dialog id="drep"><h2 id="rt"></h2>
   <div id="r-boum"><p id="rquoi"></p><div id="rboums"></div><p id="rtotal" role="status"></p><button id="rboum" class="fort">Répondre</button></div>
+  <div id="r-contre"><p>La case ne sera dite qu'après votre réponse. Sortir Minos, si sa jauge est pleine ?</p><button data-o="1" class="fort">Sortir Minos</button><button data-o="0">Laisser passer</button><div class="sablier"><i></i></div><p class="doux">Sans réponse, l'attaque passe au bout de 8 secondes.</p></div>
   <div id="r-drone"><p>Êtes-vous dans ce secteur ?</p><button data-o="1">Oui</button><button data-o="0">Non</button></div>
   <div id="r-sonar"><div class="carte" id="rcarte" hidden></div><div id="rcalque" hidden><p id="rcale" aria-live="polite"></p><button id="rplace">Remettre en place</button></div><p>Donnez une info vraie et une info fausse. Elles partent dans un ordre tiré au sort.</p>
     <fieldset><legend>Info vraie</legend><div class="deux"><select id="svk" aria-label="Type de l'info vraie"></select><select id="svv" aria-label="Valeur vraie"></select></div></fieldset>
     <fieldset><legend>Info fausse</legend><div class="deux"><select id="sfk" aria-label="Type de l'info fausse"></select><select id="sfv" aria-label="Valeur fausse"></select></div></fieldset>
     <p id="saide" role="status"></p><button id="senvoie" class="fort">Répondre</button></div></dialog>
 <dialog id="dsecteur"><p id="sq"></p><div id="lsecteurs"></div><button id="snon">Annuler</button></dialog>
+<dialog id="dsysteme"><p id="yq"></p><div id="lsystemes"></div><button id="ynon">Annuler</button></dialog>
+<dialog id="dequip"><h2>Équipement spécial</h2><p class="doux" id="eaide"></p><div id="lequip"></div><button id="enon">Fermer</button></dialog>
 <dialog id="dmenu"><h2>Menu</h2><p>Partie <b id="mcode"></b></p>
   <label class="sw"><input type="checkbox" class="enceinte"> Ce téléphone joue les bruits de la salle</label>
   <div id="journal"></div>
@@ -127,18 +132,18 @@
 <dialog id="dconf"><p id="cq"></p><button id="coui" class="fort">Oui</button><button id="cnon">Annuler</button></dialog>
 
 <script src="lib/peerjs.min.js"></script>
-<script src="voix.js?v=54"></script>
-<script src="moteur.js?v=54"></script>
-<script src="son.js?v=54"></script>
-<script src="ia.js?v=54"></script>
-<script src="reseau.js?v=54"></script>
-<script src="pupitres.js?v=54"></script>
-<script src="marseillaise.js?v=54"></script>
-<script src="appel.js?v=54"></script>
-<script src="fin.js?v=54"></script>
-<script src="registre.js?v=54"></script>
-<script src="nuage.js?v=54"></script>
-<script src="dossier.js?v=54"></script>
-<script src="app.js?v=54"></script>
+<script src="voix.js?v=55"></script>
+<script src="moteur.js?v=55"></script>
+<script src="son.js?v=55"></script>
+<script src="ia.js?v=55"></script>
+<script src="reseau.js?v=55"></script>
+<script src="pupitres.js?v=55"></script>
+<script src="marseillaise.js?v=55"></script>
+<script src="appel.js?v=55"></script>
+<script src="fin.js?v=55"></script>
+<script src="registre.js?v=55"></script>
+<script src="nuage.js?v=55"></script>
+<script src="dossier.js?v=55"></script>
+<script src="app.js?v=55"></script>
 </body>
 </html>

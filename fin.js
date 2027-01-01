@@ -32,24 +32,24 @@ const VERDICTS={
   egalite:{titre:'Tous au fond',coups:2,mots:['Le Service découvre que les deux étaient à lui.']}};
 const LIGNES=[
   ['Combat',[['coque','Coque restante, sur 4'],['infliges','Dégâts infligés à l\'ennemi'],['soi','Dégâts de ses propres tirs'],['avaries','Dégâts par avarie'],['torpille','Torpilles tirées'],['mine','Mines larguées'],['saute','Mines déclenchées'],['chaine','Mines parties en chaîne'],['touches','Tirs et mines au but']]],
-  ['Systèmes',[['drone','Drones lancés'],['vus','Drones au bon endroit'],['sonar','Sonars lancés'],['silence','Silences'],['scenario','Scénarios'],['tot','Lancements trop tôt'],['panne','Lancements en panne']]],
+  ['Systèmes',[['drone','Drones lancés'],['vus','Drones au bon endroit'],['sonar','Sonars lancés'],['silence','Silences'],['scenario','Scénarios'],['repare','Dégâts réparés'],['tot','Lancements trop tôt'],['panne','Lancements en panne']]],
   ['Machines',[['caps','Caps suivis par l\'équipage'],['crans','Crans de jauge cochés'],['barres','Symboles barrés'],['pannes','Mises en panne'],['circuits','Circuits réparés'],['doses','Radiations de punition']]],
   ['Surface',[['surfaces','Passages en surface'],['rates','Tracés ratés'],['appels','Appels du Général'],['chant','Secondes chantées juste']]]];
 const minutes=ms=>Math.floor(ms/6e4);
 const duree=ms=>{const m=minutes(ms);return m<1?'moins d\'une minute':m<60?`${m} min`:`${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')}`};
 const CAUSES={panneau:'Panneau entièrement barré',radiation:'Réacteur saturé'};
-const cause=d=>CAUSES[d.quoi]||`${d.quoi} en ${Moteur.nom(d.p)}${d.suite?', en chaîne':''}`;
+const cause=d=>CAUSES[d.quoi]||!d.p&&d.quoi||`${d.quoi} en ${Moteur.nom(d.p)}${d.suite?', en chaîne':''}`;
 
 /* ---------- rapport ---------- */
 const nombre=n=>`<td${n?'':' class="nul"'}>${n}</td>`;
 const tableau=(V,b)=>{const val=(c,k,coque)=>k==='coque'?coque:Math.round(c[k]);
-  return`<table><thead><tr><th scope="col">Nous</th><td></td><th scope="col">Eux</th></tr></thead>${LIGNES.map(([t,l])=>`<tbody><tr><th colspan="3" scope="rowgroup"><h3>${t}</h3></th></tr>${l.map(([k,n])=>`<tr>${nombre(val(b.nous,k,V.coque))}<th scope="row">${n}</th>${nombre(val(b.eux,k,V.ennemi))}</tr>`).join('')}</tbody>`).join('')}</table>`};
-const perte=(qui,n)=>n?`<b>${qui} −${n}</b>`:'';
+  return`<table><thead><tr><th scope="col">Nous</th><td></td><th scope="col">Eux</th></tr></thead>${LIGNES.map(([t,l])=>`<tbody><tr><th colspan="3" scope="rowgroup"><h3>${t}</h3></th></tr>${l.filter(([k])=>k!=='repare'||V.ext).map(([k,n])=>[k,k==='scenario'&&V.ext?'Équipement spécial':n]).map(([k,n])=>`<tr>${nombre(val(b.nous,k,V.coque))}<th scope="row">${n}</th>${nombre(val(b.eux,k,V.ennemi))}</tr>`).join('')}</tbody>`).join('')}</table>`};
+const perte=(qui,n)=>n?`<b${n<0?' class="gain"':''}>${qui} ${n<0?'+':'−'}${Math.abs(n)}</b>`:'';
 const deroule=b=>b.degats.length?`<h3>Les dégâts, dans l'ordre</h3><ol class="degats">${b.degats.map(d=>`<li><time>${minutes(d.m)} min</time><span>${cause(d)}</span><span>${perte('Nous',d.nous)}${perte('Eux',d.eux)}</span></li>`).join('')}</ol>`:'';
 const equipages=eq=>`<h3>Les équipages</h3><div class="equipages">${eq.map((l,i)=>`<dl><dt>${i?'Eux':'Nous'}</dt>${l.map(([r,n])=>`<dd><small>${r}</small>${texte(n)||'Poste vide'}</dd>`).join('')}</dl>`).join('')}</div>`;
 /* issue : 'victoire', 'defaite' ou 'egalite' ; eq : [nos postes, les leurs], en paires [poste, nom]. */
-function rapport(V,issue,eq,routes=''){const v=VERDICTS[issue],b=V.bilan,mot=v.mots[b?Math.floor(b.temps/1000)%v.mots.length:0],fatal=b&&b.degats[b.degats.length-1];
+function rapport(V,issue,eq,routes=''){const v=VERDICTS[issue],b=V.bilan,mot=v.mots[b?Math.floor(b.temps/1000)%v.mots.length:0],fatal=b&&b.degats.filter(d=>d.nous>0||d.eux>0).pop();
   return`${SCENES[issue]}<div class="verdict ${issue}"><h1>${v.titre}</h1><p>${mot}</p>${['fin','encore'].slice(0,v.coups).map(Pupitres.tampon).join('')}</div>
-  <div class="feuille"><h2>Rapport de mission</h2>${b?`<dl class="resume"><div><dt>Durée</dt><dd>${duree(b.temps)}</dd></div>${fatal?`<div><dt>Cause du naufrage</dt><dd>${cause(fatal)}</dd></div>`:''}</dl>${routes}${tableau(V,b)}${deroule(b)}`:'<p>Cette partie a commencé avant l\'ouverture du registre : pas de chiffres.</p>'}${equipages(eq)}</div>`}
+  <div class="feuille"><h2>Rapport de mission</h2>${b?`<dl class="resume"><div><dt>Durée</dt><dd>${duree(b.temps)}</dd></div>${fatal?`<div><dt>Cause du naufrage</dt><dd>${cause(fatal)}</dd></div>`:''}${V.ext?`<div><dt>Équipement spécial</dt><dd>Nous ${Moteur.EQUIP[V.eqp].court}, eux ${Moteur.EQUIP[V.eqpEux].court}</dd></div>`:''}</dl>${routes}${tableau(V,b)}${deroule(b)}`:'<p>Cette partie a commencé avant l\'ouverture du registre : pas de chiffres.</p>'}${equipages(eq)}</div>`}
 return{rapport,texte,duree}
 })();

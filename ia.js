@@ -113,9 +113,9 @@ const place=(g,route,p,max=45)=>{const vu=new Set(route.map(id));vu.add(id(p));c
 /* ---------- décision de l'équipe m, sans horloge : {role, a} ou null ---------- */
 const espoir=(l,p)=>l.reduce((s,[q,x])=>s+x*M.souffle(q,p),0);
 /* Toute la réaction qu'un tir déclencherait, parmi ses propres mines : celles de l'ennemi, il ne sait pas où elles sont. */
-const suites=(g,m,b)=>{const l=[[],[]];l[m]=g.eq[m].mouille.filter(p=>id(p)!==id(b.p)||b.k!=='mine');return M.reaction(g,{...b,e:m},l)};
+const suites=(g,m,b)=>M.reaction(g,{...b,e:m},M.mines(g,m).filter(x=>x.k!==b.k||id(x.p)!==id(b.p)));
 const total=(g,l,q)=>l.reduce((s,b)=>s+M.coupPorte(g,b,q),0);
-const obstacles=t=>t.route.concat(t.mouille);
+const obstacles=t=>t.route.concat(t.mouille,t.kaos);
 function systeme(g,m,niv,mem){
   const t=g.eq[m],pretes=k=>M.dispo(g,m,k)&&!M.enPanne(g,t,SYS[k].type),eux=mem.eux.cases();
   /* Jamais un tir dont la réaction le toucherait lui-même. */
@@ -179,10 +179,14 @@ function pense(g,t){
   if(r.a.t==='systeme'&&r.a.k==='silence'&&tour)a.credit--;
   if(r.a.t==='surface')a.quand=t+(tour?1500:6000);
   return Object.assign({e:1},r)}
+/* Le temps laissé pour sortir Minos ; passé ce délai, l'attaque arrive. */
+const CONTRE=8000;
+const passe_=(l,t)=>{if(!l.des){l.des=t+CONTRE;return null}return t<l.des?null:{e:l.cible,role:'capitaine',a:{t:'contre',oui:false}}};
 /* Entre deux équipes, l'appli répond aux explosions et aux drones à la place des équipes qui ont la carte à l'écran. */
 function repond(g,t){const l=g.gel;if(!l||g.phase!=='jeu'||l.t==='sonar')return null;
+  if(l.t==='contre')return passe_(l,t);
   const e=l.t==='drone'?l.cible:[0,1].find(q=>l.rep[q]===null&&M.numerique(g,q));if(e===undefined||!M.numerique(g,e))return null;
-  if(!l.des){l.des=t+(l.t==='drone'?VOL_DRONE:l.quoi==='Torpille'?VOL:MECHE);return null}
+  if(!l.des){l.des=t+(l.t==='drone'?VOL_DRONE:l.quoi!=='Mine'&&l.quoi!=='Mine Kaos'&&!l.vite?VOL:MECHE);return null}
   return t<l.des?null:{e,role:'capitaine',a:{t:l.t==='drone'?'drone':'degats'}}}
 const X={repond,MERS,NIVEAUX,RYTHMES,decide,pense,piste,malEntendu,doute};
 if(typeof module!=='undefined')module.exports=X;else racine.IA=X;
