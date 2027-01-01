@@ -29,30 +29,43 @@ const enMer=(g,p)=>surCarte(p)&&g.mer.iles[p[1]][p[0]]!=='#';
 const secteur=p=>Math.floor(p[1]/5)*3+Math.floor(p[0]/5)+1;
 const ecart=(a,b)=>Math.max(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1])),trajet=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]);
 const souffle=(a,b)=>Math.max(0,2-ecart(a,b)); // 2 dessus, 1 à côté même en diagonale, 0 plus loin
+/* Une explosion : {k: genre, p: case, e: équipe d'où elle vient}. Dégâts pour un sous-marin en q, et cases où elle fait sauter les mines. */
+const BOUMS={torpille:'Torpille',mine:'Mine'};
+const coupPorte=(g,b,q)=>souffle(q,b.p);
+const atteint=(g,b,q)=>ecart(q,b.p)<=1;
+/* Réaction en chaîne : toute mine atteinte saute à son tour, quel que soit son camp. mines : [mines de l'équipe 0, mines de l'équipe 1]. La première explosion vient en tête. */
+const reaction=(g,b,mines=g.eq.map(t=>t.mouille))=>{const l=[b],reste=mines.flatMap((m,e)=>m.map(p=>({k:'mine',p,e})));
+  for(let i=0;i<l.length;i++)for(let j=0;j<reste.length;)if(atteint(g,l[i],reste[j].p))l.push(reste.splice(j,1)[0]);else j++;
+  return l};
 const pas=(p,d,n=1)=>[p[0]+DIR[d][0]*n,p[1]+DIR[d][1]*n];
 /* Cases qu'une torpille atteint depuis p : 4 au plus, sans diagonale ni île à traverser. Sans carte à l'écran, les îles sont inconnues. */
 const portee=(g,p)=>{const vu=new Set([String(p)]),l=[];let f=[p];for(let n=0;n<4;n++){const s=[];for(const q of f)for(const d in DIR){const r=pas(q,d);if(!surCarte(r)||g.mer&&!enMer(g,r)||vu.has(String(r)))continue;vu.add(String(r));s.push(r);l.push(r)}f=s}return l};
+/* Un sous-marin ne repasse ni sur sa route, ni sur une de ses propres mines. */
+const libre=(g,t,p)=>enMer(g,p)&&!dedans(t.route,p)&&!dedans(t.mouille,p);
 /* Ce que le capitaine peut viser depuis sa case. */
 const cibles=(g,t,k)=>{const l=[];if(k==='saute')return t.mouille.slice();if(k==='torpille')return portee(g,t.pos);
-  if(k==='silence'){l.push(t.pos);for(const d in DIR)for(let n=1;n<=4;n++){const p=pas(t.pos,d,n);if(!enMer(g,p)||dedans(t.route,p))break;l.push(p)}return l}
+  if(k==='silence'){l.push(t.pos);for(const d in DIR)for(let n=1;n<=4;n++){const p=pas(t.pos,d,n);if(!libre(g,t,p))break;l.push(p)}return l}
   for(let y=0;y<NB;y++)for(let x=0;x<NB;x++){const p=[x,y];if(!enMer(g,p))continue;
     if(k==='mine'?ecart(p,t.pos)===1&&!dedans(t.route,p)&&!dedans(t.mouille,p):k==='depart')l.push(p)}
   return l};
-const caps=(g,t)=>t.pos?Object.keys(DIR).filter(d=>{const p=pas(t.pos,d);return enMer(g,p)&&!dedans(t.route,p)}):[];
+const caps=(g,t)=>t.pos?Object.keys(DIR).filter(d=>{const p=pas(t.pos,d);return libre(g,t,p)}):[];
 const vrai=(i,p)=>i.k==='ligne'?i.v===p[1]+1:i.k==='colonne'?i.v===LET[p[0]]:i.v===secteur(p);
 /* Au tour par tour, l'équipage attend que l'automate ait rendu ses caps. */
 const tourIA=(g,e)=>!!g.ia&&!e&&!g.ia.rythme&&g.ia.credit>0;
 const VERS={N:'au nord',E:'à l\'est',S:'au sud',O:'à l\'ouest'};
 const unSecteur=s=>Number.isInteger(s)&&s>=1&&s<=9;
-/* Comme sur la table, l'appli ne connaît ni la route ni la position : les caps se disent à voix haute et les capitaines répondent eux-mêmes. */
-const equipe=()=>({jauge:{mine:0,torpille:0,drone:0,sonar:0,silence:0,scenario:0},barre:[],dose:[],du:0,mines:0,bloque:0,coque:COQUE,secu:0,appel:null,pret:false,suit:{s:false,m:false}});
+/* Comme sur la table, l'appli ne connaît ni la route ni la position : les caps se disent à voix haute et les capitaines répondent eux-mêmes.
+   Seules les mines sont notées, case par case et pour leur équipe seulement : il le faut pour les réactions en chaîne. */
+const equipe=()=>({jauge:{mine:0,torpille:0,drone:0,sonar:0,silence:0,scenario:0},barre:[],dose:[],du:0,mines:0,mouille:[],bloque:0,coque:COQUE,secu:0,appel:null,pret:false,suit:{s:false,m:false}});
 /* Compteurs du rapport de fin, par équipe. Ils restent secrets jusqu'au naufrage. */
-const COMPTES=['caps','torpille','mine','saute','drone','sonar','silence','scenario','vus','touches','infliges','soi','tot','panne','crans','barres','pannes','circuits','doses','avaries','surfaces','rates','appels','chant'];
+const COMPTES=['caps','torpille','mine','saute','chaine','drone','sonar','silence','scenario','vus','touches','infliges','soi','tot','panne','crans','barres','pannes','circuits','doses','avaries','surfaces','rates','appels','chant'];
 const compteurs=()=>Object.fromEntries(COMPTES.map(k=>[k,0]));
 /* Entre deux actions, on ne compte pas plus de dix minutes : une partie reprise plus tard ne dure pas toute la nuit. */
 const PAUSE=6e5;
-const nouvelle=(o={})=>{const g=({v:5,id:o.id,phase:'depart',cases:o.cases||CARTE,plan:o.plan||PLAN,tailles:Object.assign({},TAILLES,o.tailles),eq:[equipe(),equipe()],gel:null,gagnant:null,temps:0,vu:0,stat:[compteurs(),compteurs()],degats:[],appel:o.appel===undefined?APPEL:o.appel,oreille:o.oreille||'normale',bande:o.bande||BANDE});
-  if(o.mer){g.mer=o.mer;if(o.num&&!o.ia)g.num=o.num.map(Boolean);for(const t of g.eq)Object.assign(t,{pos:null,route:[],trace:[],muets:[],mouille:[],ordre:null,fait:{},retour:0})}
+/* Secondes entre deux explosions d'une même réaction. */
+const ECHO=.8;
+const nouvelle=(o={})=>{const g=({v:6,id:o.id,phase:'depart',cases:o.cases||CARTE,plan:o.plan||PLAN,tailles:Object.assign({},TAILLES,o.tailles),eq:[equipe(),equipe()],gel:null,gagnant:null,temps:0,vu:0,stat:[compteurs(),compteurs()],degats:[],appel:o.appel===undefined?APPEL:o.appel,oreille:o.oreille||'normale',bande:o.bande||BANDE});
+  if(o.mer){g.mer=o.mer;if(o.num&&!o.ia)g.num=o.num.map(Boolean);for(const t of g.eq)Object.assign(t,{pos:null,route:[],trace:[],muets:[],ordre:null,fait:{},retour:0})}
   /* coups : tout ce qui s'est joué, avec les positions, quand les deux équipes ont la carte à l'écran, automate compris (il n'y regarde pas). Secret jusqu'au naufrage, puis gardé dans les dossiers. */
   if(g.mer&&(!g.num||g.num.every(Boolean)))g.coups=[];
   /* journal : ce que tout le monde entend. L'automate ne joue qu'avec ça. credit : caps qu'il doit encore à sa montre, au tour par tour. */
@@ -92,8 +105,11 @@ function joue(g,e,role,act){
   const vide=()=>{t.barre=[];t.dose=[]};
   /* Rend les points de coque vraiment perdus : le coup de grâce peut en annoncer plus qu'il n'en reste. */
   const degat=(q,n)=>{if(!n)return 0;const v=g.eq[q];n=Math.min(n,v.coque);v.coque-=n;fx.push({e:1-q,a:'oreille',son:'craque',ret:.8});return n};
-  const bilan=()=>{const m=[0,1].filter(q=>!g.eq[q].coque);if(m.length){g.phase='fin';g.gel=null;g.gagnant=m.length===2?-1:1-m[0];
-    for(const q of[0,1])fx.push(q===g.gagnant?{e:q,a:'salle',son:'fanfare',ret:2.6}:{e:q,a:'salle',son:'aquarium',ret:2.6})}};
+  const bilan=(ret=0)=>{const m=[0,1].filter(q=>!g.eq[q].coque);if(m.length){g.phase='fin';g.gel=null;g.gagnant=m.length===2?-1:1-m[0];
+    for(const q of[0,1])fx.push(q===g.gagnant?{e:q,a:'salle',son:'fanfare',ret:ret+2.6}:{e:q,a:'salle',son:'aquarium',ret:ret+2.6})}};
+  /* Tout s'arrête jusqu'à la réponse des deux capitaines. */
+  const explose=b=>{g.gel={t:'boum',par:e,quoi:BOUMS[b.k],p:b.p,boums:reaction(g,b),rep:[null,null]}};
+  const retire=b=>{const v=g.eq[b.e];v.mouille=v.mouille.filter(m=>!memes(m,b.p));v.mines=v.mouille.length};
   /* Le second et le mécano ont tous deux joué : le sous-marin avance. */
   const avance=q=>{t.suit[q]=true;if(t.suit.s&&t.suit.m){t.suit={s:false,m:false};if(g.mer)t.ordre=null;public_({t:'avance'});note(e,'caps');if(t.bloque)t.bloque--;salle('helice',.9);oreille('helice',{ret:.9})}};
   /* « Y'a pot ! » : bonne nouvelle pour l'équipe q, une fois les autres bruits passés. Jamais quand la partie est finie. */
@@ -193,18 +209,23 @@ function joue(g,e,role,act){
   /* ---------- réponses des capitaines ---------- */
   case'degats':{
     if(role!=='capitaine'||!g.gel||g.gel.t!=='boum'||!attendu(g,e))return non('Aucune explosion en attente.');
-    if(carte)act={n:souffle(t.pos,g.gel.p),mine:dedans(t.mouille,g.gel.p)};
-    if(![0,1,2].includes(act.n))return non('Réponse inconnue.');
-    if(act.mine===true&&g.gel.quoi==='Torpille'&&t.mines)g.gel.mine[e]=true;
-    g.gel.rep[e]=act.n;if(g.gel.rep.includes(null))break;
-    const{rep,p,quoi,mine,par}=g.gel;g.gel=null;public_({t:'boum',p,n:rep.slice()});
-    for(const q of[0,1]){fx.push({e:q,a:'salle',son:'boum'});fx.push({e:q,a:'oreille',son:'boum'})}
-    const n=[0,1].map(q=>degat(q,rep[q]));note(par,'infliges',n[1-par]);note(par,'soi',n[par]);if(n[1-par])note(par,'touches');archive({quoi,p,par,n});coup(par,quoi==='Torpille'?'torpille':'saute',{p,n,...ou()});
-    for(const q of[0,1]){dit(q,`${quoi} en ${nom(p)}. ${rep[q]?`Vous prenez ${rep[q]} dégât${rep[q]>1?'s':''}.`:'Vous n\'avez rien.'} ${rep[1-q]?`L'ennemi en prend ${rep[1-q]}.`:'L\'ennemi n\'a rien.'}`)}
-    for(const q of[0,1])if(mine[q]){g.eq[q].mines--;if(numerique(g,q))g.eq[q].mouille=g.eq[q].mouille.filter(m=>!memes(m,p));fx.push({e:q,a:'texte',texte:`Votre mine en ${nom(p)} est détruite.${numerique(g,q)?'':' Rayez-la de votre carte.'}`,r:'capitaine'})}
-    for(const q of[0,1])if(par===q||rep[1-q])marque(q,{k:'boum',p,n:rep[1-q]});
-    bilan();
-    for(const q of[0,1])if(rep[q])alerte(q,2.3);else if(par===q&&!rep[1-q])pasPot(q,2.3,quoi==='Torpille'?'tirperdu':'paspot');else if(rep[1-q]||par===1-q)pot(q,2); // touché, ou tir perdu ; sinon l'ennemi est touché ou nous a ratés
+    const{boums}=g.gel,n=carte?boums.map(b=>coupPorte(g,b,t.pos)):[].concat(act.n);
+    if(n.length!==boums.length||!n.every(x=>[0,1,2].includes(x)))return non('Réponse inconnue.');
+    g.gel.rep[e]=n;if(g.gel.rep.includes(null))break;
+    /* Toute la réaction compte avant de chercher qui a coulé. */
+    const{rep:dit_,par}=g.gel,rep=dit_.map(l=>l.reduce((x,y)=>x+y,0)),{k:genre,p}=boums[0],quoi=BOUMS[genre],suite=boums.slice(1);g.gel=null;
+    boums.forEach((b,i)=>{const r=dit_.map(l=>l[i]);public_({t:'boum',k:b.k,p:b.p,n:r});
+      for(const q of[0,1]){fx.push({e:q,a:'salle',son:'boum',ret:i*ECHO});fx.push({e:q,a:'oreille',son:'boum',ret:i*ECHO})}
+      const n=[0,1].map(q=>degat(q,r[q]));note(par,'infliges',n[1-par]);note(par,'soi',n[par]);archive({quoi:BOUMS[b.k],p:b.p,par,n,suite:i>0||undefined});
+      coup(par,i?'chaine':b.k==='mine'?'saute':b.k,Object.assign({p:b.p,n,...ou()},i&&{q:b.e}));
+      if(i){note(b.e,'chaine');retire(b)}
+      for(const q of[0,1])if(par===q||r[1-q])marque(q,{k:'boum',g:b.k,p:b.p,n:r[1-q]})});
+    if(rep[1-par])note(par,'touches');
+    const fin=(suite.length)*ECHO;
+    for(const q of[0,1]){const texte=`${quoi} en ${nom(p)}. ${suite.length?`Réaction en chaîne : mine${suite.length>1?'s':''} en ${suite.map(b=>nom(b.p)).join(', ')}. `:''}${rep[q]?`Vous prenez ${rep[q]} dégât${rep[q]>1?'s':''}.`:'Vous n\'avez rien.'} ${rep[1-q]?`L'ennemi en prend ${rep[1-q]}.`:'L\'ennemi n\'a rien.'}`;dit(q,texte);
+      const m=suite.filter(b=>b.e===q).map(b=>nom(b.p));if(m.length)fx.push({e:q,a:'texte',texte:`${texte} ${m.length>1?'Vos mines':'Votre mine'} en ${m.join(', ')} ${m.length>1?'ont':'a'} sauté aussi.${numerique(g,q)?'':` Rayez-${m.length>1?'les':'la'} de votre carte.`}`,r:'capitaine'})}
+    bilan(fin);
+    for(const q of[0,1])if(rep[q])alerte(q,fin+2.3);else if(par===q&&!rep[1-q])pasPot(q,fin+2.3,genre==='torpille'?'tirperdu':'paspot');else if(rep[1-q]||par===1-q)pot(q,fin+2); // touché, ou tir perdu ; sinon l'ennemi est touché ou nous a ratés
     break}
   case'drone':{
     if(role!=='capitaine'||!g.gel||g.gel.t!=='drone'||!attendu(g,e))return non('Aucun drone en attente.');
@@ -229,7 +250,8 @@ function joue(g,e,role,act){
       if(role!=='capitaine')return non(`${SYS[k].nom} : pas prêt.`);
       t.du=1;note(e,'tot');coup(e,'rate',{s:k,quoi:'tot'});salle('rate');dit(e,`${SYS[k].nom} : pas prêt. Le mécano doit cocher une radiation.`);
       mecano('geiger',`${SYS[k].nom} lancé trop tôt : cochez une radiation, dans le panneau de votre choix.`,.5);pasPot(e,1.1);break}
-    if(k==='torpille'&&!surCarte(act.p))return non('Choisissez une case.');
+    if((k==='torpille'||k==='mine')&&!(surCarte(act.p)&&(!g.mer||enMer(g,act.p))))return non('Choisissez une case en mer.');
+    if(k==='mine'&&dedans(t.mouille,act.p))return non('Vous avez déjà une mine sur cette case.');
     if(k==='drone'&&!unSecteur(act.s))return non('Choisissez un secteur.');
     if(carte&&['torpille','mine','silence'].includes(k)&&!(surCarte(act.p)&&dedans(cibles(g,t,k),act.p)))return non('Case hors de portée.');
     t.jauge[k]=0;
@@ -240,8 +262,8 @@ function joue(g,e,role,act){
     if(['torpille','mine','silence'].includes(k))marque(a,k==='torpille'?{k,p:act.p}:{k});
     if(carte&&['torpille','mine','silence'].includes(k))t.retour=0; // la route a servi : elle ne se corrige plus
     note(e,k);t.bloque=k==='silence'?2:1; // le silence est lui-même un déplacement : il faut encore un cap après lui
-    if(k==='torpille'){g.gel={t:'boum',par:e,quoi:'Torpille',p:act.p,rep:[null,null],mine:[false,false]};salle('torpille');oreille('torpille',{voix:'torp'});fx.push({e:a,a:'salle',son:'approche'});dit(e,`Torpille vers ${nom(act.p)}. Tout s'arrête.`);dit(a,`STOP ! L'ennemi tire une torpille en ${nom(act.p)}.`)}
-    if(k==='mine'){t.mines++;if(carte){t.mouille.push(act.p);coup(e,'mine',{p:act.p,...ou()})}salle('chaine');oreille('chaine',{voix:'mine'});dit(e,carte?`STOP ! Mine larguée en ${nom(act.p)}.`:'STOP ! Mine larguée. Notez sa case sur votre carte.');dit(a,'STOP ! L\'ennemi a largué une mine.')}
+    if(k==='torpille'){explose({k,p:act.p,e});salle('torpille');oreille('torpille',{voix:'torp'});fx.push({e:a,a:'salle',son:'approche'});dit(e,`Torpille vers ${nom(act.p)}. Tout s'arrête.`);dit(a,`STOP ! L'ennemi tire une torpille en ${nom(act.p)}.`)}
+    if(k==='mine'){t.mouille.push(act.p);t.mines=t.mouille.length;if(carte){coup(e,'mine',{p:act.p,...ou()})}salle('chaine');oreille('chaine',{voix:'mine'});dit(e,carte?`STOP ! Mine larguée en ${nom(act.p)}.`:`STOP ! Mine larguée. Notez ${nom(act.p)} sur votre carte.`);dit(a,'STOP ! L\'ennemi a largué une mine.')}
     if(k==='silence'){salle('silence');oreille('silence');if(carte){const n=trajet(act.p,t.pos),d=n?Object.keys(DIR).find(d=>memes(pas(t.pos,d,n),act.p)):'?',de=t.trace.length;coup(e,'silence',{de:t.pos,p:act.p});avanceVers(d,n);for(let i=0;i<n;i++)(t.muets=t.muets||[]).push(de+i);if(dur)t.ordre=d;dit(e,`Silence : ${n?`${n} case${n>1?'s':''} ${VERS[d]}`:'on ne bouge pas'}. Le second et le mécano jouent une fois.`)}
       else dit(e,'STOP ! Silence : 0 à 4 cases en ligne droite, direction montrée du pouce. Le second et le mécano jouent une fois.');dit(a,'STOP ! L\'ennemi passe en silence : 0 à 4 cases en ligne droite.')}
     if(k==='drone'){g.gel={t:'drone',cible:a,s:act.s};salle('ping');oreille('ping');dit(e,`Drone lancé sur le secteur ${act.s}. On attend la réponse.`);dit(a,`STOP ! Drone ennemi sur le secteur ${act.s}.`)}
@@ -253,8 +275,8 @@ function joue(g,e,role,act){
     if(!t.mines)return non('Vous n\'avez pas de mine à l\'eau.');
     if(t.secu)return non('Impossible en surface.');if(g.gel)return non('Attendez la réponse en cours.');
     if(!surCarte(act.p))return non('Choisissez une case.');
-    if(carte){if(!dedans(t.mouille,act.p))return non('Vous n\'avez pas de mine sur cette case.');t.mouille=t.mouille.filter(m=>!memes(m,act.p))}
-    t.mines--;note(e,'saute');g.gel={t:'boum',par:e,quoi:'Mine',p:act.p,rep:[null,null],mine:[false,false]};dit(e,`Mine déclenchée en ${nom(act.p)}.`);dit(a,`STOP ! Une mine ennemie saute en ${nom(act.p)}.`);break}
+    if(!dedans(t.mouille,act.p))return non('Vous n\'avez pas de mine sur cette case.');
+    retire({p:act.p,e});note(e,'saute');explose({k:'mine',p:act.p,e});dit(e,`Mine déclenchée en ${nom(act.p)}.`);dit(a,`STOP ! Une mine ennemie saute en ${nom(act.p)}.`);break}
   case'surface':{
     if(role!=='capitaine')return non('Seul le capitaine ordonne la surface.');
     if(t.secu)return non('Vous êtes déjà en surface.');if(g.gel)return non('Attendez la réponse en cours.');
@@ -268,21 +290,21 @@ function joue(g,e,role,act){
 
 /* Ce qu'une équipe a le droit de voir, réduit aux postes tenus par l'appareil. */
 function vue(g,e,roles){
-  const t=g.eq[e],l=g.gel,v={phase:g.phase,gagnant:g.gagnant,coque:t.coque,ennemi:g.eq[1-e].coque,secu:t.secu,appel:t.appel||null,exige:g.oreille||'normale',bande:g.bande||BANDE,pret:t.pret,gel:l&&{t:l.t,moi:attendu(g,e),quoi:l.quoi,p:l.p,s:l.s}};
+  const t=g.eq[e],l=g.gel,v={phase:g.phase,gagnant:g.gagnant,coque:t.coque,ennemi:g.eq[1-e].coque,secu:t.secu,appel:t.appel||null,exige:g.oreille||'normale',bande:g.bande||BANDE,pret:t.pret,gel:l&&{t:l.t,moi:attendu(g,e),quoi:l.quoi,p:l.p,s:l.s,boums:l.boums&&l.boums.map(({k,p})=>({k,p}))}};
   if(roles.includes('second')||roles.includes('capitaine'))v.bloque=t.bloque;
   if(roles.includes('second')){v.jauge=t.jauge;v.tailles=g.tailles;v.dispo={};for(const k in SYS)v.dispo[k]=dispo(g,e,k)}
-  if(roles.includes('capitaine')){v.mines=t.mines;v.calme=calme(g,e)}
+  if(roles.includes('capitaine')){v.mines=t.mines;v.mouille=t.mouille;v.calme=calme(g,e)}
   if(roles.includes('mecano')){v.barre=t.barre;v.dose=t.dose;v.du=t.du||0;v.cases=g.cases;v.plan=g.plan;v.panne={};for(const y of['arme','detec','spec'])v.panne[y]=enPanne(g,t,y)}
   if(numerique(g,e)){v.mer=g.mer;if(v.gel)v.gel.moi=v.gel.moi&&l.t==='sonar';
     if(strict(g)){v.ordre=t.ordre;v.reste={s:!!t.ordre&&!t.suit.s,m:!!t.ordre&&!t.suit.m}}
-    if(roles.includes('capitaine')){v.pos=t.pos;v.route=t.route;v.mouille=t.mouille;v.tourIA=tourIA(g,e);v.caps=t.ordre||v.tourIA?[]:caps(g,t);v.retour=!!g.num&&!!t.retour&&!t.secu&&!l;v.bouche=!!t.pos&&!caps(g,t).length;v.cibles={};if(!t.pos)v.cibles.depart=cibles(g,t,'depart');else for(const k of['torpille','mine','silence','saute'])v.cibles[k]=cibles(g,t,k)}}
+    if(roles.includes('capitaine')){v.pos=t.pos;v.route=t.route;v.tourIA=tourIA(g,e);v.caps=t.ordre||v.tourIA?[]:caps(g,t);v.retour=!!g.num&&!!t.retour&&!t.secu&&!l;v.bouche=!!t.pos&&!caps(g,t).length;v.cibles={};if(!t.pos)v.cibles.depart=cibles(g,t,'depart');else for(const k of['torpille','mine','silence','saute'])v.cibles[k]=cibles(g,t,k)}}
   /* Au rapport, on montre la route de chaque équipe qui avait la carte à l'écran. */
   if(g.mer&&g.phase==='fin'){v.fond=g.mer;[v.nous,v.eux]=[e,1-e].map(q=>[g.eq[q],numerique(g,q)]).map(([x,oui])=>!oui?null:({pos:x.pos,trace:x.trace,muets:x.muets||[],mouille:x.mouille}))}
-  if(g.phase==='fin'&&g.stat)v.bilan={id:g.id,quand:g.vu,temps:g.temps,nous:g.stat[e],eux:g.stat[1-e],degats:g.degats.map(d=>({m:d.m,quoi:d.quoi,p:d.p,nous:d.n[e],eux:d.n[1-e]}))};
+  if(g.phase==='fin'&&g.stat)v.bilan={id:g.id,quand:g.vu,temps:g.temps,nous:g.stat[e],eux:g.stat[1-e],degats:g.degats.map(d=>({m:d.m,quoi:d.quoi,p:d.p,suite:d.suite,nous:d.n[e],eux:d.n[1-e]}))};
   /* Dans les coups, l'équipe 0 est toujours la nôtre. */
-  if(v.bilan&&g.coups){const tour=l=>e?[l[1],l[0]]:l;v.bilan.coups=g.coups.map(c=>Object.assign({},c,{m:Math.round(c.m/1000),e:c.e===e?0:1},c.o&&{o:tour(c.o)},c.n&&{n:tour(c.n)}))}
+  if(v.bilan&&g.coups){const tour=l=>e?[l[1],l[0]]:l;v.bilan.coups=g.coups.map(c=>Object.assign({},c,{m:Math.round(c.m/1000),e:c.e===e?0:1},c.o&&{o:tour(c.o)},c.n&&{n:tour(c.n)},c.q!==undefined&&{q:c.q===e?0:1}))}
   return v}
 
-const M={NB,LET,DIR,SYS,TYPES,CARTE,PLAN,TAILLES,COQUE,CHANT,BANDE,nom,numerique,strict,nouvelle,joue,vue,dispo,peut,complete,enPanne,enMer,secteur,ecart,trajet,portee,souffle,pas,cibles,caps,vrai,VERS};
+const M={NB,LET,DIR,SYS,TYPES,CARTE,PLAN,TAILLES,COQUE,CHANT,BANDE,nom,numerique,strict,nouvelle,joue,vue,dispo,peut,complete,enPanne,enMer,secteur,ecart,trajet,portee,souffle,coupPorte,reaction,libre,BOUMS,pas,cibles,caps,vrai,VERS};
 if(typeof module!=='undefined')module.exports=M;else racine.Moteur=M;
 })(typeof window!=='undefined'?window:globalThis);

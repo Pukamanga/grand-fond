@@ -31,14 +31,14 @@ const VERDICTS={
   defaite:{titre:'Défaite',coups:1,mots:['Il s\'avère que vous étiez le Double.','Votre courage sera cité dans une note que personne ne lira.']},
   egalite:{titre:'Tous au fond',coups:2,mots:['Le Service découvre que les deux étaient à lui.']}};
 const LIGNES=[
-  ['Combat',[['coque','Coque restante, sur 4'],['infliges','Dégâts infligés à l\'ennemi'],['soi','Dégâts de ses propres tirs'],['avaries','Dégâts par avarie'],['torpille','Torpilles tirées'],['mine','Mines larguées'],['saute','Mines déclenchées'],['touches','Tirs et mines au but']]],
+  ['Combat',[['coque','Coque restante, sur 4'],['infliges','Dégâts infligés à l\'ennemi'],['soi','Dégâts de ses propres tirs'],['avaries','Dégâts par avarie'],['torpille','Torpilles tirées'],['mine','Mines larguées'],['saute','Mines déclenchées'],['chaine','Mines parties en chaîne'],['touches','Tirs et mines au but']]],
   ['Systèmes',[['drone','Drones lancés'],['vus','Drones au bon endroit'],['sonar','Sonars lancés'],['silence','Silences'],['scenario','Scénarios'],['tot','Lancements trop tôt'],['panne','Lancements en panne']]],
   ['Machines',[['caps','Caps suivis par l\'équipage'],['crans','Crans de jauge cochés'],['barres','Symboles barrés'],['pannes','Mises en panne'],['circuits','Circuits réparés'],['doses','Radiations de punition']]],
   ['Surface',[['surfaces','Passages en surface'],['rates','Tracés ratés'],['appels','Appels du Général'],['chant','Secondes chantées juste']]]];
 const minutes=ms=>Math.floor(ms/6e4);
 const duree=ms=>{const m=minutes(ms);return m<1?'moins d\'une minute':m<60?`${m} min`:`${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')}`};
 const CAUSES={panneau:'Panneau entièrement barré',radiation:'Réacteur saturé'};
-const cause=d=>CAUSES[d.quoi]||`${d.quoi} en ${Moteur.nom(d.p)}`;
+const cause=d=>CAUSES[d.quoi]||`${d.quoi} en ${Moteur.nom(d.p)}${d.suite?', en chaîne':''}`;
 
 /* ---------- rapport ---------- */
 const nombre=n=>`<td${n?'':' class="nul"'}>${n}</td>`;

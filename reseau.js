@@ -1,7 +1,7 @@
 /* Liaison directe entre téléphones (WebRTC, via PeerJS).
    L'appareil qui crée la partie est l'hôte : il garde l'état complet et n'envoie à chacun que ce que son poste peut voir. */
 const Reseau=(()=>{
-const PREFIXE='grandfond-v9-',ROLES=['capitaine','second','mecano','oreille'],APPELS=[0,.2,1],OREILLES=['indulgente','normale','severe'],bonneBande=b=>b>=14&&b<=44;
+const PREFIXE='grandfond-v10-',ROLES=['capitaine','second','mecano','oreille'],APPELS=[0,.2,1],OREILLES=['indulgente','normale','severe'],bonneBande=b=>b>=14&&b<=44;
 const lis=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},ecris=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 const hasard=n=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return[...crypto.getRandomValues(new Uint8Array(n))].map(x=>a[x%a.length]).join('')};
 let cle=lis('gf-cle');if(!cle){cle=hasard(16);ecris('gf-cle',cle)}
@@ -92,7 +92,7 @@ function accueille(c){let j=null;
 async function cree(n,reprise,contreIA){nom=n;arret=false;const r=reprise&&lis('gf-hote');code=r?r.code:hasard(4);
   for(let essai=0;;essai++){try{peer=await ouvrePeer(PREFIXE+code);break}catch(e){if(e.type!=='unavailable-id'||essai>12)throw e;if(r)await new Promise(ok=>setTimeout(ok,5000));else code=hasard(4)}}
   if(arret){peer.destroy();return}
-  hote={code,six:r?!!r.six:false,appel:r&&APPELS.includes(r.appel)?r.appel:.2,oreille:r&&OREILLES.includes(r.oreille)?r.oreille:'normale',bande:r&&bonneBande(r.bande)?r.bande:Moteur.BANDE,ia:r?bonneIA(r.ia):contreIA?{niveau:'apprenti',rythme:0,mer:0}:null,num:r&&Array.isArray(r.num)?[!!r.num[0],!!r.num[1]]:[false,false],mer:r&&bonneMer(r.mer)?r.mer:0,iles:bonnesIles(lis('gf-iles'))?lis('gf-iles'):RIEN.slice(),g:r&&r.g&&r.g.v===5?r.g:null,joueurs:{}};
+  hote={code,six:r?!!r.six:false,appel:r&&APPELS.includes(r.appel)?r.appel:.2,oreille:r&&OREILLES.includes(r.oreille)?r.oreille:'normale',bande:r&&bonneBande(r.bande)?r.bande:Moteur.BANDE,ia:r?bonneIA(r.ia):contreIA?{niveau:'apprenti',rythme:0,mer:0}:null,num:r&&Array.isArray(r.num)?[!!r.num[0],!!r.num[1]]:[false,false],mer:r&&bonneMer(r.mer)?r.mer:0,iles:bonnesIles(lis('gf-iles'))?lis('gf-iles'):RIEN.slice(),g:r&&r.g&&r.g.v===6?r.g:null,joueurs:{}};
   for(const j of r?r.joueurs:[])hote.joueurs[j.cle]=Object.assign({la:false},j);
   const moi=hote.joueurs[cle]||(hote.joueurs[cle]={cle,eq:0,roles:[]});Object.assign(moi,{nom,la:true,peer:peer.id});
   peer.on('connection',accueille);emet('etat','ok');publie()}

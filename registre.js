@@ -19,7 +19,7 @@ function fiche(vue,salon){const b=vue&&vue.phase==='fin'&&vue.bilan;if(!b||!b.id
 /* Un coup joué : moment en secondes, équipe (0 : la nôtre), genre, puis ce que le genre demande. Voir coup() dans moteur.js. */
 const ent=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b,case_=p=>Array.isArray(p)&&p.length===2&&p.every(v=>ent(v,0,14)),deux=(l,f)=>Array.isArray(l)&&l.length===2&&l.every(f),places=c=>deux(c.o,case_);
 const tir=c=>case_(c.p)&&places(c)&&deux(c.n,n=>ent(n,0,2)),SYSTEMES=['mine','torpille','drone','sonar','silence','scenario'];
-const GENRES={depart:c=>case_(c.p),cap:c=>['N','E','S','O'].includes(c.d)&&case_(c.p),silence:c=>case_(c.de)&&case_(c.p),torpille:tir,saute:tir,mine:c=>case_(c.p)&&places(c),drone:c=>ent(c.s,1,9)&&typeof c.oui==='boolean'&&places(c),
+const GENRES={depart:c=>case_(c.p),cap:c=>['N','E','S','O'].includes(c.d)&&case_(c.p),silence:c=>case_(c.de)&&case_(c.p),torpille:tir,saute:tir,chaine:c=>tir(c)&&ent(c.q,0,1),mine:c=>case_(c.p)&&places(c),drone:c=>ent(c.s,1,9)&&typeof c.oui==='boolean'&&places(c),
   sonar:c=>places(c)&&deux(c.r,i=>!!i&&['ligne','colonne','secteur'].includes(i.k)&&(ent(i.v,1,15)||/^[A-O]$/.test(i.v))),surface:c=>ent(c.s,1,9)&&places(c),rate:c=>SYSTEMES.includes(c.s)&&['tot','panne'].includes(c.quoi),avarie:c=>['panneau','radiation'].includes(c.quoi),plonge:()=>true,scenario:()=>true};
 const bonCoup=c=>!!c&&Number.isFinite(c.m)&&(c.e===0||c.e===1)&&Object.hasOwn(GENRES,c.k)&&GENRES[c.k](c);
 /* Une fiche relue en ligne doit avoir la bonne forme avant d'être affichée. */

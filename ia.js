@@ -112,23 +112,30 @@ const place=(g,route,p,max=45)=>{const vu=new Set(route.map(id));vu.add(id(p));c
 
 /* ---------- décision de l'équipe m, sans horloge : {role, a} ou null ---------- */
 const espoir=(l,p)=>l.reduce((s,[q,x])=>s+x*M.souffle(q,p),0);
+/* Toute la réaction qu'un tir déclencherait, parmi ses propres mines : celles de l'ennemi, il ne sait pas où elles sont. */
+const suites=(g,m,b)=>{const l=[[],[]];l[m]=g.eq[m].mouille.filter(p=>id(p)!==id(b.p)||b.k!=='mine');return M.reaction(g,{...b,e:m},l)};
+const total=(g,l,q)=>l.reduce((s,b)=>s+M.coupPorte(g,b,q),0);
+const obstacles=t=>t.route.concat(t.mouille);
 function systeme(g,m,niv,mem){
   const t=g.eq[m],pretes=k=>M.dispo(g,m,k)&&!M.enPanne(g,t,SYS[k].type),eux=mem.eux.cases();
-  const mieux=l=>l.filter(p=>M.ecart(p,t.pos)>1).map(p=>[p,espoir(eux,p)]).sort((a,b)=>b[1]-a[1])[0];
-  const mine=mieux(t.mouille);if(mine&&mine[1]>=niv.seuil)return{role:'capitaine',a:{t:'saute',p:mine[0]}};
-  if(pretes('torpille')){const c=mieux(M.cibles(g,t,'torpille'));if(c&&c[1]>=niv.seuil)return{role:'capitaine',a:{t:'systeme',k:'torpille',p:c[0]}}}
+  /* Jamais un tir dont la réaction le toucherait lui-même. */
+  const reste=g.eq[1-m].coque,mieux=(l,k)=>l.map(p=>[p,suites(g,m,{k,p})]).filter(([,b])=>!total(g,b,t.pos)).map(([p,b])=>[p,eux.reduce((s,[q,x])=>s+x*Math.min(reste,total(g,b,q)),0)]).sort((a,b)=>b[1]-a[1])[0];
+  const mine=mieux(t.mouille,'mine');if(mine&&mine[1]>=niv.seuil)return{role:'capitaine',a:{t:'saute',p:mine[0]}};
+  if(pretes('torpille')){const c=mieux(M.cibles(g,t,'torpille'),'torpille');if(c&&c[1]>=niv.seuil)return{role:'capitaine',a:{t:'systeme',k:'torpille',p:c[0]}}}
   if(doute(eux)>7&&Math.random()<niv.detec){
     if(pretes('sonar'))return{role:'second',a:{t:'systeme',k:'sonar'}};
     if(pretes('drone')){const s=Array(10).fill(0);for(const[p,x]of eux)s[M.secteur(p)]+=x;const b=s.map((x,i)=>[i,Math.abs(x-.5)]).slice(1).sort((a,b)=>a[1]-b[1])[0];if(b[1]<.42)return{role:'second',a:{t:'systeme',k:'drone',s:b[0]}}}}
-  if(pretes('silence')&&Math.random()<niv.silence&&doute(mem.moi.cases())<=12){const c=M.cibles(g,t,'silence').slice(1).map(p=>[p,place(g,t.route,p)+M.trajet(p,t.pos)*3+Math.random()*14]).sort((a,b)=>b[1]-a[1])[0];if(c&&c[1]>12)return{role:'capitaine',a:{t:'systeme',k:'silence',p:c[0]}}}
-  if(pretes('mine')&&t.mouille.length<3){const c=M.cibles(g,t,'mine').map(p=>[p,espoir(eux,p)*4-(M.caps(g,t).some(d=>id(M.pas(t.pos,d))===id(p))?1:0)+Math.random()]).sort((a,b)=>b[1]-a[1])[0];if(c)return{role:'capitaine',a:{t:'systeme',k:'mine',p:c[0]}}}
+  if(pretes('silence')&&Math.random()<niv.silence&&doute(mem.moi.cases())<=12){const c=M.cibles(g,t,'silence').slice(1).map(p=>[p,place(g,obstacles(t),p)+M.trajet(p,t.pos)*3+Math.random()*14]).sort((a,b)=>b[1]-a[1])[0];if(c&&c[1]>12)return{role:'capitaine',a:{t:'systeme',k:'silence',p:c[0]}}}
+  if(pretes('mine')&&t.mouille.length<3){const c=M.cibles(g,t,'mine').filter(p=>place(g,obstacles(t).concat([p]),t.pos)>12).map(p=>[p,espoir(eux,p)*4-(M.caps(g,t).some(d=>id(M.pas(t.pos,d))===id(p))?1:0)+Math.random()]).sort((a,b)=>b[1]-a[1])[0];if(c)return{role:'capitaine',a:{t:'systeme',k:'mine',p:c[0]}}}
   return null}
 function cap(g,m,niv,mem){
   const t=g.eq[m],eux=mem.eux.cases(),arme=t.jauge.torpille>=g.tailles.torpille&&!M.enPanne(g,t,'arme');
   const loin=p=>eux.reduce((s,[q,x])=>s+x*Math.min(12,M.trajet(p,q)),0),sur=doute(eux)<40?niv.flair:.25*niv.flair;
-  const l=M.caps(g,t).map(d=>{const p=M.pas(t.pos,d),n=place(g,t.route,p),c=symbole(g,t,d)[1],e=loin(p);
+  const l=M.caps(g,t).map(d=>{const p=M.pas(t.pos,d),n=place(g,obstacles(t),p),c=symbole(g,t,d)[1],e=loin(p);
     return{d,c,n,v:Math.min(n,45)*.25-c*1.1-(arme?Math.abs(e-3):-Math.min(e,8)*.6)*sur+Math.random()*2.5}}).sort((a,b)=>b.v-a.v);
   const surface={role:'capitaine',a:{t:'surface'}};
+  /* Enfermé par ses propres mines, même après une surface : il en fait sauter une. */
+  if(!l.length&&t.route.length===1&&t.mouille.length)return{role:'capitaine',a:{t:'saute',p:t.mouille.slice().sort((a,b)=>M.ecart(a,t.pos)-M.ecart(b,t.pos))[0]}};
   if(!l.length||l[0].c>=60)return surface;
   const pannes=['arme','detec','spec'].filter(y=>M.enPanne(g,t,y)).length;
   if(l[0].n<1&&t.barre.length>4||t.barre.length>=10&&pannes===3&&doute(mem.moi.cases())>15)return surface;

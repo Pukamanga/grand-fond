@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=53">
+<link rel="stylesheet" href="style.css?v=54">
 </head>
 <body>
 <section id="accueil">
@@ -36,11 +36,13 @@
   <button id="seul">Affronter l'automate</button>
   <button id="reprendre" hidden></button>
   <p id="erreur" role="alert"></p>
+  <button class="musique"></button>
 </section>
 
 <section id="salon" hidden>
   <header><div><p class="doux">Code de la partie</p><h1 id="lecode"></h1></div><button id="partage">Envoyer le lien</button></header>
   <button class="ouvredossier">Mon dossier</button>
+  <button class="musique"></button>
   <p id="salcoupe" role="status" hidden>Liaison coupée. Nouvelle tentative…</p>
   <p class="doux" id="aidesalon">Touchez un poste pour le prendre. À moins de huit, prenez-en plusieurs dans la même équipe.</p>
   <div id="sieges"></div>
@@ -104,7 +106,7 @@
 </section>
 
 <dialog id="drep"><h2 id="rt"></h2>
-  <div id="r-boum"><p>D'après votre carte, où êtes-vous par rapport à cette case ?</p><label class="sw" id="mminee" hidden><input type="checkbox" id="minee"> J'avais une mine sur cette case : elle est détruite</label><button data-n="2">Dessus<small>2 dégâts</small></button><button data-n="1">Juste à côté, même en diagonale<small>1 dégât</small></button><button data-n="0">Plus loin<small>Aucun dégât</small></button></div>
+  <div id="r-boum"><p id="rquoi"></p><div id="rboums"></div><p id="rtotal" role="status"></p><button id="rboum" class="fort">Répondre</button></div>
   <div id="r-drone"><p>Êtes-vous dans ce secteur ?</p><button data-o="1">Oui</button><button data-o="0">Non</button></div>
   <div id="r-sonar"><div class="carte" id="rcarte" hidden></div><div id="rcalque" hidden><p id="rcale" aria-live="polite"></p><button id="rplace">Remettre en place</button></div><p>Donnez une info vraie et une info fausse. Elles partent dans un ordre tiré au sort.</p>
     <fieldset><legend>Info vraie</legend><div class="deux"><select id="svk" aria-label="Type de l'info vraie"></select><select id="svv" aria-label="Valeur vraie"></select></div></fieldset>
@@ -125,18 +127,18 @@
 <dialog id="dconf"><p id="cq"></p><button id="coui" class="fort">Oui</button><button id="cnon">Annuler</button></dialog>
 
 <script src="lib/peerjs.min.js"></script>
-<script src="voix.js?v=53"></script>
-<script src="moteur.js?v=53"></script>
-<script src="son.js?v=53"></script>
-<script src="ia.js?v=53"></script>
-<script src="reseau.js?v=53"></script>
-<script src="pupitres.js?v=53"></script>
-<script src="marseillaise.js?v=53"></script>
-<script src="appel.js?v=53"></script>
-<script src="fin.js?v=53"></script>
-<script src="registre.js?v=53"></script>
-<script src="nuage.js?v=53"></script>
-<script src="dossier.js?v=53"></script>
-<script src="app.js?v=53"></script>
+<script src="voix.js?v=54"></script>
+<script src="moteur.js?v=54"></script>
+<script src="son.js?v=54"></script>
+<script src="ia.js?v=54"></script>
+<script src="reseau.js?v=54"></script>
+<script src="pupitres.js?v=54"></script>
+<script src="marseillaise.js?v=54"></script>
+<script src="appel.js?v=54"></script>
+<script src="fin.js?v=54"></script>
+<script src="registre.js?v=54"></script>
+<script src="nuage.js?v=54"></script>
+<script src="dossier.js?v=54"></script>
+<script src="app.js?v=54"></script>
 </body>
 </html>

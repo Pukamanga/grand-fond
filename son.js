@@ -4,9 +4,9 @@ let ac=null,salle,oreV,oreM,oreHP,casque=false,ambS,ambO,bruit,bal=.45,brute=nul
 const voix={};
 const session=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}};
 /* À appeler depuis un toucher : les navigateurs bloquent le son avant. */
-function ouvre(){
+function ouvre(genre='playback'){
   if(ac){if(ac.state!=='running')ac.resume();return}
-  session('playback');
+  session(genre);
   ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume();
   const lim=ac.createDynamicsCompressor();lim.connect(ac.destination);
   salle=ac.createGain();salle.connect(lim);
@@ -106,12 +106,20 @@ const charge=n=>{if(!ac||repliques[n])return;repliques[n]='attend';fetch(`voix/$
 const replique=(n,seule)=>{const b=repliques[n];if(!ac||!b||b==='attend')return false;const s=ac.createBufferSource(),g=ac.createGain();g.gain.value=1.1;s.buffer=b;s.connect(g);g.connect(seule?salle:ouvreFil());s.start();return true};
 /* Son d'un poste qu'on vient de prendre dans le salon : un seul à la fois, coupé si on rend le poste ou si on plonge. */
 let poste=null;
-const coupePoste=()=>{if(!poste)return;const p=poste;poste=null;p.e.gain.setTargetAtTime(0,ac.currentTime,.03);setTimeout(()=>{try{p.s.stop()}catch(x){}p.e.disconnect()},250)};
+/* Musique d'attente : un fichier long, lu au fil de l'eau pour ménager la mémoire. Les fondus du fichier couvrent la boucle, ceux d'ici les arrêts et les reprises. */
+let fond=null;const VOLUME=.45;
+const musique=(n,duree=3,rembobine=false)=>{if(!fond){if(!n||!ac)return;const el=new Audio('voix/accueil.mp3?v=1'),g=ac.createGain(),creux=ac.createGain();el.loop=true;g.gain.value=0;ac.createMediaElementSource(el).connect(g);g.connect(creux);creux.connect(salle);fond={el,g,creux,n:0,arret:0}}
+  if(n&&fond.el.paused)fond.el.play().catch(()=>{if(fond.n)fond.n=-1});if(fond.n===n)return;fond.n=n;
+  const t=ac.currentTime,p=fond.g.gain,v=p.value;p.cancelScheduledValues(t);p.setValueAtTime(v,t);p.linearRampToValueAtTime(n*VOLUME,t+duree);
+  clearTimeout(fond.arret);if(!n)fond.arret=setTimeout(()=>{fond.el.pause();if(rembobine)fond.el.currentTime=0},duree*1000+100)};
+/* Elle s'efface le temps d'une réplique. */
+const creuse=d=>{if(!fond)return;const t=ac.currentTime,p=fond.creux.gain;p.cancelScheduledValues(t);p.setTargetAtTime(d?.15:1,t,d?.08:.4);if(d)p.setTargetAtTime(1,t+d,.5)};
+const coupePoste=()=>{if(!poste)return;creuse(0);const p=poste;poste=null;p.e.gain.setTargetAtTime(0,ac.currentTime,.03);setTimeout(()=>{try{p.s.stop()}catch(x){}p.e.disconnect()},250)};
 /* Capitaine : « Bonjour bonjour » et un nom au hasard. Les 22 passent tous avant qu'un nom revienne ; seul le prochain est chargé d'avance. */
 const SALUTS=22;let chapeau=[],salut='';
 const tireSalut=()=>{if(!chapeau.length)for(let i=1;i<=SALUTS;i++)chapeau.push('poste-capitaine-'+i);const i=Math.floor(Math.random()*chapeau.length),n=chapeau.splice(i,1)[0];if(n===salut&&chapeau.length){tireSalut();chapeau.push(n)}else salut=n};
 tireSalut();
-const prisePoste=r=>{coupePoste();const cap=r==='capitaine',n=cap?salut:'poste-'+r,b=repliques[n];if(!ac||!cap&&!FICHIERS.includes(n))return;if(!b||b==='attend'){charge(n);return}const s=ac.createBufferSource(),e=ac.createGain(),p={s,e};s.buffer=b;s.connect(e);e.connect(salle);s.onended=()=>{if(poste===p)poste=null};poste=p;s.start();if(cap){tireSalut();charge(salut)}};
+const prisePoste=r=>{coupePoste();const cap=r==='capitaine',n=cap?salut:'poste-'+r,b=repliques[n];if(!ac||!cap&&!FICHIERS.includes(n))return;if(!b||b==='attend'){charge(n);return}const s=ac.createBufferSource(),e=ac.createGain(),p={s,e};s.buffer=b;s.connect(e);e.connect(salle);s.onended=()=>{if(poste===p)poste=null};poste=p;creuse(b.duration);s.start();if(cap){tireSalut();charge(salut)}};
 const battue=fort=>{if(ac)souf(salle,ac.currentTime+.01,.05,fort?.4:.1,'highpass',1800,.7,null,.003)};
 /* Micro branché sur une oreille mécanique, jamais sur les haut-parleurs. */
 const ligne=flux=>{const src=ac.createMediaStreamSource(flux),h=ac.createBiquadFilter(),an=ac.createAnalyser(),piste=flux.getAudioTracks()[0];h.type='highpass';h.frequency.value=85;an.fftSize=4096;src.connect(h);h.connect(an);const buf=new Float32Array(an.fftSize);
@@ -148,5 +156,5 @@ function emission(brut){
   return{flux:dest.stream,muet(v){coupee=v},retient(v){retenue=v;if(v)g.gain.setTargetAtTime(0,ac.currentTime,.012)},coupe(){clearInterval(b);try{src.disconnect();g.disconnect()}catch(e){}}}}
 function coupeFlux(){if(!fluxActif)return;clearInterval(guet);guet=null;if(fluxActif.fin)fluxActif.fin.disconnect();if(surParole)surParole(false);try{fluxActif.src.disconnect()}catch(e){}fluxActif.el.pause();fluxActif.el.srcObject=null;fluxActif=null}
 function voixBrute(on){brute=on;branche()}
-return{prisePoste,coupePoste,coupeLongs,baissePings,emission,avecCasque,charge,replique,set surParole(f){surParole=f},air,murmure,battue,coupeFil,ligne,ouvre,session,balance,ambiance,enSalle,enOreille,secours,flux,coupeFlux,voixBrute,get contexte(){return ac},noms:Object.keys(S)}
+return{musique,prisePoste,coupePoste,coupeLongs,baissePings,emission,avecCasque,charge,replique,set surParole(f){surParole=f},air,murmure,battue,coupeFil,ligne,ouvre,session,balance,ambiance,enSalle,enOreille,secours,flux,coupeFlux,voixBrute,get contexte(){return ac},noms:Object.keys(S)}
 })();
