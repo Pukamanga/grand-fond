@@ -269,13 +269,13 @@ function joue(g,e,role,act){
     if(enPanne(g,t,'spec')){manque('scenario','panne');mecano('geiger','Minos lancé en panne : cochez une radiation, dans le panneau de votre choix.',.5);annonce(b,true);dit(e,`Minos : raté, la jauge est perdue. L'attaque passe, en ${nom(b.p)}.`);break}
     g.gel=null;note(e,'scenario');t.bloque=Math.max(t.bloque,1);revele(b);public_({t:'minos'});coup(e,'minos',{p:b.p,x:b.k,...ou()});salle('parapluie');oreille('parapluie');fx.push({e:a,a:'salle',son:'parapluie'});
     dit(e,`Contre-mesure Minos ! ${BOUMS[b.k]} en ${nom(b.p)} : aucun effet.`);dit(a,`STOP ! Contre-mesure Minos. ${BOUMS[b.k]} en ${nom(b.p)} : aucun effet, et vous ne saurez pas si c'était bien visé.`);pot(e,1.4);pasPot(a,1.4);break}
-  /* En surface, le capitaine peut changer d'équipement. L'ennemi en est prévenu. */
+  /* En surface, le capitaine peut changer d'équipement : sa jauge repart de zéro. L'ennemi en est prévenu. */
   case'equipe':{
     if(!g.ext||role!=='capitaine')return non('Seul le capitaine choisit l\'équipement.');
     if(!t.secu)return non('L\'équipement ne se change qu\'en surface.');if(g.gel)return non('Attendez la réponse en cours.');
     if(!Object.hasOwn(EQUIP,act.eqp)||act.eqp===t.eqp)return non('Choisissez un autre équipement.');
-    const perdues=t.kaos.length;t.eqp=act.eqp;t.kaos=[];t.mines=t.mouille.length;t.jauge.scenario=Math.min(t.jauge.scenario,taille(g,t,'scenario'));
-    coup(e,'equipe',{x:t.eqp});public_({t:'equipe',x:t.eqp});salle('pret');dit(e,`${EQUIP[t.eqp].court} équipé.${perdues?` Vos mines Kaos sont effacées${carte?'':' : rayez-les de votre carte'}.`:''}`);dit(a,`L'ennemi change d'équipement : ${EQUIP[t.eqp].court}.`);break}
+    const perdues=t.kaos.length;t.eqp=act.eqp;t.kaos=[];t.mines=t.mouille.length;t.jauge.scenario=0;
+    coup(e,'equipe',{x:t.eqp});public_({t:'equipe',x:t.eqp});salle('pret');dit(e,`${EQUIP[t.eqp].court} équipé. Jauge à zéro.${perdues?` Vos mines Kaos sont effacées${carte?'':' : rayez-les de votre carte'}.`:''}`);dit(a,`L'ennemi change d'équipement : ${EQUIP[t.eqp].court}.`);break}
   case'drone':{
     if(role!=='capitaine'||!g.gel||g.gel.t!=='drone'||!attendu(g,e))return non('Aucun drone en attente.');
     const s=g.gel.s,oui=carte?secteur(t.pos)===s:act.oui===true;g.gel=null;public_({t:'vudrone',s,oui});marque(a,{k:'drone',s,oui});if(oui)note(a,'vus');coup(a,'drone',{s,oui,...ou()});
