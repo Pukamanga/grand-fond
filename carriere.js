@@ -2,7 +2,9 @@
    Contre l'automate, des pin's sur le béret. Entre humains, des médailles sur la veste et un collier. Rien n'est stocké ici, tout se recalcule ;
    seules les médailles lues dans les coups joués sont notées à part (acquis), car les vieux coups peuvent s'effacer du téléphone. */
 (function(racine){
-const MAX=10,PORTRAITS=['homme','femme'],s=(f,k)=>f.s[k]||0,gagne=f=>f.issue==='victoire',tient=r=>f=>f.postes.includes(r),n_=(n,mot)=>`${n} ${mot}${n>1?'s':''}`;
+/* Les caricatures des copains : le nom du fichier dans img/carriere/, puis le nom affiché. */
+const COPAINS={julie:'Julie',ju:'Ju',tom:'Tom'};
+const MAX=10,PORTRAITS=['homme','femme',...Object.keys(COPAINS)],s=(f,k)=>f.s[k]||0,gagne=f=>f.issue==='victoire',tient=r=>f=>f.postes.includes(r),n_=(n,mot)=>`${n} ${mot}${n>1?'s':''}`;
 const coup=(f,t)=>!!f.coups&&f.coups.some(t);
 /* Les deux sous-marins sur la même case, à un moment quelconque. */
 const voisins=f=>{const p=[null,null];return coup(f,c=>{if(!['depart','cap','silence'].includes(c.k))return false;p[c.e]=c.p;return!!p[0]&&!!p[1]&&p[0][0]===p[1][0]&&p[0][1]===p[1][1]})};
@@ -93,7 +95,7 @@ const dessine=(x,vif,alt)=>{const n=Object.fromEntries(x.v),cotes=range(x.v.map(
 /* Les portraits du salon, une colonne par équipe. gens : [{eq, roles, nom, moi, carte}]. */
 const galerie=(gens,noms,net)=>[0,1].map(e=>{const l=gens.filter(x=>x.eq===e);return`<div class="${l.length>1?'serre':''}">${l.map(x=>{const nom=net(x.nom);return x.carte?`<button class="vignette" data-qui="${gens.indexOf(x)}" aria-label="Voir le portrait de ${nom}">${dessine(x.carte,false)}<b>${nom}</b></button>`:x.moi?`<button class="vignette sans" data-qui="moi"><span class="cadre">Choisir mon portrait</span><b>${nom}</b></button>`:`<div class="vignette sans"><span class="cadre">Portrait en cours d'habilitation</span><b>${nom}</b></div>`}).join('')}</div>`}).join('');
 /* r : réglages du joueur {portrait, portes, acquis}. */
-function page(parties,r){const choix=t=>`<div class="choixportrait" role="group" aria-label="${t}">${PORTRAITS.map((p,i)=>`<button data-portrait="${p}" aria-label="Portrait ${i+1}" aria-pressed="${r.portrait===p}">${img(p)}</button>`).join('')}</div>`;
+function page(parties,r){const choix=t=>`<div class="choixportrait" role="group" aria-label="${t}">${PORTRAITS.map((p,i)=>`<button data-portrait="${p}" aria-label="Portrait ${COPAINS[p]?'de '+COPAINS[p]:i+1}" aria-pressed="${r.portrait===p}">${img(p)}${COPAINS[p]?`<b>${COPAINS[p]}</b>`:''}</button>`).join('')}</div>`;
   if(!r.portrait)return`<h3>Votre portrait officiel</h3><p>Choisissez un portrait. Le Service y accrochera vos décorations.</p>${choix('Choisir un portrait')}`;
   const g=calcule(parties,r.acquis),l=DECOS.filter(d=>g[d.id]),reste=DECOS.length-l.length;
   return`<h3>Votre portrait officiel</h3>${dessine(carte(parties,r),true,'Votre portrait officiel')}${l.length?'<p>Touchez une décoration pour lire son motif.</p><p class="citation">Toutes sont à rendre lundi. Comme nous sommes toujours le mardi 15 mars 1960, personne n\'a jamais rien rendu, et les vestes se remplissent.</p>':'<p>Aucune décoration pour l\'instant. Le Service reste confiant, par principe.</p>'}
