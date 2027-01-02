@@ -157,7 +157,7 @@ function joue(g,e,role,act){
   /* Le sous-marin avance sur la carte ; si toutes les jauges sont pleines, le second n'a rien à faire. */
   const avanceVers=(d,n)=>{for(let i=0;i<n;i++){t.pos=pas(t.pos,d);t.route.push(t.pos);t.trace.push(t.pos)}if(!dur)return;t.fait={};t.suit={s:Object.keys(SYS).every(k=>k==='scenario'&&!g.ext||t.hs.includes(k)||t.jauge[k]>=taille(g,t,k)),m:false}};
   const plonge=quoi=>{vide();coup(e,'plonge');salle('ballast',.8);oreille('ballast',{ret:.8});dit(e,quoi+', pannes effacées. Plongée !');dit(a,'L\'ennemi replonge.');pot(e,3.4)};
-  const avarie=fini=>{vide();salle('boum');const n=[0,0];n[e]=degat(e,1);note(e,'avaries',n[e]);archive({quoi:fini,n});coup(e,'avarie',{quoi:fini});dit(e,'Avarie aux machines : 1 dégât.');mecano('',(fini==='radiation'?'Toutes les radiations sont barrées':'Un panneau est entièrement barré')+' : 1 dégât. La planche est effacée.');dit(a,'L\'ennemi subit 1 dégât.');bilan();pot(a,.3);alerte(e,2.3)};
+  const avarie=fini=>{vide();salle('degat');const n=[0,0];n[e]=degat(e,1);note(e,'avaries',n[e]);archive({quoi:fini,n});coup(e,'avarie',{quoi:fini});dit(e,'Avarie aux machines : 1 dégât.');mecano('',(fini==='radiation'?'Toutes les radiations sont barrées':'Un panneau est entièrement barré')+' : 1 dégât. La planche est effacée.');dit(a,'L\'ennemi subit 1 dégât.');bilan();pot(a,.3);alerte(e,2.3)};
   if(g.phase==='fin')return non('La partie est finie.');
 
   if(g.phase==='depart'){
@@ -253,7 +253,7 @@ function joue(g,e,role,act){
     /* Toute la réaction compte avant de chercher qui a coulé. */
     const{rep:dit_,par}=g.gel,rep=dit_.map(l=>l.reduce((x,y)=>x+y,0)),{k:genre,p}=boums[0],quoi=BOUMS[genre],suite=boums.slice(1);g.gel=null;
     boums.forEach((b,i)=>{const r=dit_.map(l=>l[i]);public_({t:'boum',k:b.k,p:b.p,n:r});
-      for(const q of[0,1]){fx.push({e:q,a:'salle',son:'boum',ret:i*ECHO});fx.push({e:q,a:'oreille',son:'boum',ret:i*ECHO})}
+      for(const q of[0,1]){fx.push({e:q,a:'salle',son:i===dit_.map(l=>l.findIndex(x=>x))[q]?(rep[q]>1?'degatfort':'degat'):!i&&b.k==='torpille'&&q===par?'impact':'boum',ret:i*ECHO});fx.push({e:q,a:'oreille',son:'boum',ret:i*ECHO})}
       const n=[0,1].map(q=>degat(q,r[q]));note(par,'infliges',n[1-par]);note(par,'soi',n[par]);archive({quoi:BOUMS[b.k],p:b.p,par,n,suite:i>0||undefined});
       coup(par,i?'chaine':b.k==='mine'?'saute':b.k,Object.assign({p:b.p,n,...ou()},i&&{q:b.e},i&&b.k==='kaos'&&{x:'kaos'}));
       if(i){note(b.e,'chaine');retire(b)}

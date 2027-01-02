@@ -15,6 +15,8 @@ Site statique : ouvrir `index.html` derrière une adresse HTTPS (le micro l'exig
 - `voix/cap-*.mp3`, `voix/auto-*.mp3` : caps parlés contre l'automate, voix de synthèse Piper « siwis » (corpus SIWIS, CC BY 4.0), modifiée
 - `voix/pret-*.mp3` : annonces des systèmes et des équipements chargés de l'automate, voix de synthèse féminine Supertonic 3 (Supertone, modèle sous licence OpenRAIL-M)
 - `voix/poste-*.mp3`, `voix/mine.mp3`, `voix/tirperdu.mp3`, `voix/dronevu.mp3`, `voix/equipements.mp3`, `voix/bienmal.mp3`, `voix/kraken.mp3` : extraits de films, au choix d'un poste (22 variantes pour le capitaine, tirées au hasard), au largage d'une mine, pour une torpille perdue, pour un drone bien placé, à la plongée avec les équipements spéciaux, au changement d'équipement en surface et au tir d'un Kraken
+- `voix/impact.mp3` : explosion sous-marine (Dragon Studio), fournie par les joueurs, chez l'équipe dont la torpille explose
+- `voix/degat.mp3` : explosion (Dragon Studio), fournie par les joueurs, chez l'équipe qui prend un dégât, avant l'alarme
 - `voix/alleluia.mp3` : alléluia de Worms Armageddon, pour la torpille Asgard (complet si elle touche, `alleluiacourt.mp3` sinon), fourni par les joueurs
 - `voix/accueil.mp3` : musique d'attente fournie par les joueurs, à l'accueil et dans le salon, jamais en partie
 - « OK second » et « OK mécano » (dans `voix.js`) : enregistrés par les joueurs
