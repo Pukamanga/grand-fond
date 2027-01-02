@@ -322,7 +322,7 @@ function joue(g,e,role,act){
     if(carte&&place)t.retour=0; // la route a servi : elle ne se corrige plus
     note(e,k);t.bloque=k==='silence'?2:1; // le silence est lui-même un déplacement : il faut encore un cap après lui
     if(['torpille','kraken','asgard'].includes(genre)){const b={k:genre,p:act.p,e},suite=genre!=='asgard'||minos()?'':perdu(b)?'asgardperdu':'asgard'; // face à Minos, l'alléluia attend la décision : il dirait si le tir va toucher
-      salle(genre==='kraken'?'sillage':suite||'torpille');oreille('torpille',genre==='kraken'?{}:{voix:'torp'});fx.push({e:a,a:'salle',son:'approche'+suite});attaque(b)}
+      salle(genre==='kraken'?'kraken':suite||'torpille');oreille('torpille',genre==='kraken'?{}:{voix:'torp'});fx.push({e:a,a:'salle',son:'approche'+suite});attaque(b)}
     if(k==='mine'){t.mouille.push(act.p);t.mines++;if(carte){coup(e,'mine',{p:act.p,...ou()})}salle('chaine');oreille('chaine',{voix:'mine'});dit(e,carte?`STOP ! Mine larguée en ${nom(act.p)}.`:`STOP ! Mine larguée. Notez ${nom(act.p)} sur votre carte.`);dit(a,'STOP ! L\'ennemi a largué une mine.')}
     if(k==='silence'){salle('silence');oreille('silence');if(carte){const n=trajet(act.p,t.pos),d=n?Object.keys(DIR).find(d=>memes(pas(t.pos,d,n),act.p)):'?',de=t.trace.length;coup(e,'silence',{de:t.pos,p:act.p});avanceVers(d,n);for(let i=0;i<n;i++)(t.muets=t.muets||[]).push(de+i);if(dur)t.ordre=d;dit(e,`Silence : ${n?`${n} case${n>1?'s':''} ${VERS[d]}`:'on ne bouge pas'}. Le second et le mécano jouent une fois.`)}
       else dit(e,'STOP ! Silence : 0 à 4 cases en ligne droite, direction montrée du pouce. Le second et le mécano jouent une fois.');dit(a,'STOP ! L\'ennemi passe en silence : 0 à 4 cases en ligne droite.')}
