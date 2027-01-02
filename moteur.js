@@ -135,9 +135,13 @@ function joue(g,e,role,act){
     asgard:p=>[`Torpille Asgard vers ${p}. Tout s'arrête.`,`STOP ! L'ennemi tire une torpille Asgard en ${p}.`],kaos:p=>[`Mine Kaos déclenchée en ${p}.`,`STOP ! Une mine Kaos ennemie saute en ${p} : sa ligne et sa colonne sont frappées.`]};
   /* La case visée devient publique. D'où est parti un tir, l'oreille d'or d'en face peut le déduire pour une torpille. */
   const revele=b=>{public_({t:b.k==='mine'||b.k==='kaos'?'declenche':b.k,p:b.p},b.e);if(b.k==='torpille'||b.k==='asgard')marque(1-b.e,{k:b.k,p:b.p})};
-  const annonce=(b,vite)=>{revele(b);g.gel={t:'boum',par:b.e,quoi:BOUMS[b.k],p:b.p,boums:reaction(g,b),rep:[null,null],vite,tir:b.tir};ANNONCES[b.k](nom(b.p)).forEach((x,i)=>dit(i?1-b.e:b.e,x))};
+  /* Asgard : l'alléluia est complet si le tir touche un sous-marin, coupé sinon. Une équipe visée sur papier laisse le doute : il est complet. */
+  const perdu=b=>b.k==='asgard'&&numerique(g,1-b.e)&&!reaction(g,b).some(c=>[0,1].some(q=>numerique(g,q)&&coupPorte(g,c,g.eq[q].pos)));
+  const minos=()=>!!g.ext&&g.eq[a].eqp==='minos'&&!g.eq[a].secu;
+  const annonce=(b,vite)=>{revele(b);if(vite&&b.k==='asgard')for(const q of[0,1])fx.push({e:q,a:'salle',son:perdu(b)?'alleluiacourt':'alleluia',ret:Math.max(0,7.7-(h-b.tir)/1000)});
+    g.gel={t:'boum',par:b.e,quoi:BOUMS[b.k],p:b.p,boums:reaction(g,b),rep:[null,null],vite,tir:b.tir,dit:h,perdu:perdu(b)};ANNONCES[b.k](nom(b.p)).forEach((x,i)=>dit(i?1-b.e:b.e,x))};
   /* Une équipe équipée de Minos a quelques secondes pour réagir, avant que la case soit dite. L'attente a lieu même si sa jauge est vide, sinon elle la trahirait. */
-  const attaque=b=>{b.tir=h;if(!g.ext||g.eq[a].eqp!=='minos'||g.eq[a].secu)return annonce(b);g.gel={t:'contre',par:e,cible:a,quoi:BOUMS[b.k],b};
+  const attaque=b=>{b.tir=h;if(!minos())return annonce(b);g.gel={t:'contre',par:e,cible:a,quoi:BOUMS[b.k],b};
     dit(e,`${BOUMS[b.k]} en ${nom(b.p)} : ne dites pas encore la case. L'ennemi peut sortir Minos.`);dit(a,`STOP ! L'ennemi attaque : ${BOUMS[b.k]}. Contre-mesure ?`)};
   const retire=b=>{const v=g.eq[b.e];for(const l of['mouille','kaos'])v[l]=v[l].filter(m=>!memes(m,b.p));v.mines=v.mouille.length+v.kaos.length};
   /* Lancement manqué : rien ne part, et le mécano doit cocher une radiation de son choix. */
@@ -316,7 +320,8 @@ function joue(g,e,role,act){
     if(['mine','kaos','silence'].includes(genre))marque(a,{k:genre});
     if(carte&&place)t.retour=0; // la route a servi : elle ne se corrige plus
     note(e,k);t.bloque=k==='silence'?2:1; // le silence est lui-même un déplacement : il faut encore un cap après lui
-    if(['torpille','kraken','asgard'].includes(genre)){salle(genre==='kraken'?'sillage':genre);oreille('torpille',genre==='kraken'?{}:{voix:'torp'});fx.push({e:a,a:'salle',son:genre==='asgard'?'approcheasgard':'approche'});attaque({k:genre,p:act.p,e})}
+    if(['torpille','kraken','asgard'].includes(genre)){const b={k:genre,p:act.p,e},suite=genre!=='asgard'||minos()?'':perdu(b)?'asgardperdu':'asgard'; // face à Minos, l'alléluia attend la décision : il dirait si le tir va toucher
+      salle(genre==='kraken'?'sillage':suite||'torpille');oreille('torpille',genre==='kraken'?{}:{voix:'torp'});fx.push({e:a,a:'salle',son:'approche'+suite});attaque(b)}
     if(k==='mine'){t.mouille.push(act.p);t.mines++;if(carte){coup(e,'mine',{p:act.p,...ou()})}salle('chaine');oreille('chaine',{voix:'mine'});dit(e,carte?`STOP ! Mine larguée en ${nom(act.p)}.`:`STOP ! Mine larguée. Notez ${nom(act.p)} sur votre carte.`);dit(a,'STOP ! L\'ennemi a largué une mine.')}
     if(k==='silence'){salle('silence');oreille('silence');if(carte){const n=trajet(act.p,t.pos),d=n?Object.keys(DIR).find(d=>memes(pas(t.pos,d,n),act.p)):'?',de=t.trace.length;coup(e,'silence',{de:t.pos,p:act.p});avanceVers(d,n);for(let i=0;i<n;i++)(t.muets=t.muets||[]).push(de+i);if(dur)t.ordre=d;dit(e,`Silence : ${n?`${n} case${n>1?'s':''} ${VERS[d]}`:'on ne bouge pas'}. Le second et le mécano jouent une fois.`)}
       else dit(e,'STOP ! Silence : 0 à 4 cases en ligne droite, direction montrée du pouce. Le second et le mécano jouent une fois.');dit(a,'STOP ! L\'ennemi passe en silence : 0 à 4 cases en ligne droite.')}
