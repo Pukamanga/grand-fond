@@ -168,11 +168,11 @@ const PORTE={plancher:.008,part:.25,tenue:280,oubli:6};
 function emission(brut){
   ouvre();const src=ac.createMediaStreamSource(brut),h=ac.createBiquadFilter(),an=ac.createAnalyser(),d=ac.createDelay(1),g=ac.createGain(),dest=ac.createMediaStreamDestination();
   h.type='highpass';h.frequency.value=110;an.fftSize=1024;const lis=niveau(an);d.delayTime.value=.05;g.gain.value=0;src.connect(h);h.connect(an);h.connect(d);d.connect(g);g.connect(dest);
-  let crete=0,vu=-1e9,coupee=false,retenue=false,t0=performance.now();
+  let crete=0,vu=-1e9,retenue=false,t0=performance.now();
   const b=setInterval(()=>{const t=performance.now(),r=lis();crete=Math.max(r,crete*Math.pow(.5,(t-t0)/1000/PORTE.oubli));t0=t;
     if(!retenue&&r>Math.max(PORTE.plancher,PORTE.part*crete))vu=t;
-    g.gain.setTargetAtTime(!coupee&&!retenue&&(t-vu<PORTE.tenue||document.hidden)?1.6:0,ac.currentTime,.012)},20);
-  return{flux:dest.stream,muet(v){coupee=v},retient(v){retenue=v;if(v)g.gain.setTargetAtTime(0,ac.currentTime,.012)},coupe(){clearInterval(b);try{src.disconnect();g.disconnect()}catch(e){}}}}
+    g.gain.setTargetAtTime(!retenue&&(t-vu<PORTE.tenue||document.hidden)?1.6:0,ac.currentTime,.012)},20);
+  return{flux:dest.stream,retient(v){retenue=v;if(v)g.gain.setTargetAtTime(0,ac.currentTime,.012)},coupe(){clearInterval(b);try{src.disconnect();g.disconnect()}catch(e){}}}}
 function coupeFlux(){if(!fluxActif)return;clearInterval(guet);guet=null;if(fluxActif.fin)fluxActif.fin.disconnect();if(surParole)surParole(false);try{fluxActif.src.disconnect()}catch(e){}fluxActif.el.pause();fluxActif.el.srcObject=null;fluxActif=null}
 function voixBrute(on){brute=on;branche()}
 return{musique,prisePoste,coupePoste,coupeLongs,baissePings,emission,avecCasque,charge,replique,set surParole(f){surParole=f},air,murmure,battue,coupeFil,ligne,ouvre,session,balance,ambiance,enSalle,enOreille,secours,flux,coupeFlux,voixBrute,get contexte(){return ac},noms:Object.keys(S)}

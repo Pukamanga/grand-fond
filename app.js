@@ -2,7 +2,7 @@
 {
 const $=i=>document.getElementById(i),M=Moteur,{DIR,SYS,TYPES,LET,NB}=M;
 const NOMS={capitaine:'Capitaine',second:'Second',mecano:'Mécano',oreille:'Oreille d\'or'};
-let salon=null,V=null,onglet='',vise=null,journal=[],coupe=false,cEnceinte=null,liaison='',tracer=[],decal=[7,7],microMsg='',gomme=false,coupure=0,depart=null,choixEqp=null,etape='';
+let salon=null,V=null,onglet='',vise=null,journal=[],coupe=false,cEnceinte=null,liaison='',tracer=[],decal=[7,7],microMsg='',gomme=false,depart=null,choixEqp=null,etape='';
 const ecran=n=>{for(const s of['accueil','salon','jeu','fin'])$(s).hidden=s!==n};
 const acte=(role,a)=>Reseau.envoie({t:'act',role,a});
 const tient=r=>!!salon&&salon.roles.includes(r);
@@ -99,13 +99,10 @@ Son.surParole=on=>{if(salon&&tient('oreille'))Reseau.envoie({t:'hp',on})};
 let retenu=false;Reseau.ecoute('retiens',m=>{if(retenu!==m.on){retenu=m.on;majMicro()}});
 const basculeMicro=async()=>{if(Reseau.micro){Reseau.fermeMicro();return}Son.session('play-and-record');try{await Reseau.ouvreMicro();microMsg='Micro ouvert. Votre voix partira en direct chez l\'ennemi.'}catch(e){Son.session('playback');microMsg=e.name==='NotFoundError'?'Aucun micro trouvé.':'Micro refusé. Autorisez-le dans les réglages du navigateur. Sans lui, l\'ennemi n\'entend pas vos caps.'}majMicro()};
 const majMicro=()=>{const m=Reseau.micro;regleMusique();$('micro').textContent=m?'Micro ouvert, toucher pour couper':'Autoriser le micro';$('micro').className=m?'':'fort';$('amicro').textContent=microMsg||'Votre voix part en direct dans le casque de l\'oreille d\'or adverse.';
-  $('microjeu').textContent=!m?'Micro coupé, toucher pour l\'ouvrir':coupure?'L\'ennemi ne vous entend pas. Rouvrir le micro':retenu?'L\'ennemi parle : votre micro attend':Reseau.voixOk()?'L\'ennemi vous entend. Couper un instant':'Micro ouvert, liaison vocale en cours…';$('microjeu').className=m&&!coupure?'':'fort'};
-/* Coupure passagère, sans fermer le micro : pendant un silence, ou pour parler à son équipe seulement.
-   Seul le capitaine le rouvre : une réouverture automatique pourrait trahir sa direction. */
-const coupeMicro=()=>{coupure=1;Reseau.muet(true);majMicro();maj()};
-const rouvre=()=>{coupure=0;Reseau.muet(false);majMicro();maj()};
-$('micro').onclick=basculeMicro;$('microjeu').onclick=()=>Reseau.micro?(coupure?rouvre():coupeMicro()):basculeMicro();setInterval(()=>{if(tient('capitaine'))majMicro()},2000);
-Reseau.ecoute('microferme',()=>{microMsg='';coupure=0;Son.session('playback');majMicro()});
+  $('microjeu').hidden=m;$('etatmicro').hidden=!m;$('etatmicro').textContent=retenu?'L\'ennemi parle : votre micro attend.':Reseau.voixOk()?'Micro ouvert : l\'ennemi vous entend.':'Micro ouvert, liaison vocale en cours…'};
+/* En partie, le micro du capitaine reste ouvert en permanence, même pendant un silence : le bouton ne sert qu'à l'ouvrir s'il ne l'est pas. */
+$('micro').onclick=basculeMicro;$('microjeu').onclick=()=>{if(!Reseau.micro)basculeMicro()};setInterval(()=>{if(tient('capitaine'))majMicro()},2000);
+Reseau.ecoute('microferme',()=>{microMsg='';Son.session('playback');majMicro()});
 $('ext').onchange=()=>Reseau.ext($('ext').checked);
 $('six').onchange=()=>Reseau.six($('six').checked);
 for(const i of['gfreq','gexige','gbande'])$(i).onchange=()=>Reseau.surface(+$('gfreq').value,$('gexige').value,+$('gbande').value);
@@ -148,7 +145,7 @@ Reseau.ecoute('vue',m=>{const avant=V&&V.phase;V=m.v;if(!V.gel)Son.baissePings()
 Reseau.ecoute('fx',m=>{for(const f of m.fx){
   if(f.a==='texte')dis(f.texte,f.r);
   else if(f.a==='marque')poseRepere(f);
-  else if(f.a==='salle'){if(f.r||enceinte())Son.enSalle(f.son,f.ret);if(f.son==='silence'&&Reseau.micro)coupeMicro()}
+  else if(f.a==='salle'){if(f.r||enceinte())Son.enSalle(f.son,f.ret);}
   else{Son.enOreille(f.son,f.ret);if(f.voix)Son.secours(f.voix,f.ret)}}});
 Reseau.ecoute('voix',s=>{Son.flux(s);liaison='connected';regleMusique();maj()});
 Reseau.ecoute('liaison',e=>{liaison=e;if(e==='closed')Son.coupeFlux();regleMusique();maj()});
@@ -223,7 +220,7 @@ const majEquip=()=>{const b=$('sys').querySelector('[data-k=scenario]'),k=V.ext&
 function majCap(arret,verdict){
   const dep=V.phase==='depart';majEquip();if(V.mer){majCapAuto(arret,verdict,dep);return}
   $('minecap').hidden=$('caps').hidden=$('capfaux').hidden=true;{const l=(V.mouille||[]).concat(V.kaos||[]).map(String),pose=vise==='mine'||vise==='scenario'&&V.eqp==='kaos';for(const r of $('gc').children)r.style.display=vise==='saute'?l.includes(r.dataset.v)?'':'none':pose&&l.includes(r.dataset.v)?'none':'';$('carte').querySelector('.route').innerHTML=croixDe(V,'#1d5c80')}$('pret').disabled=!!V.ext&&!choixEqp;
-  pose('ocap',verdict||(dep?(V.pret?'On attend l\'autre équipe.':'Marquez votre départ sur la carte de la boîte, puis touchez le bouton.'):arret||(vise?ditVisee():V.appel?'En surface. Le Général est en ligne : tout l\'équipage chante.':V.secu?`En surface. Encore ${V.secu} section${V.secu>1?'s':''} à sécuriser.`:coupure&&Reseau.micro?'Micro coupé : rouvrez-le avant le prochain cap.':V.bloque?`Système lancé. ${V.bloque>1?'Le silence se joue, puis donnez un cap':'Attendez un cap et les deux OK'} avant le prochain.`:'Annoncez vos caps à voix haute.')),!verdict&&(dep?!V.pret:!!vise));
+  pose('ocap',verdict||(dep?(V.pret?'On attend l\'autre équipe.':'Marquez votre départ sur la carte de la boîte, puis touchez le bouton.'):arret||(vise?ditVisee():V.appel?'En surface. Le Général est en ligne : tout l\'équipage chante.':V.secu?`En surface. Encore ${V.secu} section${V.secu>1?'s':''} à sécuriser.`:V.bloque?`Système lancé. ${V.bloque>1?'Le silence se joue, puis donnez un cap':'Attendez un cap et les deux OK'} avant le prochain.`:'Annoncez vos caps à voix haute.')),!verdict&&(dep?!V.pret:!!vise));
   $('pret').hidden=!dep||V.pret;$('sys').hidden=dep||!!V.appel;$('carte').hidden=$('laisse').hidden=!vise;
   for(const b of $('sys').querySelectorAll('[data-k]')){const k=b.dataset.k;b.disabled=!permis(k);b.setAttribute('aria-pressed',vise===k)}
   $('saute').disabled=!permis('saute');$('saute').setAttribute('aria-pressed',vise==='saute');$('saute').querySelector('small').textContent=V.mines?`${V.mines} à l'eau`:'Aucune à l\'eau';
@@ -251,7 +248,7 @@ const bascule=(l,k)=>{if(!l.delete(k))l.add(k)};
 function majCapAuto(arret,verdict,dep){
   if(dep&&!V.pret)vise='depart';else if(vise==='depart')vise=null;
   const surf=V.secu?(V.appel?'En surface. Le Général est en ligne : tout l\'équipage chante.':`En surface. Encore ${V.secu} section${V.secu>1?'s':''} à sécuriser.`):'';
-  pose('ocap',verdict||(dep&&V.pret?(auto()?'On attend l\'automate.':'On attend l\'autre équipe.'):arret||(vise?ditVisee():surf||(V.ordre?(V.reste.s?'Le second coche une jauge.':'Le mécano barre un symbole.'):!V.calme?'Un instant.':V.tourIA?'À l\'automate de donner son cap. Oreille d\'or, écoutez.':V.bouche?'Route bloquée : faites surface, ou passez en silence si vous pouvez.':V.bloque?auto()?'Système lancé. Donnez un cap avant le prochain.':`Système lancé. ${V.bloque>1?'Le silence se joue, puis donnez un cap':'Attendez un cap et les deux OK'} avant le prochain.`:auto()?'Donnez votre cap.':coupure&&Reseau.micro?'Micro coupé : rouvrez-le avant le prochain cap.':'Dites votre cap à voix haute, puis touchez-le ici.'))),!verdict&&(!!vise||(!V.ordre&&V.calme&&!V.tourIA)));
+  pose('ocap',verdict||(dep&&V.pret?(auto()?'On attend l\'automate.':'On attend l\'autre équipe.'):arret||(vise?ditVisee():surf||(V.ordre?(V.reste.s?'Le second coche une jauge.':'Le mécano barre un symbole.'):!V.calme?'Un instant.':V.tourIA?'À l\'automate de donner son cap. Oreille d\'or, écoutez.':V.bouche?'Route bloquée : faites surface, ou passez en silence si vous pouvez.':V.bloque?auto()?'Système lancé. Donnez un cap avant le prochain.':`Système lancé. ${V.bloque>1?'Le silence se joue, puis donnez un cap':'Attendez un cap et les deux OK'} avant le prochain.`:auto()?'Donnez votre cap.':'Dites votre cap à voix haute, puis touchez-le ici.'))),!verdict&&(!!vise||(!V.ordre&&V.calme&&!V.tourIA)));
   $('pret').hidden=!dep||V.pret;$('pret').disabled=!depart||!!V.ext&&!choixEqp;$('carte').hidden=false;$('laisse').hidden=!vise||vise==='depart';
   if(dep||verdict||vise)marqueCap=false;$('minecap').hidden=dep||!!verdict;$('minecap').textContent=marqueCap?'Terminé':'Marquer une mine ennemie';$('minecap').setAttribute('aria-pressed',marqueCap);$('gc').classList.toggle('marque',marqueCap);if(marqueCap)pose('ocap','Touchez une case pour poser ou retirer une mine ennemie.',true);
   const permisIci=new Set(vise?(V.cibles[vise]||[]).map(String):[]);for(const r of $('gc').children)r.style.display=permisIci.has(r.dataset.v)||marqueCap&&M.enMer(V,r.dataset.v.split(',').map(Number))?'':'none';
@@ -400,10 +397,10 @@ $('sys').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   const k=b.id==='saute'?'saute':b.dataset.k;if(k==='torpille'||k==='saute'||k==='mine'||V.mer&&k==='silence'||V.ext&&k==='scenario'&&M.EQUIP[V.eqp].vise){vise=vise===k?null:k;maj();return}
   if(k==='drone'){lanceDrone('capitaine');return}
   if(V.ext&&k==='scenario'){const u=V.eqp==='ulysse';demandeSysteme(u?'Réparer 1 dégât. Quel système mettre hors service, pour toujours ?':'Quelle jauge ennemie vider ? Chaque système ne se pirate qu\'une fois.',M.EQUIP[V.eqp].choix,u?V.hs:V.pirate,s=>acte('capitaine',{t:'systeme',k,s}));return}
-  demande({sonar:'Lancer le sonar ?',silence:'Passer en silence ? Votre micro se coupe. Montrez votre direction du pouce à votre équipe, sans parler, puis rouvrez-le avant le prochain cap.',scenario:'Déclencher le système scénario ?'}[k],()=>acte('capitaine',{t:'systeme',k}))};
+  demande({sonar:'Lancer le sonar ?',silence:'Passer en silence ? Votre micro reste ouvert : montrez votre direction du pouce à votre équipe, sans parler.',scenario:'Déclencher le système scénario ?'}[k],()=>acte('capitaine',{t:'systeme',k}))};
 $('minecap').onclick=()=>{marqueCap=!marqueCap;vise=null;maj()};for(const[id,k]of[['mineore','mine'],['kaosore','kaos']])$(id).onclick=()=>{marqueOre=marqueOre===k?false:k;choisi=null;maj()};
 $('laisse').onclick=()=>{vise=null;maj()};
-const surCarte=e=>{const v=e.target.dataset.v;if(v&&marqueCap){bascule(minesCap,v);maj();return}if(!v||!vise)return;const p=v.split(',').map(Number),k=vise;if(k==='depart'){depart=p;maj();return}demande(k==='mine'?`Larguer une mine en ${M.nom(p)} ?`:k==='silence'?(String(p)===String(V.pos)?'Passer en silence sans bouger ?':`Passer en silence jusqu'en ${M.nom(p)} ?`)+(auto()?'':' Votre micro se coupe. Montrez votre direction du pouce, sans parler, puis rouvrez-le avant le prochain cap.'):k==='saute'?`Faire sauter la mine en ${M.nom(p)} ?`:k==='scenario'?`${{kraken:'Tirer le missile Kraken',asgard:'Tirer la torpille Asgard',kaos:'Larguer la mine Kaos'}[V.eqp]} en ${M.nom(p)} ?`:`Tirer la torpille en ${M.nom(p)} ?`,()=>{vise=null;maj();acte('capitaine',k==='saute'?{t:'saute',p}:{t:'systeme',k,p})})};
+const surCarte=e=>{const v=e.target.dataset.v;if(v&&marqueCap){bascule(minesCap,v);maj();return}if(!v||!vise)return;const p=v.split(',').map(Number),k=vise;if(k==='depart'){depart=p;maj();return}demande(k==='mine'?`Larguer une mine en ${M.nom(p)} ?`:k==='silence'?(String(p)===String(V.pos)?'Passer en silence sans bouger ?':`Passer en silence jusqu'en ${M.nom(p)} ?`)+(auto()?'':' Votre micro reste ouvert : montrez votre direction du pouce, sans parler.'):k==='saute'?`Faire sauter la mine en ${M.nom(p)} ?`:k==='scenario'?`${{kraken:'Tirer le missile Kraken',asgard:'Tirer la torpille Asgard',kaos:'Larguer la mine Kaos'}[V.eqp]} en ${M.nom(p)} ?`:`Tirer la torpille en ${M.nom(p)} ?`,()=>{vise=null;maj();acte('capitaine',k==='saute'?{t:'saute',p}:{t:'systeme',k,p})})};
 $('carte').onclick=surCarte;$('carte').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();surCarte(e)}};
 for(const b of document.querySelectorAll('.gomme'))b.onclick=()=>{gomme=!gomme;maj()};
 const surJauge=e=>{const b=e.target.closest('button');if(!b||!unCoup())return;const k=b.dataset.k;if(gomme){gomme=false;maj();acte('second',{t:'gomme',k});return}

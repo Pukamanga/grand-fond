@@ -141,20 +141,19 @@ function appelleOreilles(){const l=micro&&salonVu&&salonVu.appelle||[];
   for(const id of l){const a=appels[id];if(a){const pc=a.peerConnection,e=pc?pc.connectionState:'closed';if(e==='connected'){a.bon=t;continue}if(!/failed|closed/.test(e)&&t-(a.bon||a.ne)<(a.bon?7000:12000))continue;delete appels[id];a.close()}
     const c=peer.call(id,emis.flux);if(c){c.ne=t;appels[id]=c;c.on('close',()=>{if(appels[id]===c)delete appels[id]})}}}
 setInterval(()=>{if(micro&&salonVu)appelleOreilles()},2000);
-/* Une veille ou un appel téléphonique peut reprendre le micro : on le rouvre au retour, muet s'il l'était. */
-let microPerdu=false,muette=false;
+/* Une veille ou un appel téléphonique peut reprendre le micro : on le rouvre au retour. */
+let microPerdu=false;
 const prendMicro=()=>navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}});
-function brancheMicro(f){micro=f;emis=Son.emission(f);if(muette)emis.muet(true);f.getAudioTracks()[0].onended=()=>{if(micro!==f)return;microPerdu=true;if(document.visibilityState==='visible')rouvreMicro()}}
+function brancheMicro(f){micro=f;emis=Son.emission(f);f.getAudioTracks()[0].onended=()=>{if(micro!==f)return;microPerdu=true;if(document.visibilityState==='visible')rouvreMicro()}}
 async function rouvreMicro(){microPerdu=false;if(!micro)return;const vieux=micro;let f;try{f=await prendMicro()}catch(e){if(micro===vieux)fermeMicro();return}
   if(micro!==vieux){f.getTracks().forEach(t=>t.stop());return}emis.coupe();for(const id in appels){const a=appels[id];delete appels[id];a.close()}brancheMicro(f);appelleOreilles()}
-async function ouvreMicro(){muette=false;brancheMicro(await prendMicro());envoie({t:'micro',on:true});appelleOreilles();return micro}
-function fermeMicro(){if(micro)micro.getTracks().forEach(t=>t.stop());micro=null;microPerdu=muette=false;if(emis)emis.coupe();emis=null;for(const id in appels){appels[id].close();delete appels[id]}envoie({t:'micro',on:false});emet('microferme')}
-const muet=v=>{muette=v;if(emis)emis.muet(v)};
+async function ouvreMicro(){brancheMicro(await prendMicro());envoie({t:'micro',on:true});appelleOreilles();return micro}
+function fermeMicro(){if(micro)micro.getTracks().forEach(t=>t.stop());micro=null;microPerdu=false;if(emis)emis.coupe();emis=null;for(const id in appels){appels[id].close();delete appels[id]}envoie({t:'micro',on:false});emet('microferme')}
 const voixOk=()=>Object.values(appels).some(a=>a.peerConnection&&a.peerConnection.connectionState==='connected');
 
 function quitte(){arret=true;if(micro)fermeMicro();if(peer)peer.destroy();peer=conn=hote=salonVu=voixActuelle=null;enAttente=[];file=[];rates=0;code=''}
 
-return{ROLES,cree,rejoint,envoie,ouvreMicro,fermeMicro,muet,voixOk,lis,
+return{ROLES,cree,rejoint,envoie,ouvreMicro,fermeMicro,voixOk,lis,
   ecoute:(k,f)=>on[k]=f,
   lance(){if(!hote)return;if(hote.ia){const moi=hote.joueurs[cle];if(moi.eq){moi.eq=0;moi.roles=[]}for(const r of ROLES)if(!Object.values(hote.joueurs).some(j=>j.eq===0&&j.roles.includes(r)))moi.roles.push(r)}const o={six:hote.six,appel:hote.appel,oreille:hote.oreille,bande:hote.bande};o.id=hasard(12);o.tailles={scenario:hote.six?6:4};if(hote.ia){o.mer=IA.MERS[hote.ia.mer];o.ia=hote.ia}else{const c=mer();if(c){if(c.vide)return;o.mer={nom:c.nom,iles:c.iles.slice()};o.num=hote.num}}o.ext=hote.ext;hote.g=Moteur.nouvelle(o);for(const j of Object.values(hote.joueurs))j.fx=[];publie()},
   finit(){if(!hote)return;hote.g=null;publie()},
@@ -169,6 +168,6 @@ return{ROLES,cree,rejoint,envoie,ouvreMicro,fermeMicro,muet,voixOk,lis,
   quitte,
   oublie(){try{localStorage.removeItem('gf-hote')}catch(e){}},
   get code(){return code},get hote(){return!!hote},get micro(){return!!micro},
-  /* Copie du micro déjà ouvert : elle reste audible même quand le capitaine a coupé sa voix vers l'ennemi. */
+  /* Copie du micro déjà ouvert. */
   copieMicro(){if(!micro)return null;const c=new MediaStream(micro.getAudioTracks().map(t=>t.clone()));c.getAudioTracks().forEach(t=>t.enabled=true);return c}}
 })();
