@@ -187,10 +187,12 @@ function decide(g,m,niveau,libre=true){
 const VOL=5200,MECHE=1700,VOL_DRONE=2400,GESTE=1100;
 /* Le temps laissé pour sortir Minos ; passé ce délai, l'attaque arrive. */
 const CONTRE=8000;
-const vol=l=>l.quoi==='Mine'||l.quoi==='Mine Kaos'||l.vite?MECHE:VOL;
+/* L'Asgard vole plus longtemps : l'équipe visée entend « Torpille en approche ! » puis l'alléluia en entier. Le temps déjà passé à attendre Minos compte. */
+const VOL_ASGARD=12800;
+const vol=(l,t)=>l.quoi==='Asgard'?Math.min(VOL_ASGARD,Math.max(MECHE,(l.tir||t)+VOL_ASGARD-t)):l.quoi==='Mine'||l.quoi==='Mine Kaos'||l.vite?MECHE:VOL;
 function pense(g,t){
   const a=g.ia,l=g.gel,moi=g.eq[1];if(g.phase==='fin')return null;
-  if(l&&!l.des){l.des=t+(l.t==='boum'?vol(l):l.t==='drone'?VOL_DRONE:l.t==='contre'?(l.cible?2200+Math.random()*3500:CONTRE):3800);return null}
+  if(l&&!l.des){l.des=t+(l.t==='boum'?vol(l,t):l.t==='drone'?VOL_DRONE:l.t==='contre'?(l.cible?2200+Math.random()*3500:CONTRE):3800);return null}
   if(l){if(t<l.des)return null;a.quand=t+1500;
     if(l.t==='boum')return{e:l.rep[0]===null?0:1,role:'capitaine',a:{t:'degats'}};
     if(l.t==='drone')return{e:l.cible,role:'capitaine',a:{t:'drone'}};
@@ -211,7 +213,7 @@ const passe_=(l,t)=>{if(!l.des){l.des=t+CONTRE;return null}return t<l.des?null:{
 function repond(g,t){const l=g.gel;if(!l||g.phase!=='jeu'||l.t==='sonar')return null;
   if(l.t==='contre')return passe_(l,t);
   const e=l.t==='drone'?l.cible:[0,1].find(q=>l.rep[q]===null&&M.numerique(g,q));if(e===undefined||!M.numerique(g,e))return null;
-  if(!l.des){l.des=t+(l.t==='drone'?VOL_DRONE:vol(l));return null}
+  if(!l.des){l.des=t+(l.t==='drone'?VOL_DRONE:vol(l,t));return null}
   return t<l.des?null:{e,role:'capitaine',a:{t:l.t==='drone'?'drone':'degats'}}}
 const X={repond,MERS,NIVEAUX,RYTHMES,decide,pense,piste,malEntendu,doute};
 if(typeof module!=='undefined')module.exports=X;else racine.IA=X;
