@@ -251,9 +251,11 @@ function joue(g,e,role,act){
     if(n.length!==boums.length||!n.every((x,i)=>VALEURS[boums[i].k].includes(x)))return non('Réponse inconnue.');
     g.gel.rep[e]=n;if(g.gel.rep.includes(null))break;
     /* Toute la réaction compte avant de chercher qui a coulé. */
-    const{rep:dit_,par}=g.gel,rep=dit_.map(l=>l.reduce((x,y)=>x+y,0)),{k:genre,p}=boums[0],quoi=BOUMS[genre],suite=boums.slice(1);g.gel=null;
+    const{rep:dit_,par,tir,dit:su,perdu:vide_}=g.gel,rep=dit_.map(l=>l.reduce((x,y)=>x+y,0)),{k:genre,p}=boums[0],quoi=BOUMS[genre],suite=boums.slice(1);g.gel=null;
+    /* Asgard, chez l'équipe visée : l'alléluia contient déjà une explosion. S'il est fini, on n'en rajoute pas ; une réponse plus rapide le coupe, et l'explosion revient. */
+    const dejaBoum=genre==='asgard'&&h>=Math.max(tir+7700,su)+(vide_?1900:5100)-300;
     boums.forEach((b,i)=>{const r=dit_.map(l=>l[i]);public_({t:'boum',k:b.k,p:b.p,n:r});
-      for(const q of[0,1]){fx.push({e:q,a:'salle',son:i===dit_.map(l=>l.findIndex(x=>x))[q]?(rep[q]>1?'degatfort':'degat'):!i&&b.k==='torpille'&&q===par?'impact':'boum',ret:i*ECHO});fx.push({e:q,a:'oreille',son:'boum',ret:i*ECHO})}
+      for(const q of[0,1]){if(i||q===par||!dejaBoum)fx.push({e:q,a:'salle',son:i===dit_.map(l=>l.findIndex(x=>x))[q]?(rep[q]>1?'degatfort':'degat'):!i&&b.k==='torpille'&&q===par?'impact':'boum',ret:i*ECHO});fx.push({e:q,a:'oreille',son:'boum',ret:i*ECHO})}
       const n=[0,1].map(q=>degat(q,r[q]));note(par,'infliges',n[1-par]);note(par,'soi',n[par]);archive({quoi:BOUMS[b.k],p:b.p,par,n,suite:i>0||undefined});
       coup(par,i?'chaine':b.k==='mine'?'saute':b.k,Object.assign({p:b.p,n,...ou()},i&&{q:b.e},i&&b.k==='kaos'&&{x:'kaos'}));
       if(i){note(b.e,'chaine');retire(b)}
