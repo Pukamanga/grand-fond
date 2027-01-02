@@ -252,10 +252,10 @@ function joue(g,e,role,act){
     g.gel.rep[e]=n;if(g.gel.rep.includes(null))break;
     /* Toute la réaction compte avant de chercher qui a coulé. */
     const{rep:dit_,par,tir,dit:su,perdu:vide_}=g.gel,rep=dit_.map(l=>l.reduce((x,y)=>x+y,0)),{k:genre,p}=boums[0],quoi=BOUMS[genre],suite=boums.slice(1);g.gel=null;
-    /* Asgard, chez l'équipe visée : l'alléluia contient déjà une explosion. S'il est fini, on n'en rajoute pas ; une réponse plus rapide le coupe, et l'explosion revient. */
-    const dejaBoum=genre==='asgard'&&h>=Math.max(tir+7700,su)+(vide_?1900:5100)-300;
+    /* Asgard : l'alléluia contient déjà une explosion, on n'en rajoute pas. L'alarme part à ses trois quarts, la réplique à sa fin. Une réponse plus rapide le coupe, et l'explosion revient. */
+    const chant=Math.max(tir+7700,su),dejaBoum=genre==='asgard'&&h>=chant+(vide_?1900:3900)-300;
     boums.forEach((b,i)=>{const r=dit_.map(l=>l[i]);public_({t:'boum',k:b.k,p:b.p,n:r});
-      for(const q of[0,1]){if(i||q===par||!dejaBoum)fx.push({e:q,a:'salle',son:i===dit_.map(l=>l.findIndex(x=>x))[q]?(rep[q]>1?'degatfort':'degat'):!i&&b.k==='torpille'&&q===par?'impact':'boum',ret:i*ECHO});fx.push({e:q,a:'oreille',son:'boum',ret:i*ECHO})}
+      for(const q of[0,1]){if(i||!dejaBoum)fx.push({e:q,a:'salle',son:i===dit_.map(l=>l.findIndex(x=>x))[q]?(rep[q]>1?'degatfort':'degat'):!i&&b.k==='torpille'&&q===par?'impact':'boum',ret:i*ECHO});fx.push({e:q,a:'oreille',son:'boum',ret:i*ECHO})}
       const n=[0,1].map(q=>degat(q,r[q]));note(par,'infliges',n[1-par]);note(par,'soi',n[par]);archive({quoi:BOUMS[b.k],p:b.p,par,n,suite:i>0||undefined});
       coup(par,i?'chaine':b.k==='mine'?'saute':b.k,Object.assign({p:b.p,n,...ou()},i&&{q:b.e},i&&b.k==='kaos'&&{x:'kaos'}));
       if(i){note(b.e,'chaine');retire(b)}
@@ -265,7 +265,8 @@ function joue(g,e,role,act){
     for(const q of[0,1]){const texte=`${quoi} en ${nom(p)}. ${suite.length?`Réaction en chaîne : mine${suite.length>1?'s':''} en ${suite.map(b=>nom(b.p)).join(', ')}. `:''}${rep[q]?`Vous prenez ${rep[q]} dégât${rep[q]>1?'s':''}.`:'Vous n\'avez rien.'} ${rep[1-q]?`L'ennemi en prend ${rep[1-q]}.`:'L\'ennemi n\'a rien.'}`;dit(q,texte);
       const m=suite.filter(b=>b.e===q).map(b=>nom(b.p));if(m.length)fx.push({e:q,a:'texte',texte:`${texte} ${m.length>1?'Vos mines':'Votre mine'} en ${m.join(', ')} ${m.length>1?'ont':'a'} sauté aussi.${numerique(g,q)?'':` Rayez-${m.length>1?'les':'la'} de votre carte.`}`,r:'capitaine'})}
     bilan(fin);
-    for(const q of[0,1])if(rep[q])alerte(q,fin+2.3);else if(par===q&&!rep[1-q])pasPot(q,fin+2.3,genre==='torpille'||genre==='asgard'?'tirperdu':'paspot');else if(rep[1-q])pot(q,fin+2);else if(par===1-q)pot(q,fin+2,null,['torpille','kraken','asgard'].includes(genre)?'frole':'pot'); // touché, ou tir perdu ; sinon l'ennemi est touché, ou nous a ratés
+    const cale=(ms,sinon)=>dejaBoum&&!suite.length?Math.max(0,(chant+ms-h)/1000):sinon,replique=cale((vide_?1900:5250)+150,null);
+    for(const q of[0,1])if(rep[q])alerte(q,cale(3940,fin+2.3));else if(par===q&&!rep[1-q])pasPot(q,replique??fin+2.3,genre==='torpille'||genre==='asgard'?'tirperdu':'paspot');else if(rep[1-q])pot(q,replique??fin+2);else if(par===1-q)pot(q,replique??fin+2,null,['torpille','kraken','asgard'].includes(genre)?'frole':'pot'); // touché, ou tir perdu ; sinon l'ennemi est touché, ou nous a ratés
     break}
   case'contre':{
     if(role!=='capitaine'||!g.gel||g.gel.t!=='contre'||!attendu(g,e))return non('Aucune attaque à contrer.');

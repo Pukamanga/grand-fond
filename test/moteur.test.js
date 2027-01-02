@@ -154,18 +154,20 @@ T('un tir ennemi qui nous rate a sa réplique, une mine garde « Y\'a pot ! »',
  for(const k of['kraken','asgard']){const g=ext(k,'kaos',[true,true],[4,7],[11,6]);plein(g,0);lance(g,0,{p:[6,7]});A.deepEqual(sons(reponds(g),1,'salle'),['boum','frole'])}});
 T('Asgard : alléluia complet si elle touche, coupé sinon, et le temps de l\'entendre',()=>{
  const tire=(p,num=[true,true],b='kaos')=>{const g=ext('asgard',b,num,[4,7],[11,6]);plein(g,0);return[g,lance(g,0,{p})]},duree=g=>{const u=g.gel.tir;IA.repond(g,u);let d=0;while(!IA.repond(g,u+d))d+=100;return d};
- {const[g,x]=tire([10,7]);A.deepEqual([sons(x,0,'salle'),sons(x,1,'salle'),sons(x,1,'oreille')],[['asgard'],['approcheasgard'],['torpille']]);A.equal(duree(g),12800)}
+ {const[g,x]=tire([10,7]);A.deepEqual([sons(x,0,'salle'),sons(x,1,'salle'),sons(x,1,'oreille')],[['asgard'],['approcheasgard'],['torpille']]);A.equal(duree(g),11600)}
  {const[g,x]=tire([6,7]);A.deepEqual([sons(x,0,'salle'),sons(x,1,'salle')],[['asgardperdu'],['approcheasgardperdu']]);A.equal(duree(g),9600)}
  {const[g,x]=tire([5,7]);A.deepEqual(sons(x,0,'salle'),['asgard']);reponds(g);A.deepEqual(coques(g),[2,4])} // elle touche le tireur
  A.deepEqual(sons(tire([6,7],[true,false])[1],1,'salle'),['approcheasgard']); // visée sur papier : on ne sait pas encore
  for(const[p,son]of[[[10,7],'alleluia'],[[6,7],'alleluiacourt']]){const[g,x]=tire(p,[true,true],'minos');A.deepEqual([sons(x,0,'salle'),sons(x,1,'salle')],[['torpille'],['approche']]);A.equal(g.gel.t,'contre');
-  g.gel.b.tir-=5000;const y=ok(g,1,'capitaine',{t:'contre',oui:false}),f=y.fx.filter(z=>z.son===son);A.deepEqual(f.map(z=>z.e),[0,1]);A(f.every(z=>Math.abs(z.ret-2.7)<.1));A(!JSON.stringify(M.vue(g,1,['capitaine']).gel).includes('perdu'));A(Math.abs(duree(g)-(son==='alleluia'?12800:9600))<=100)}
+  g.gel.b.tir-=5000;const y=ok(g,1,'capitaine',{t:'contre',oui:false}),f=y.fx.filter(z=>z.son===son);A.deepEqual(f.map(z=>z.e),[0,1]);A(f.every(z=>Math.abs(z.ret-2.7)<.1));A(!JSON.stringify(M.vue(g,1,['capitaine']).gel).includes('perdu'));A(Math.abs(duree(g)-(son==='alleluia'?11600:9600))<=100)}
  {const[g]=tire([10,7],[true,true],'minos');plein(g,1);const y=ok(g,1,'capitaine',{t:'contre',oui:true});A(!y.fx.some(z=>/alleluia/.test(z.son||'')))}
  const k=ext('kraken','kaos');plein(k,0);const y=lance(k,0,{p:[10,7]});A.deepEqual([sons(y,0,'salle'),sons(y,1,'salle')],[['kraken'],['approche']])});
-T('Asgard : pas d\'explosion de plus chez l\'équipe visée une fois l\'alléluia fini',()=>{const f=(p,ms,dit=0)=>{const g=ext('asgard','kaos',[true,true],[4,7],[11,6]);lance(g,0,{p});g.gel.tir-=ms;g.gel.dit-=dit||ms;const x=reponds(g);return[0,1].map(q=>sons(x,q,'salle'))};
- A.deepEqual(f([10,7],12800),[['boum','pot'],['alerte']]);A.deepEqual(f([6,7],9600),[['boum','tirperdu'],['frole']]);
- A.deepEqual(f([10,7],6000)[1],['degatfort','alerte']);A.deepEqual(f([6,7],6000)[1],['boum','frole']); // réponse rapide : l'alléluia est coupé
- A.deepEqual(f([10,7],13000,3000)[1],['degatfort','alerte']);A.deepEqual(f([10,7],13100,5100)[1],['alerte'])}); // après l'attente de Minos
+T('Asgard : l\'alléluia tient lieu d\'explosion, l\'alarme part à ses trois quarts et la réplique à sa fin',()=>{const f=(p,ms,dit=0,l=[])=>{const g=ext('asgard','kaos',[true,true],[4,7],[11,6]);lance(g,0,{p});if(l.length){mouille(g,1,...l);g.gel.boums.push({k:'mine',p:l[0],e:1})}g.gel.tir-=ms;g.gel.dit-=dit||ms;const x=reponds(g);return[0,1].map(q=>x.fx.filter(z=>z.e===q&&z.a==='salle').map(z=>z.son+' '+z.ret.toFixed(1)))};
+ A.deepEqual(f([10,7],11600),[['pot 1.5'],['alerte 0.0']]);A.deepEqual(f([6,7],9600),[['tirperdu 0.1'],['frole 0.1']]);A.deepEqual(f([5,7],11600),[['alerte 0.0'],['pot 1.5']]);
+ A.deepEqual(f([10,7],30000),[['pot 0.0'],['alerte 0.0']]); // réponse tardive
+ A.deepEqual(f([10,7],6000)[1],['degatfort 0.0','alerte 2.3']);A.deepEqual(f([6,7],6000)[1],['boum 0.0','frole 2.0']); // réponse rapide : l'alléluia est coupé
+ A.deepEqual(f([10,7],13000,3000)[1],['degatfort 0.0','alerte 2.3']);A.deepEqual(f([10,7],13100,3900)[1],['alerte 0.0']); // après l'attente de Minos
+ A.deepEqual(f([10,7],11600,0,[[11,7]]),[['boum 0.8','pot 2.8'],['boum 0.8','alerte 3.1']])}); // une mine atteinte saute encore
 T('Asgard : 6 cases tout droit, 2 dégâts même en diagonale',()=>{const g=ext('asgard','kaos',[true,true],[4,7],[11,6]);plein(g,0);ko(g,0,'capitaine',{t:'systeme',k:'scenario',p:[11,7]});ko(g,0,'capitaine',{t:'systeme',k:'scenario',p:[5,8]});ko(g,0,'capitaine',{t:'systeme',k:'scenario',p:[4,2]});const x=lance(g,0,{p:[10,7]});A(x.fx.some(f=>f.e===1&&f.a==='marque'&&f.k==='asgard'));reponds(g);A.deepEqual(coques(g),[4,2]);
  lance(g,0,{p:[5,7]});reponds(g);A.deepEqual(coques(g),[2,2]);const h=ext('asgard','kaos',[true,false]);lance(h,0,{p:[10,7]});ok(h,0,'capitaine',{t:'degats'});ko(h,1,'capitaine',{t:'degats',n:1});ok(h,1,'capitaine',{t:'degats',n:2});A.deepEqual(coques(h),[4,2])});
 T('Kaos : ligne et colonne jusqu\'aux îles, et les mines touchées sautent (exemple du livret)',()=>{const iles=Array(15).fill('.'.repeat(15));iles[3]='........#......';const g=M.nouvelle({appel:0,mer:{nom:'x',iles},num:[true,true],ext:true});ok(g,0,'capitaine',{t:'pret',eqp:'kaos',p:[9,8]});ok(g,1,'capitaine',{t:'pret',eqp:'kaos',p:[3,10]});

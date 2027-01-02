@@ -34,8 +34,9 @@ const CAPS=['N','E','S','O'],FICHIERS=['poste-mecano','poste-second','poste-orei
 const extrait=(n,g,sinon)=>(o,t)=>{const b=repliques[n];if(!b||b==='attend'){charge(n);if(sinon)S[sinon](o,t);return}const s=ac.createBufferSource(),e=ac.createGain();e.gain.value=g;s.buffer=b;s.connect(e);e.connect(o);s.start(t)};
 /* Sons longs : un seul de chaque par sortie, qu'on peut baisser ou couper en route. */
 const longs=new Map(),PINGS=10,PAS=3.5;
-const coupeLong=k=>{const l=longs.get(k);if(!l)return;longs.delete(k);l.e.gain.cancelScheduledValues(0);l.e.gain.setTargetAtTime(0,ac.currentTime,.05);setTimeout(()=>{l.s.forEach(s=>{try{s.stop()}catch(x){}});l.e.disconnect()},400)};
-const coupeLongs=()=>{for(const k of[...longs.keys()])coupeLong(k)};
+const coupeLong=(k,t=0)=>{const l=longs.get(k);if(!l)return;longs.delete(k);const d=Math.max(0,t-ac.currentTime);l.e.gain.cancelScheduledValues(0);l.e.gain.setTargetAtTime(0,ac.currentTime+d,.05);setTimeout(()=>{l.s.forEach(s=>{try{s.stop()}catch(x){}});l.e.disconnect()},400+d*1000)};
+/* À la fin de la partie, l'alléluia, qui contient l'explosion, continue jusqu'à la musique. */
+const coupeLongs=(t=0)=>{for(const k of[...longs.keys()])coupeLong(k,k.startsWith('alleluia')?t:0)};
 const cle=(n,o)=>n+(o===salle?'-salle':'-oreille');
 const long=(n,g,fois,sinon)=>(o,t)=>{const k=cle(n,o),b=repliques[n],pret=b&&b!=='attend';coupeLong(k);
   if(!pret){charge(n);for(let i=0;i<fois;i++)S[sinon](o,t+i*PAS);return}
@@ -77,12 +78,12 @@ const S={
   asgard:(o,t)=>S.lanceAsgard(o,t,false),asgardperdu:(o,t)=>S.lanceAsgard(o,t,true),
   approcheasgard:(o,t)=>{S.approche(o,t);S.alleluia(o,t+7.7)},approcheasgardperdu:(o,t)=>{S.approche(o,t);S.alleluiacourt(o,t+7.7)},
   /* Une explosion fait taire ce qui l'annonçait. */
-  avantBoum:o=>{for(const n of['torpille','kraken','approche','alleluia','alleluiacourt','dronevu','equipements'])coupeLong(cle(n,o))},
+  avantBoum:(o,t)=>{for(const n of['torpille','kraken','approche','alleluia','alleluiacourt','dronevu','equipements'])coupeLong(cle(n,o),t)},
   /* Explosion d'une torpille, chez l'équipe qui l'a tirée : un son enregistré (7 s), juste après celui du tir. */
-  impact:(o,t)=>{S.avantBoum(o);extrait('impact',1,'boum')(o,t)},
+  impact:(o,t)=>{S.avantBoum(o,t);extrait('impact',1,'boum')(o,t)},
   /* Chez l'équipe touchée, cette explosion (3 s) remplace l'ordinaire, juste avant l'alarme. Un peu plus fort pour 2 dégâts et plus. */
-  degat:(o,t)=>{S.avantBoum(o);extrait('degat',.5,'boum')(o,t)},degatfort:(o,t)=>{S.avantBoum(o);extrait('degat',.8,'boum')(o,t)},
-  boum:(o,t)=>{S.avantBoum(o);ton(o,170,t,1.8,1,'sine',38);souf(o,t,2.2,1,'lowpass',1100,1,90);souf(o,t+.5,1.8,.2,'bandpass',500,2,250)},
+  degat:(o,t)=>{S.avantBoum(o,t);extrait('degat',.5,'boum')(o,t)},degatfort:(o,t)=>{S.avantBoum(o,t);extrait('degat',.8,'boum')(o,t)},
+  boum:(o,t)=>{S.avantBoum(o,t);ton(o,170,t,1.8,1,'sine',38);souf(o,t,2.2,1,'lowpass',1100,1,90);souf(o,t+.5,1.8,.2,'bandpass',500,2,250)},
   /* Mine larguée : la chaîne, puis la réplique dans la salle de l'équipe seulement. L'oreille d'or ennemie n'entend que la chaîne. */
   chaine:(o,t)=>{if(o===salle){const b=repliques.mine;if(b&&b!=='attend')long('mine',1,1,'silence')(o,t+1.3);else charge('mine')}for(let i=0;i<10;i++){ton(o,900+(i%3)*170,t+i*.07,.07,.1,'square');souf(o,t+i*.07,.05,.25,'bandpass',1400,4)}souf(o,t+.8,.7,.6,'lowpass',700,1,200)},
   ping:(o,t)=>{ton(o,1180,t,1.9,.4);ton(o,1180,t+.75,1.4,.12);ton(o,1180,t+1.4,1.1,.05)},
@@ -99,14 +100,14 @@ const scene=(k,o,duree)=>{const n=cle(k,o),e=ac.createGain(),x={e,s:[],g:1};coup
 /* Air original, en si bémol : [temps, note, durée]. */
 const MARCHE=[[0,65,.33],[.33,65,.33],[.67,65,.33],[1,70,1],[2,74,1],[3,77,1.5],[4.5,74,.5],[5,75,.5],[5.5,74,.5],[6,72,.5],[6.5,70,.5],[7,72,2],[9,65,.33],[9.33,65,.33],[9.67,65,.33],[10,70,1],[11,74,1],[12,79,1.5],[13.5,77,.5],[14,75,.5],[14.5,72,.5],[15,74,.5],[15.5,72,.5],[16,70,2]];
 const TIERCE={70:65,74:70,77:74,75:72,72:69,79:75},BASSE=[46,41,46,41,46,41,41,48,46,46,41,51,46,41,41];
-S.fanfare=(q,t)=>{coupeLongs();const o=scene('fanfare',q,12),T=.46,hz=m=>440*Math.pow(2,(m-69)/12);
+S.fanfare=(q,t)=>{coupeLongs(t);const o=scene('fanfare',q,12),T=.46,hz=m=>440*Math.pow(2,(m-69)/12);
   for(const[b,m,d]of MARCHE){cuivre(o,hz(m),t+b*T,Math.max(.12,d*T*.9),.2);if(TIERCE[m])cuivre(o,hz(TIERCE[m])*1.006,t+b*T+.015,Math.max(.12,d*T*.85),.11)}
   BASSE.forEach((m,i)=>cuivre(o,hz(m),t+(i+1)*T+.15,T*.6,.3)); // le tuba suit comme il peut
   cuivre(o,hz(41),t+18.3*T,.3,.3);cuivre(o,hz(46),t+19*T,1.1,.34); // et finit seul
   for(let i=1;i<17;i++){souf(o,t+i*T,.07,.3,'highpass',1700,.7,null,.003);if(i%2)souf(o,t+(i+.5)*T,.05,.18,'highpass',1700,.7,null,.003)}
   for(let i=0;i<8;i++)souf(o,t+(8+i/8)*T,.05,.1+i*.025,'highpass',1700,.7,null,.003);
   for(const b of[1,10,16])souf(o,t+b*T,1.1,.22,'highpass',5000,.7,null,.004)};
-S.aquarium=(q,t)=>{coupeLongs();const D=15,o=scene('aquarium',q,D+8),e=ac.createGain();e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(1.9,t+1);e.gain.setValueAtTime(1.9,t+D-3);e.gain.linearRampToValueAtTime(0,t+D);e.connect(o);
+S.aquarium=(q,t)=>{coupeLongs(t);const D=15,o=scene('aquarium',q,D+8),e=ac.createGain();e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(1.9,t+1);e.gain.setValueAtTime(1.9,t+D-3);e.gain.linearRampToValueAtTime(0,t+D);e.connect(o);
   souf(e,t,D*2,.3,'lowpass',420,.8,null,.5);ton(e,100,t,D*2,.07,'triangle');ton(e,200,t,D*2,.04,'triangle'); // la pompe
   for(let x=.2;x<D-.6;){const n=3+Math.floor(Math.random()*7),f=260+Math.random()*260;for(let i=0;i<n;i++){const u=t+x+i*(.05+Math.random()*.05),v=f+i*28+Math.random()*90;ton(e,v,u,.07+Math.random()*.06,.22,'sine',v*1.9)}x+=n*.07+.12+Math.random()*.55}};
 /* ---------- ligne du Général : air synthétisé, voix étouffée au bout du fil, battue sans hauteur ---------- */
