@@ -30,7 +30,7 @@ const ton=(o,f,t,d,g,type='sine',f2)=>{const s=ac.createOscillator(),e=ac.create
 const souf=(o,t,d,g,type,f,q=1,f2,att=.02)=>{const s=ac.createBufferSource(),b=ac.createBiquadFilter(),e=ac.createGain();s.buffer=bruit;s.loop=true;b.type=type;b.Q.value=q;b.frequency.setValueAtTime(f,t);if(f2)b.frequency.exponentialRampToValueAtTime(f2,t+d);e.gain.setValueAtTime(.0001,t);e.gain.exponentialRampToValueAtTime(g,t+att);e.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(b);b.connect(e);e.connect(o);s.start(t,Math.random()*2);s.stop(t+d+.05)};
 const parle=(o,k,t)=>{if(!voix[k])return;const s=ac.createBufferSource();s.buffer=voix[k];s.connect(o);s.start(t)};
 /* Sons enregistrés du dossier voix, avec un bruit synthétisé en secours s'ils ne sont pas chargés. */
-const CAPS=['N','E','S','O'],FICHIERS=['poste-mecano','poste-second','poste-oreille','mine','tirperdu','dronevu','equipements','bienmal','kraken','impact','degat','sonar','pot','paspot','inepties','alerte','torpille','approche','alleluia','alleluiacourt',...CAPS.map(d=>'cap-'+d),...CAPS.map(d=>'auto-'+d),...['mine','torpille','drone','sonar','silence','kraken','asgard','kaos','trident','minos','ulysse'].map(k=>'pret-'+k)];
+const CAPS=['N','E','S','O'],FICHIERS=['poste-mecano','poste-second','poste-oreille','mine','tirperdu','dronevu','equipements','bienmal','kraken','impact','degat','frole','sonar','pot','paspot','inepties','alerte','torpille','approche','alleluia','alleluiacourt',...CAPS.map(d=>'cap-'+d),...CAPS.map(d=>'auto-'+d),...['mine','torpille','drone','sonar','silence','kraken','asgard','kaos','trident','minos','ulysse'].map(k=>'pret-'+k)];
 const extrait=(n,g,sinon)=>(o,t)=>{const b=repliques[n];if(!b||b==='attend'){charge(n);if(sinon)S[sinon](o,t);return}const s=ac.createBufferSource(),e=ac.createGain();e.gain.value=g;s.buffer=b;s.connect(e);e.connect(o);s.start(t)};
 /* Sons longs : un seul de chaque par sortie, qu'on peut baisser ou couper en route. */
 const longs=new Map(),PINGS=10,PAS=3.5;
@@ -44,6 +44,7 @@ const long=(n,g,fois,sinon)=>(o,t)=>{const k=cle(n,o),b=repliques[n],pret=b&&b!=
 /* La réponse au sonar est arrivée : les pings restants passent au second plan. */
 const baissePings=()=>{for(const[k,l]of longs)if(k.startsWith('sonar')&&!l.bas){l.bas=true;l.e.gain.setTargetAtTime(l.g*.25,ac.currentTime,.15)}};
 const S={
+  frole:extrait('frole',1,'pot'),
   sonar:long('sonar',.8,PINGS,'ping'),alerte:long('alerte',.8,1,'alarme'),pot:extrait('pot',1,'pret'),dronevu:long('dronevu',1,1,'pot'),bienmal:extrait('bienmal',1),equipements:long('equipements',1,1,'bulles'),paspot:(o,t)=>{coupeLong(cle('alerte',o));extrait('paspot',1,'rate')(o,t)},tirperdu:(o,t)=>{coupeLong(cle('alerte',o));extrait('tirperdu',1,'paspot')(o,t)},inepties:extrait('inepties',1),
   bip:(o,t)=>{ton(o,1650,t,.09,.12);ton(o,2200,t+.08,.1,.1)},
   oks:(o,t,v)=>{S.bip(o,t);parle(v,'oks',t+.2)},okm:(o,t,v)=>{S.bip(o,t);parle(v,'okm',t+.2)},

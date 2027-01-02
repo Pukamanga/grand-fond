@@ -51,7 +51,7 @@ T('appel du Général',()=>{const g=deb(),t=g.eq[0];g.appel=1;t.barre=[1];const 
 T('un appel pour cinq surfaces environ',()=>{let k=0;for(let i=0;i<4000;i++){const g=deb();g.appel=M.nouvelle().appel;ok(g,0,'capitaine',{t:'surface',s:1});if(g.eq[0].appel)k++}A(k>680&&k<920,k)});
 T('« Y\'a pot ! » pour les bonnes nouvelles, sauf la victoire',()=>{const pots=x=>x.fx.filter(f=>f.son==='pot').map(f=>f.e);
  const tir=(n0,n1,c=4)=>{const g=deb();g.eq[0].jauge.torpille=3;g.eq[1].coque=c;ok(g,0,'capitaine',{t:'systeme',k:'torpille',p:[1,1]});ok(g,0,'capitaine',{t:'degats',n:n0});return pots(ok(g,1,'capitaine',{t:'degats',n:n1}))};
- A.deepEqual(tir(0,1),[0]);A.deepEqual(tir(0,0),[1]);A.deepEqual(tir(1,1),[]);A.deepEqual(tir(1,0),[1]);A.deepEqual(tir(0,2,2),[]);
+ A.deepEqual(tir(0,1),[0]);A.deepEqual(tir(0,0),[]);A.deepEqual(tir(1,1),[]);A.deepEqual(tir(1,0),[1]);A.deepEqual(tir(0,2,2),[]);
  for(const oui of[true,false]){const g=deb();g.eq[0].jauge.drone=4;ok(g,0,'capitaine',{t:'systeme',k:'drone',s:2});A.deepEqual(pots(ok(g,1,'capitaine',{t:'drone',oui})),oui?[]:[1])} // un drone bien placé a sa propre réplique
  const g=deb();A.deepEqual(pots(ok(g,0,'capitaine',{t:'surface',s:1})),[1]);for(let i=0;i<3;i++)A.deepEqual(pots(ok(g,0,'mecano',{t:'secu'})),[]);A.deepEqual(pots(ok(g,0,'mecano',{t:'secu'})),[0]);
  g.eq[0].barre=[0,1,2,3,4];A.deepEqual(pots(ok(g,0,'mecano',{t:'barre',i:5})),[1]);
@@ -149,6 +149,9 @@ T('équipement : choix secret, annoncé à la plongée, changé en surface seule
 T('Kraken : 1 dégât sur la case, rien à côté, mais il fait sauter la mine',()=>{const g=ext('kraken','kraken');lance(g,0,{p:[10,11]});reponds(g);A.deepEqual(coques(g),[4,4]);lance(g,0,{p:[10,10]});reponds(g);A.deepEqual(coques(g),[4,3]);ko(g,0,'capitaine',{t:'systeme',k:'scenario',p:[4,3]});
  mouille(g,0,[10,11]);mouille(g,1,[10,12]);lance(g,1,{p:[10,11]});A.equal(g.gel.boums.length,3);reponds(g);A.deepEqual(coques(g),[4,2]);const h=ext('kraken','minos',[false,false]);lance(h,0,{p:[1,1]});ok(h,1,'capitaine',{t:'contre'});ko(h,0,'capitaine',{t:'degats',n:2});ok(h,0,'capitaine',{t:'degats',n:0});ok(h,1,'capitaine',{t:'degats',n:1});A.deepEqual(coques(h),[4,3])});
 T('plongée : une réplique de plus avec les équipements spéciaux, dans les deux salles',()=>{for(const e of[false,true]){const g=M.nouvelle({appel:0,mer:MERX,num:[true,true],ext:e}),p=(q,x)=>({t:'pret',eqp:x,p:[[4,7],[11,6]][q]}),s=x=>[0,1].map(q=>sons(x,q,'salle'));A.deepEqual(s(ok(g,0,'capitaine',p(0,'kaos'))),[[],[]]);const l=e?['ballast','equipements']:['ballast'];A.deepEqual(s(ok(g,1,'capitaine',p(1,'asgard'))),[l,l])}});
+T('un tir ennemi qui nous rate a sa réplique, une mine garde « Y\'a pot ! »',()=>{const f=(k,n0,n1)=>{const g=deb();g.eq[0].jauge.torpille=3;if(k==='mine')mouille(g,0,[1,1]);ok(g,0,'capitaine',k==='mine'?{t:'saute',p:[1,1]}:{t:'systeme',k,p:[1,1]});ok(g,0,'capitaine',{t:'degats',n:n0});return sons(ok(g,1,'capitaine',{t:'degats',n:n1}),1,'salle').filter(s=>s==='frole'||s==='pot')};
+ A.deepEqual([f('torpille',0,0),f('torpille',1,0),f('torpille',0,1),f('mine',0,0)],[['frole'],['pot'],[],['pot']]);
+ for(const k of['kraken','asgard']){const g=ext(k,'kaos',[true,true],[4,7],[11,6]);plein(g,0);lance(g,0,{p:[6,7]});A.deepEqual(sons(reponds(g),1,'salle'),['boum','frole'])}});
 T('Asgard : alléluia complet si elle touche, coupé sinon, et le temps de l\'entendre',()=>{
  const tire=(p,num=[true,true],b='kaos')=>{const g=ext('asgard',b,num,[4,7],[11,6]);plein(g,0);return[g,lance(g,0,{p})]},duree=g=>{const u=g.gel.tir;IA.repond(g,u);let d=0;while(!IA.repond(g,u+d))d+=100;return d};
  {const[g,x]=tire([10,7]);A.deepEqual([sons(x,0,'salle'),sons(x,1,'salle'),sons(x,1,'oreille')],[['asgard'],['approcheasgard'],['torpille']]);A.equal(duree(g),12800)}

@@ -263,7 +263,7 @@ function joue(g,e,role,act){
     for(const q of[0,1]){const texte=`${quoi} en ${nom(p)}. ${suite.length?`Réaction en chaîne : mine${suite.length>1?'s':''} en ${suite.map(b=>nom(b.p)).join(', ')}. `:''}${rep[q]?`Vous prenez ${rep[q]} dégât${rep[q]>1?'s':''}.`:'Vous n\'avez rien.'} ${rep[1-q]?`L'ennemi en prend ${rep[1-q]}.`:'L\'ennemi n\'a rien.'}`;dit(q,texte);
       const m=suite.filter(b=>b.e===q).map(b=>nom(b.p));if(m.length)fx.push({e:q,a:'texte',texte:`${texte} ${m.length>1?'Vos mines':'Votre mine'} en ${m.join(', ')} ${m.length>1?'ont':'a'} sauté aussi.${numerique(g,q)?'':` Rayez-${m.length>1?'les':'la'} de votre carte.`}`,r:'capitaine'})}
     bilan(fin);
-    for(const q of[0,1])if(rep[q])alerte(q,fin+2.3);else if(par===q&&!rep[1-q])pasPot(q,fin+2.3,genre==='torpille'||genre==='asgard'?'tirperdu':'paspot');else if(rep[1-q]||par===1-q)pot(q,fin+2); // touché, ou tir perdu ; sinon l'ennemi est touché ou nous a ratés
+    for(const q of[0,1])if(rep[q])alerte(q,fin+2.3);else if(par===q&&!rep[1-q])pasPot(q,fin+2.3,genre==='torpille'||genre==='asgard'?'tirperdu':'paspot');else if(rep[1-q])pot(q,fin+2);else if(par===1-q)pot(q,fin+2,null,['torpille','kraken','asgard'].includes(genre)?'frole':'pot'); // touché, ou tir perdu ; sinon l'ennemi est touché, ou nous a ratés
     break}
   case'contre':{
     if(role!=='capitaine'||!g.gel||g.gel.t!=='contre'||!attendu(g,e))return non('Aucune attaque à contrer.');
