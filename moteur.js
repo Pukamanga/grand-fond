@@ -166,7 +166,7 @@ function joue(g,e,role,act){
     if(g.ext&&!Object.hasOwn(EQUIP,act.eqp))return non('Choisissez d\'abord votre équipement spécial.');
     if(carte){if(!enMer(g,act.p))return non('Choisissez une case en mer.');t.pos=act.p;t.route=[act.p];t.trace=[act.p];coup(e,'depart',{p:act.p})}
     t.pret=true;if(g.ext){t.eqp=act.eqp;coup(e,'equipe',{x:t.eqp})}
-    if(g.eq[a].pret){g.phase='jeu';for(const q of[0,1]){dit(q,g.ext?`Plongée ! Équipement ennemi : ${EQUIP[g.eq[1-q].eqp].court}. Le vôtre : ${EQUIP[g.eq[q].eqp].court}.`:'Plongée ! La partie commence.');fx.push({e:q,a:'salle',son:'ballast'})}}
+    if(g.eq[a].pret){g.phase='jeu';for(const q of[0,1]){dit(q,g.ext?`Plongée ! Équipement ennemi : ${EQUIP[g.eq[1-q].eqp].court}. Le vôtre : ${EQUIP[g.eq[q].eqp].court}.`:'Plongée ! La partie commence.');fx.push({e:q,a:'salle',son:'ballast'});if(g.ext)fx.push({e:q,a:'salle',son:'equipements',ret:1.6})}}
     else{dit(e,g.ext?`Sous-marin équipé : ${EQUIP[t.eqp].court}. On attend l'autre équipe.`:'Prêts. On attend l\'autre équipe.');dit(a,'L\'autre équipe est prête.')}
     return{fx}}
 
