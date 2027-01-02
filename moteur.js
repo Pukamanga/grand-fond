@@ -279,7 +279,8 @@ function joue(g,e,role,act){
     if(!t.secu)return non('L\'équipement ne se change qu\'en surface.');if(g.gel)return non('Attendez la réponse en cours.');
     if(!Object.hasOwn(EQUIP,act.eqp)||act.eqp===t.eqp)return non('Choisissez un autre équipement.');
     const perdues=t.kaos.length;t.eqp=act.eqp;t.kaos=[];t.mines=t.mouille.length;t.jauge.scenario=0;
-    coup(e,'equipe',{x:t.eqp});public_({t:'equipe',x:t.eqp});salle('pret');dit(e,`${EQUIP[t.eqp].court} équipé. Jauge à zéro.${perdues?` Vos mines Kaos sont effacées${carte?'':' : rayez-les de votre carte'}.`:''}`);dit(a,`L'ennemi change d'équipement : ${EQUIP[t.eqp].court}.`);break}
+    coup(e,'equipe',{x:t.eqp});public_({t:'equipe',x:t.eqp});salle('pret');if(!t.appel)salle('bienmal',.5); // le Général au téléphone écoute le chant : pas de réplique par-dessus
+    dit(e,`${EQUIP[t.eqp].court} équipé. Jauge à zéro.${perdues?` Vos mines Kaos sont effacées${carte?'':' : rayez-les de votre carte'}.`:''}`);dit(a,`L'ennemi change d'équipement : ${EQUIP[t.eqp].court}.`);break}
   case'drone':{
     if(role!=='capitaine'||!g.gel||g.gel.t!=='drone'||!attendu(g,e))return non('Aucun drone en attente.');
     const s=g.gel.s,oui=carte?secteur(t.pos)===s:act.oui===true;g.gel=null;public_({t:'vudrone',s,oui});marque(a,{k:'drone',s,oui});if(oui)note(a,'vus');coup(a,'drone',{s,oui,...ou()});
