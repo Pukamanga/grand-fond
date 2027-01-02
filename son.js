@@ -71,9 +71,9 @@ const S={
   sillage:(o,t)=>{souf(o,t,.5,.9,'lowpass',900,1,200);souf(o,t+.2,2.6,.35,'bandpass',700,5,1500,.3);ton(o,340,t+.2,2.6,.1,'sawtooth',760)},
   /* Chez l'équipe visée (8 s) : fait taire l'alarme, et l'explosion le coupe aussi. */
   approche:(o,t)=>{for(const n of['alerte','dronevu'])coupeLong(cle(n,o));long('approche',1,1,'alarme')(o,t)},
-  /* Torpille Asgard, un alléluia : complet (5 s) si elle touche, coupé (2 s) si elle est perdue. Le tireur l'entend d'abord, puis sa torpille ; l'équipe visée l'entend après « Torpille en approche ! ». */
+  /* Torpille Asgard, un alléluia : complet (5 s) si elle touche, coupé (2 s) si elle est perdue. Le tireur l'entend après « solution de tir » ; l'équipe visée l'entend après « Torpille en approche ! ». */
   alleluia:long('alleluia',1,1,'pret'),alleluiacourt:long('alleluiacourt',1,1,'pret'),
-  lanceAsgard:(o,t,perdu)=>{for(const n of['alerte','dronevu'])coupeLong(cle(n,o));souf(o,t,.5,.9,'lowpass',900,1,200);S[perdu?'alleluiacourt':'alleluia'](o,t+.45);long('torpille',1,1,'sillage')(o,t+(perdu?2.3:5.6))},
+  lanceAsgard:(o,t,perdu)=>{for(const n of['alerte','dronevu'])coupeLong(cle(n,o));souf(o,t,.5,.9,'lowpass',900,1,200);long('torpille',1,1,'sillage')(o,t+.45);S[perdu?'alleluiacourt':'alleluia'](o,t+7.55)},
   asgard:(o,t)=>S.lanceAsgard(o,t,false),asgardperdu:(o,t)=>S.lanceAsgard(o,t,true),
   approcheasgard:(o,t)=>{S.approche(o,t);S.alleluia(o,t+7.7)},approcheasgardperdu:(o,t)=>{S.approche(o,t);S.alleluiacourt(o,t+7.7)},
   /* Une explosion fait taire ce qui l'annonçait. */
