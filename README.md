@@ -18,6 +18,7 @@ Site statique : ouvrir `index.html` derrière une adresse HTTPS (le micro l'exig
 - `voix/impact.mp3` : explosion sous-marine (Dragon Studio), fournie par les joueurs, chez l'équipe dont la torpille explose
 - `voix/degat.mp3` : explosion (Dragon Studio), fournie par les joueurs, chez l'équipe qui prend un dégât, avant l'alarme
 - `voix/alleluia.mp3` : alléluia de Worms Armageddon, pour la torpille Asgard (complet si elle touche, `alleluiacourt.mp3` sinon), fourni par les joueurs
+- `voix/approchecalme.mp3`, `voix/contremesures.mp3` : annonce calme d'une torpille, fournie par les joueurs, chez l'équipe équipée de Minos. La seconde en est la fin, jouée si elle s'en sert
 - `voix/accueil.mp3` : musique d'attente fournie par les joueurs, à l'accueil et dans le salon, jamais en partie
 - « OK second » et « OK mécano » (dans `voix.js`) : enregistrés par les joueurs
 - `fin.js` : écrans de victoire, de défaite et de naufrage commun, avec le rapport de la partie

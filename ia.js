@@ -187,9 +187,9 @@ function decide(g,m,niveau,libre=true){
 const VOL=5200,MECHE=1700,VOL_DRONE=2400,GESTE=1100;
 /* Le temps laissé pour sortir Minos ; passé ce délai, l'attaque arrive. */
 const CONTRE=8000;
-/* L'Asgard vole plus longtemps, pour qu'on entende « Torpille en approche ! » puis l'alléluia, court si le tir est perdu. Les dégâts tombent aux trois quarts du complet, avec l'alarme. Le temps passé à attendre Minos compte. */
-const VOL_ASGARD=11600,ALLELUIA=[3900,1900];
-const vol=(l,t)=>l.quoi==='Asgard'?Math.min(VOL_ASGARD,Math.max(MECHE,Math.max((l.tir||t)+7700,l.dit||t)+ALLELUIA[+!!l.perdu]-t)):l.quoi==='Mine'||l.quoi==='Mine Kaos'||l.vite?MECHE:VOL;
+/* L'Asgard vole plus longtemps, pour qu'on entende « Torpille en approche ! » puis l'alléluia, court si le tir est perdu. Les dégâts tombent aux trois quarts du complet, avec l'alarme. Le temps passé à attendre Minos compte, et l'annonce calme de Minos va toujours à sa fin. */
+const VOL_ASGARD=15000,ALLELUIA=[3900,1900];
+const vol=(l,t)=>l.quoi==='Asgard'?Math.min(VOL_ASGARD,Math.max(MECHE,(l.chant||t+7700)+ALLELUIA[+!!l.perdu]-t)):l.quoi==='Mine'||l.quoi==='Mine Kaos'?MECHE:l.vite?Math.min(VOL_ASGARD,Math.max(MECHE,(l.chant||t)-t)):VOL;
 function pense(g,t){
   const a=g.ia,l=g.gel,moi=g.eq[1];if(g.phase==='fin')return null;
   if(l&&!l.des){l.des=t+(l.t==='boum'?vol(l,t):l.t==='drone'?VOL_DRONE:l.t==='contre'?(l.cible?2200+Math.random()*3500:CONTRE):3800);return null}

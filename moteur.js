@@ -82,7 +82,7 @@ const compteurs=()=>Object.fromEntries(COMPTES.map(k=>[k,0]));
 /* Entre deux actions, on ne compte pas plus de dix minutes : une partie reprise plus tard ne dure pas toute la nuit. */
 const PAUSE=6e5;
 /* Secondes entre deux explosions d'une même réaction. */
-const ECHO=.8;
+const ECHO=.8,CALME=10900;
 const nouvelle=(o={})=>{const g=({v:7,id:o.id,phase:'depart',cases:o.cases||CARTE,plan:o.plan||PLAN,tailles:Object.assign({},TAILLES,o.tailles),eq:[equipe(),equipe()],gel:null,gagnant:null,temps:0,vu:0,stat:[compteurs(),compteurs()],degats:[],appel:o.appel===undefined?APPEL:o.appel,oreille:o.oreille||'normale',bande:o.bande||BANDE});
   if(o.ext)g.ext=true;
   if(o.mer){g.mer=o.mer;if(o.num&&!o.ia)g.num=o.num.map(Boolean);for(const t of g.eq)Object.assign(t,{pos:null,route:[],trace:[],muets:[],ordre:null,fait:{},retour:0})}
@@ -138,8 +138,9 @@ function joue(g,e,role,act){
   /* Asgard : l'alléluia est complet si le tir touche un sous-marin, coupé sinon. Une équipe visée sur papier laisse le doute : il est complet. */
   const perdu=b=>b.k==='asgard'&&numerique(g,1-b.e)&&!reaction(g,b).some(c=>[0,1].some(q=>numerique(g,q)&&coupPorte(g,c,g.eq[q].pos)));
   const minos=()=>!!g.ext&&g.eq[a].eqp==='minos'&&!g.eq[a].secu;
-  const annonce=(b,vite)=>{revele(b);if(vite&&b.k==='asgard')for(const q of[0,1])fx.push({e:q,a:'salle',son:perdu(b)?'alleluiacourt':'alleluia',ret:Math.max(0,7.7-(h-b.tir)/1000)});
-    g.gel={t:'boum',par:b.e,quoi:BOUMS[b.k],p:b.p,boums:reaction(g,b),rep:[null,null],vite,tir:b.tir,dit:h,perdu:perdu(b)};ANNONCES[b.k](nom(b.p)).forEach((x,i)=>dit(i?1-b.e:b.e,x))};
+  /* Une équipe équipée de Minos entend une annonce calme de 11 s (CALME), les autres « Torpille en approche ! ». L'attaque attend la fin de l'annonce. */
+  const annonce=(b,vite)=>{const chant=Math.max(b.tir+(vite?CALME:7700),h);revele(b);if(vite&&b.k==='asgard')for(const q of[0,1])fx.push({e:q,a:'salle',son:perdu(b)?'alleluiacourt':'alleluia',ret:(chant-h)/1000});
+    g.gel={t:'boum',par:b.e,quoi:BOUMS[b.k],p:b.p,boums:reaction(g,b),rep:[null,null],vite,tir:b.tir,chant,perdu:perdu(b)};ANNONCES[b.k](nom(b.p)).forEach((x,i)=>dit(i?1-b.e:b.e,x))};
   /* Une équipe équipée de Minos a quelques secondes pour réagir, avant que la case soit dite. L'attente a lieu même si sa jauge est vide, sinon elle la trahirait. */
   const attaque=b=>{b.tir=h;if(!minos())return annonce(b);g.gel={t:'contre',par:e,cible:a,quoi:BOUMS[b.k],b};
     dit(e,`${BOUMS[b.k]} en ${nom(b.p)} : ne dites pas encore la case. L'ennemi peut sortir Minos.`);dit(a,`STOP ! L'ennemi attaque : ${BOUMS[b.k]}. Contre-mesure ?`)};
@@ -251,9 +252,9 @@ function joue(g,e,role,act){
     if(n.length!==boums.length||!n.every((x,i)=>VALEURS[boums[i].k].includes(x)))return non('Réponse inconnue.');
     g.gel.rep[e]=n;if(g.gel.rep.includes(null))break;
     /* Toute la réaction compte avant de chercher qui a coulé. */
-    const{rep:dit_,par,tir,dit:su,perdu:vide_}=g.gel,rep=dit_.map(l=>l.reduce((x,y)=>x+y,0)),{k:genre,p}=boums[0],quoi=BOUMS[genre],suite=boums.slice(1);g.gel=null;
+    const{rep:dit_,par,chant,perdu:vide_}=g.gel,rep=dit_.map(l=>l.reduce((x,y)=>x+y,0)),{k:genre,p}=boums[0],quoi=BOUMS[genre],suite=boums.slice(1);g.gel=null;
     /* Asgard : l'alléluia contient déjà une explosion, on n'en rajoute pas. L'alarme part à ses trois quarts, la réplique à sa fin. Une réponse plus rapide le coupe, et l'explosion revient. */
-    const chant=Math.max(tir+7700,su),dejaBoum=genre==='asgard'&&h>=chant+(vide_?1900:3900)-300;
+    const dejaBoum=genre==='asgard'&&h>=chant+(vide_?1900:3900)-300;
     boums.forEach((b,i)=>{const r=dit_.map(l=>l[i]);public_({t:'boum',k:b.k,p:b.p,n:r});
       for(const q of[0,1]){if(i||!dejaBoum)fx.push({e:q,a:'salle',son:i===dit_.map(l=>l.findIndex(x=>x))[q]?(rep[q]>1?'degatfort':'degat'):!i&&b.k==='torpille'&&q===par?'impact':'boum',ret:i*ECHO});fx.push({e:q,a:'oreille',son:'boum',ret:i*ECHO})}
       const n=[0,1].map(q=>degat(q,r[q]));note(par,'infliges',n[1-par]);note(par,'soi',n[par]);archive({quoi:BOUMS[b.k],p:b.p,par,n,suite:i>0||undefined});
@@ -274,8 +275,10 @@ function joue(g,e,role,act){
     if(t.jauge.scenario<taille(g,t,'scenario')){manque('scenario','tot');mecano('geiger','Minos lancé trop tôt : cochez une radiation, dans le panneau de votre choix.',.5);annonce(b,true);dit(e,`Minos n'était pas prêt : l'attaque passe, en ${nom(b.p)}. Le mécano devra cocher une radiation.`);break}
     t.jauge.scenario=0;
     if(enPanne(g,t,'spec')){manque('scenario','panne');mecano('geiger','Minos lancé en panne : cochez une radiation, dans le panneau de votre choix.',.5);annonce(b,true);dit(e,`Minos : raté, la jauge est perdue. L'attaque passe, en ${nom(b.p)}.`);break}
-    g.gel=null;note(e,'scenario');t.bloque=Math.max(t.bloque,1);revele(b);public_({t:'minos'});coup(e,'minos',{p:b.p,x:b.k,...ou()});salle('parapluie');oreille('parapluie');fx.push({e:a,a:'salle',son:'parapluie'});
-    dit(e,`Contre-mesure Minos ! ${BOUMS[b.k]} en ${nom(b.p)} : aucun effet.`);dit(a,`STOP ! Contre-mesure Minos. ${BOUMS[b.k]} en ${nom(b.p)} : aucun effet, et vous ne saurez pas si c'était bien visé.`);pot(e,1.4);pasPot(a,1.4);break}
+    g.gel=null;note(e,'scenario');t.bloque=Math.max(t.bloque,1);revele(b);public_({t:'minos'});coup(e,'minos',{p:b.p,x:b.k,...ou()});
+    dit(e,`Contre-mesure Minos ! ${BOUMS[b.k]} en ${nom(b.p)} : aucun effet.`);dit(a,`STOP ! Contre-mesure Minos. ${BOUMS[b.k]} en ${nom(b.p)} : aucun effet, et vous ne saurez pas si c'était bien visé.`);/* Chez l'équipe visée, l'annonce va jusqu'à « activez les contre-mesures », puis « Y'a pot ! ». Chez le tireur, « Y'a pas pot ! » attend la fin du son du tir. Une mine n'a pas d'annonce. */
+    const arme=b.k!=='mine'&&b.k!=='kaos',dans=ms=>Math.max(.2,(b.tir+ms-h)/1000);if(arme)salle('contremesures',Math.max(0,(b.tir+10800-h)/1000));
+    pot(e,arme?dans(CALME+2000):.2);pasPot(a,arme?dans(b.k==='kraken'?5300:7700):.2);break}
   /* En surface, le capitaine peut changer d'équipement : sa jauge repart de zéro. L'ennemi en est prévenu. */
   case'equipe':{
     if(!g.ext||role!=='capitaine')return non('Seul le capitaine choisit l\'équipement.');
@@ -325,7 +328,7 @@ function joue(g,e,role,act){
     if(carte&&place)t.retour=0; // la route a servi : elle ne se corrige plus
     note(e,k);t.bloque=k==='silence'?2:1; // le silence est lui-même un déplacement : il faut encore un cap après lui
     if(['torpille','kraken','asgard'].includes(genre)){const b={k:genre,p:act.p,e},suite=genre!=='asgard'||minos()?'':perdu(b)?'asgardperdu':'asgard'; // face à Minos, l'alléluia attend la décision : il dirait si le tir va toucher
-      salle(genre==='kraken'?'kraken':suite||'torpille');oreille('torpille',genre==='kraken'?{}:{voix:'torp'});fx.push({e:a,a:'salle',son:'approche'+suite});attaque(b)}
+      salle(genre==='kraken'?'kraken':suite||'torpille');oreille('torpille',genre==='kraken'?{}:{voix:'torp'});fx.push({e:a,a:'salle',son:minos()?'approchecalme':'approche'+suite});attaque(b)}
     if(k==='mine'){t.mouille.push(act.p);t.mines++;if(carte){coup(e,'mine',{p:act.p,...ou()})}salle('chaine');oreille('chaine',{voix:'mine'});dit(e,carte?`STOP ! Mine larguée en ${nom(act.p)}.`:`STOP ! Mine larguée. Notez ${nom(act.p)} sur votre carte.`);dit(a,'STOP ! L\'ennemi a largué une mine.')}
     if(k==='silence'){salle('silence');oreille('silence');if(carte){const n=trajet(act.p,t.pos),d=n?Object.keys(DIR).find(d=>memes(pas(t.pos,d,n),act.p)):'?',de=t.trace.length;coup(e,'silence',{de:t.pos,p:act.p});avanceVers(d,n);for(let i=0;i<n;i++)(t.muets=t.muets||[]).push(de+i);if(dur)t.ordre=d;dit(e,`Silence : ${n?`${n} case${n>1?'s':''} ${VERS[d]}`:'on ne bouge pas'}. Le second et le mécano jouent une fois.`)}
       else dit(e,'STOP ! Silence : 0 à 4 cases en ligne droite, direction montrée du pouce. Le second et le mécano jouent une fois.');dit(a,'STOP ! L\'ennemi passe en silence : 0 à 4 cases en ligne droite.')}

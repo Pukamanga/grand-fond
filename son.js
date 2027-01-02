@@ -30,7 +30,7 @@ const ton=(o,f,t,d,g,type='sine',f2)=>{const s=ac.createOscillator(),e=ac.create
 const souf=(o,t,d,g,type,f,q=1,f2,att=.02)=>{const s=ac.createBufferSource(),b=ac.createBiquadFilter(),e=ac.createGain();s.buffer=bruit;s.loop=true;b.type=type;b.Q.value=q;b.frequency.setValueAtTime(f,t);if(f2)b.frequency.exponentialRampToValueAtTime(f2,t+d);e.gain.setValueAtTime(.0001,t);e.gain.exponentialRampToValueAtTime(g,t+att);e.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(b);b.connect(e);e.connect(o);s.start(t,Math.random()*2);s.stop(t+d+.05)};
 const parle=(o,k,t)=>{if(!voix[k])return;const s=ac.createBufferSource();s.buffer=voix[k];s.connect(o);s.start(t)};
 /* Sons enregistrés du dossier voix, avec un bruit synthétisé en secours s'ils ne sont pas chargés. */
-const CAPS=['N','E','S','O'],FICHIERS=['poste-mecano','poste-second','poste-oreille','mine','tirperdu','dronevu','equipements','bienmal','kraken','impact','degat','frole','sonar','pot','paspot','inepties','alerte','torpille','approche','alleluia','alleluiacourt',...CAPS.map(d=>'cap-'+d),...CAPS.map(d=>'auto-'+d),...['mine','torpille','drone','sonar','silence','kraken','asgard','kaos','trident','minos','ulysse'].map(k=>'pret-'+k)];
+const CAPS=['N','E','S','O'],FICHIERS=['poste-mecano','poste-second','poste-oreille','mine','tirperdu','dronevu','equipements','bienmal','kraken','impact','degat','frole','sonar','pot','paspot','inepties','alerte','torpille','approche','approchecalme','contremesures','alleluia','alleluiacourt',...CAPS.map(d=>'cap-'+d),...CAPS.map(d=>'auto-'+d),...['mine','torpille','drone','sonar','silence','kraken','asgard','kaos','trident','minos','ulysse'].map(k=>'pret-'+k)];
 const extrait=(n,g,sinon)=>(o,t)=>{const b=repliques[n];if(!b||b==='attend'){charge(n);if(sinon)S[sinon](o,t);return}const s=ac.createBufferSource(),e=ac.createGain();e.gain.value=g;s.buffer=b;s.connect(e);e.connect(o);s.start(t)};
 /* Sons longs : un seul de chaque par sortie, qu'on peut baisser ou couper en route. */
 const longs=new Map(),PINGS=10,PAS=3.5;
@@ -57,8 +57,6 @@ const S={
   charge:(o,t)=>{souf(o,t,.06,.7,'bandpass',1500,3);ton(o,180,t,.14,.3,'square',90);ton(o,587,t+.2,.2,.22,'triangle');ton(o,880,t+.38,.45,.22,'triangle')},
   rate:(o,t)=>{souf(o,t,.07,.6,'bandpass',1500,3);ton(o,150,t,.16,.35,'square',70);[.3,.55,.8].forEach(x=>ton(o,95,t+x,.16,.3,'sawtooth',55))},
   telephone:(o,t)=>{[0,.55].forEach(x=>{for(let i=0;i<9;i++){ton(o,1480,t+x+i*.045,.09,.13);ton(o,1870,t+x+i*.045,.09,.09)}})},
-  /* Minos : l'alerte s'arrête net, le parapluie s'ouvre, la pluie tombe dessus. */
-  parapluie:(o,t)=>{for(const n of['alerte','torpille','kraken','alleluia','alleluiacourt'])coupeLong(cle(n,o));souf(o,t,.05,.8,'bandpass',1900,3);souf(o,t+.06,.32,.9,'lowpass',500,1,1600);ton(o,392,t+.3,.2,.16,'triangle');ton(o,523,t+.46,.5,.16,'triangle');for(let i=0;i<14;i++)souf(o,t+.5+i*.07+Math.random()*.03,.03,.25,'bandpass',2400+Math.random()*900,4)},
   /* Trident : une fourchette dans la prise, puis un téléscripteur qui s'emballe. */
   pirate:(o,t)=>{souf(o,t,.1,.7,'highpass',2600,1);for(let i=0;i<16;i++)ton(o,i%3?1180:790,t+.16+i*.055,.045,.13,'square');ton(o,620,t+1.1,.7,.22,'sawtooth',70)},
   geiger:(o,t)=>{for(let i=0;i<46;i++)souf(o,t+Math.pow(Math.random(),1.5)*2.4,.012,.7,'highpass',2200,1,null,.002)},
@@ -72,13 +70,15 @@ const S={
   sillage:(o,t)=>{souf(o,t,.5,.9,'lowpass',900,1,200);souf(o,t+.2,2.6,.35,'bandpass',700,5,1500,.3);ton(o,340,t+.2,2.6,.1,'sawtooth',760)},
   /* Chez l'équipe visée (8 s) : fait taire l'alarme, et l'explosion le coupe aussi. */
   approche:(o,t)=>{for(const n of['alerte','dronevu'])coupeLong(cle(n,o));long('approche',1,1,'alarme')(o,t)},
+  /* La même annonce, calme, pour une équipe équipée de Minos (11 s). Si elle s'en sert, la fin s'enchaîne : « activez les contre-mesures ». */
+  approchecalme:(o,t)=>{for(const n of['alerte','dronevu'])coupeLong(cle(n,o));long('approchecalme',1,1,'alarme')(o,t)},contremesures:extrait('contremesures',1),
   /* Torpille Asgard, un alléluia : complet (5 s) si elle touche, coupé (2 s) si elle est perdue. Le tireur l'entend après « solution de tir » ; l'équipe visée l'entend après « Torpille en approche ! ». */
   alleluia:long('alleluia',1,1,'pret'),alleluiacourt:long('alleluiacourt',1,1,'pret'),
   lanceAsgard:(o,t,perdu)=>{for(const n of['alerte','dronevu'])coupeLong(cle(n,o));souf(o,t,.5,.9,'lowpass',900,1,200);long('torpille',1,1,'sillage')(o,t+.45);S[perdu?'alleluiacourt':'alleluia'](o,t+7.55)},
   asgard:(o,t)=>S.lanceAsgard(o,t,false),asgardperdu:(o,t)=>S.lanceAsgard(o,t,true),
   approcheasgard:(o,t)=>{S.approche(o,t);S.alleluia(o,t+7.7)},approcheasgardperdu:(o,t)=>{S.approche(o,t);S.alleluiacourt(o,t+7.7)},
   /* Une explosion fait taire ce qui l'annonçait. */
-  avantBoum:(o,t)=>{for(const n of['torpille','kraken','approche','alleluia','alleluiacourt','dronevu','equipements'])coupeLong(cle(n,o),t)},
+  avantBoum:(o,t)=>{for(const n of['torpille','kraken','approche','approchecalme','alleluia','alleluiacourt','dronevu','equipements'])coupeLong(cle(n,o),t)},
   /* Explosion d'une torpille, chez l'équipe qui l'a tirée : un son enregistré (7 s), juste après celui du tir. */
   impact:(o,t)=>{S.avantBoum(o,t);extrait('impact',1,'boum')(o,t)},
   /* Chez l'équipe touchée, cette explosion (3 s) remplace l'ordinaire, juste avant l'alarme. Un peu plus fort pour 2 dégâts et plus. */
